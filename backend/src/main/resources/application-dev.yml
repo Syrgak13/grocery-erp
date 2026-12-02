@@ -1,0 +1,10 @@
+# Профиль локальной разработки: OpenAPI и Swagger UI доступны, журнал — обычный текст.
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %5p [%X{requestId:-}] %logger{36} : %m%n"

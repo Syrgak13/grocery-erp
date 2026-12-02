@@ -1,0 +1,8 @@
+{
+  "VALIDATION_REQUIRED": "Обязательное поле",
+  "VALIDATION_RANGE": "Значение вне допустимого диапазона",
+  "VALIDATION_PATTERN": "Неверный формат",
+  "VALIDATION_FORMAT": "Некорректное значение",
+  "VALIDATION_AMOUNT": "Не более 2 знаков после запятой",
+  "VALIDATION_QUANTITY_SCALE": "Не более {{scale}} знаков после запятой"
+}

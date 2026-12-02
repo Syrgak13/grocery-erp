@@ -1,0 +1,25 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "Grocery ERP API",
+    "description" : "API веб-ERP для малых продуктовых магазинов. Ошибки — RFC 9457 (application/problem+json).",
+    "version" : "v1"
+  },
+  "servers" : [ {
+    "url" : "/",
+    "description" : "Тот же домен, что и интерфейс"
+  } ],
+  "security" : [ {
+    "bearerAuth" : [ ]
+  } ],
+  "paths" : { },
+  "components" : {
+    "securitySchemes" : {
+      "bearerAuth" : {
+        "type" : "http",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      }
+    }
+  }
+}

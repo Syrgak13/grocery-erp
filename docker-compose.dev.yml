@@ -1,0 +1,19 @@
+# Переопределения для разработки на компьютере автора (DEPLOYMENT_ARCHITECTURE §1):
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up db
+# backend запускается из IDE (профиль dev), frontend — npm run dev (Vite проксирует /api на :8080).
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks: [internal, dev]
+
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks: [internal, dev]
+
+networks:
+  # Сеть internal не публикует порты наружу, поэтому для доступа с компьютера разработчика нужна обычная сеть
+  dev: {}

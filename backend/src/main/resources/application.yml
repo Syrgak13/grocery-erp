@@ -1,0 +1,72 @@
+# Общая конфигурация. Секретов здесь нет: значения приходят из переменных окружения (.env, SECURITY §8.1).
+spring:
+  application:
+    name: grocery-erp
+  main:
+    banner-mode: off
+  datasource:
+    # Приложение работает под ролью grocery_app (только DML), DATABASE.md §6
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/grocery}
+    username: ${DB_APP_USER:grocery_app}
+    password: ${DB_APP_PASSWORD:}
+    hikari:
+      maximum-pool-size: 15
+      pool-name: grocery-pool
+  flyway:
+    # Миграции — под ролью-владельцем схемы grocery_owner
+    user: ${DB_OWNER_USER:grocery_owner}
+    password: ${DB_OWNER_PASSWORD:}
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    placeholders:
+      appRole: ${DB_APP_USER:grocery_app}
+      readonlyRole: grocery_readonly
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  mvc:
+    problemdetails:
+      enabled: false
+
+server:
+  port: 8080
+  shutdown: graceful
+  # Nginx в сети internal — единственный доверенный прокси (DEPLOYMENT_ARCHITECTURE §3)
+  forward-headers-strategy: native
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    include-exception: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        readiness:
+          include: readinessState, db
+  info:
+    env:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    root: INFO

@@ -1,0 +1,95 @@
+# Production-подобный стек (DEPLOYMENT_ARCHITECTURE §2). Секреты — только в .env (см. .env.example).
+# Sprint 0: db, backend, nginx. Резервные копии, certbot и TLS — в спринте развёртывания.
+name: grocery-erp
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:16.16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: grocery
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD is required}
+      DB_OWNER_USER: ${DB_OWNER_USER:-grocery_owner}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?DB_OWNER_PASSWORD is required}
+      DB_APP_USER: ${DB_APP_USER:-grocery_app}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD is required}
+      DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:?DB_BACKUP_PASSWORD is required}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - max_connections=40
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d grocery"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+    logging: *logging
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/grocery
+      DB_OWNER_USER: ${DB_OWNER_USER:-grocery_owner}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      DB_APP_USER: ${DB_APP_USER:-grocery_app}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+    logging: *logging
+
+  nginx:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./infra/nginx:/etc/nginx/conf.d:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [edge, internal]
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    logging: *logging
+
+volumes:
+  pgdata: {}
+
+networks:
+  edge: {}
+  # internal: true — контейнеры этой сети не выходят в интернет; база и backend наружу не публикуются
+  internal:
+    internal: true

@@ -1,0 +1,24 @@
+# Секреты
+.env
+*.env.local
+
+# Backend
+backend/target/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+
+# Дампы и резервные копии
+*.dump
+*.sql.gz
+*.age
+
+# IDE и ОС
+.idea/
+*.iml
+.vscode/
+.DS_Store
