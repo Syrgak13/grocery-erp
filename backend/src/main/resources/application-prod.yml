@@ -1,0 +1,6 @@
+# Профиль сервера: структурированный JSON-журнал в stdout (ARCHITECTURE §5.8, SECURITY §8.3).
+# Поле requestId из MDC попадает в каждую запись. Тела запросов, пароли и токены не логируются.
+logging:
+  structured:
+    format:
+      console: ecs

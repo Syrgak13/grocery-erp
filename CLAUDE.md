@@ -4,7 +4,7 @@
 
 ## Порядок работы
 
-- Работа идёт **по фазам**; следующая фаза начинается только после явного утверждения автором. Фаза 1 — исследование, Фаза 2 — требования, Фаза 3 — архитектура, Фаза 4 — реализация.
+- Работа идёт **по фазам**; следующая фаза начинается только после явного утверждения автором. Фаза 1 — исследование, Фаза 2 — требования, Фаза 3 — архитектура, Фаза 4 — UI/UX-дизайн (`docs/design/`), Фаза 5 — реализация по спринтам (D-044).
 - **Никогда не делать `git push` и не открывать PR без явного разрешения автора.** Коммитить локально и спрашивать.
 - Не менять утверждённые документы и академические требования молча: расхождение → новое решение `D-xxx` в `docs/DECISIONS.md`.
 - Значимое архитектурное решение → ADR в `docs/adr/` и строка в `docs/DECISIONS.md`.
@@ -31,7 +31,7 @@
 
 ## Стек
 
-Backend: Java 21, Spring Boot 4.2.x, Spring Security (JWT resource server), Spring Data JPA / Hibernate 7, PostgreSQL 16, Flyway, Bean Validation, springdoc-openapi 3.x, Maven Wrapper. Boot 4 использует **Jackson 3** (`tools.jackson.*`) и **JUnit 6**.
+Backend: Java 21, Spring Boot 4.1.2 (переход на 4.2.x после 03.12.2026, D-048), Spring Security (JWT resource server), Spring Data JPA / Hibernate 7, PostgreSQL 16, Flyway, Bean Validation, springdoc-openapi 3.x, Maven Wrapper. Boot 4 использует **Jackson 3** (`tools.jackson.*`) и **JUnit 6**.
 Frontend: React 19, TypeScript 6.0, Vite 8, Tailwind CSS 4, shadcn/ui, React Router 8 (SPA), TanStack Query 5, React Hook Form + Zod 4, i18next (только `ru`), Recharts, big.js, openapi-typescript.
 Тесты: JUnit, Mockito, Testcontainers, ArchUnit, Vitest, Testing Library, MSW, Playwright.
 Инфраструктура: Docker Compose, Nginx, GitHub Actions.
@@ -62,10 +62,17 @@ Frontend: React 19, TypeScript 6.0, Vite 8, Tailwind CSS 4, shadcn/ui, React Rou
 - Обязательные: конкурентная продажа последней единицы (NFR-024), идемпотентность (NFR-023), матрица прав по всем маршрутам (NFR-032), изоляция магазинов (NFR-033).
 - После падения тестов перезапускать только упавшие, пока идёт исправление.
 
-## Команды (появятся в Фазе 4)
+## Команды
 
 ```
-cd backend && ./mvnw verify          # все тесты backend
-cd frontend && npm run typecheck && npm run lint && npm test
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up db
+cd backend && ./mvnw verify                          # юнит + интеграционные (Docker нужен для Testcontainers) + ArchUnit
+cd backend && ./mvnw verify -Dopenapi.update=true    # перезаписать docs/api/openapi.json после изменения API
+cd frontend && npm run typecheck && npm run lint && npm test && npm run build && npm run check:size
+cd frontend && npm run gen:api                       # типы клиента из docs/api/openapi.json
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up db   # только БД для разработки
+docker compose up --build                            # весь стек (нужен .env, см. .env.example)
 ```
+
+- Frontend собирается на Node 24 LTS / npm 11 (`frontend/.nvmrc`, D-052).
+- Юнит-тесты backend — `*Test`, интеграционные — `*IT` (Testcontainers, базовый класс `PostgresIntegrationTest`).
+- Журнал спринтов и отчёты — `docs/PROGRESS.md`.

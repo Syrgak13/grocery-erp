@@ -1,0 +1,112 @@
+/* Дизайн-токены: docs/design/DESIGN_SYSTEM.md §2.5, вариант A «Спокойный бирюзовый» (D-047, ожидает утверждения).
+   Только светлая тема в MVP. Токены названы по смыслу — смена цвета не затрагивает компоненты. */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter/wght.css';
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --primary-hover: #115e59;
+  --primary-soft: #f0fdfa;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --subtle-foreground: #64748b;
+  --accent: #f0fdfa;
+  --accent-foreground: #115e59;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #64748b;
+  --ring: #0f766e;
+  --success-fg: #166534;
+  --success-bg: #f0fdf4;
+  --success-icon: #15803d;
+  --warning-fg: #92400e;
+  --warning-bg: #fffbeb;
+  --warning-icon: #b45309;
+  --attention-fg: #9a3412;
+  --attention-bg: #fff7ed;
+  --attention-icon: #c2410c;
+  --danger-fg: #991b1b;
+  --danger-bg: #fef2f2;
+  --danger-icon: #b91c1c;
+  --expired-bg: #7f1d1d;
+  --expired-fg: #ffffff;
+  --info-fg: #075985;
+  --info-bg: #f0f9ff;
+  --info-icon: #0369a1;
+  --neutral-fg: #334155;
+  --neutral-bg: #f1f5f9;
+  --radius: 0.5rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success-fg: var(--success-fg);
+  --color-success-bg: var(--success-bg);
+  --color-success-icon: var(--success-icon);
+  --color-warning-fg: var(--warning-fg);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-icon: var(--warning-icon);
+  --color-attention-fg: var(--attention-fg);
+  --color-attention-bg: var(--attention-bg);
+  --color-attention-icon: var(--attention-icon);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-icon: var(--danger-icon);
+  --color-expired-bg: var(--expired-bg);
+  --color-expired-fg: var(--expired-fg);
+  --color-info-fg: var(--info-fg);
+  --color-info-bg: var(--info-bg);
+  --color-info-icon: var(--info-icon);
+  --color-neutral-fg: var(--neutral-fg);
+  --color-neutral-bg: var(--neutral-bg);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: 'Inter Variable', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, Consolas, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    font-size: 16px;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
