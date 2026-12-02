@@ -99,7 +99,7 @@
 | S0-AC-09, S0-AC-10 | `npm run typecheck/lint/test/build/check:size` |
 | S0-AC-11 | Ручная проверка Compose (раздел 7) |
 | S0-AC-12 | gitleaks |
-| S0-AC-13 | actionlint; реальный прогон GitHub Actions — после push |
+| S0-AC-13 | actionlint; GitHub Actions: Backend, Frontend, Security — success |
 
 Правила ArchUnit (`ArchitectureTest`, 8 правил) проверены «от обратного»: временно добавленные классы с `LocalDate.now()`, полем `double` в `domain` и обращением `sales.web → catalog.domain` вызвали 3 нарушения, после удаления классов тест снова зелёный.
 
@@ -117,7 +117,7 @@
 ### 6. Известные ограничения и проблемы
 
 1. **Сборочные этапы Dockerfile в этом окружении не проверены.** Контейнеры сборки облачного окружения не имеют доступа к Maven Central и npm через прокси. Проверено: финальные образы (runtime-этапы тех же Dockerfile) на артефактах, собранных на хосте, весь стек поднимается. На вашем компьютере `docker compose up --build` должен собрать всё сам; пожалуйста, проверьте.
-2. **GitHub Actions ещё не запускались** — нужен push (с вашего разрешения).
+2. **GitHub Actions** (push с разрешения автора 02.12.2026): первый прогон — Backend и Security зелёные, Frontend упал на `npm ci` (lock-файл, созданный npm 11.6, не содержал необязательных записей `@emnapi/*`, которых требует npm 11.19 в CI). Lock-файл пересоздан npm 11.19.1; второй прогон — **все три задания зелёные** (коммит `996e856`).
 3. gitleaks на рабочей папке нашёл «ключ» в `backend/target/surefire-reports` (сгенерированный Spring тестовый пароль в отчёте теста `@WebMvcTest`); `target/` в `.gitignore` и не коммитится. Проверка по истории git (как в CI) находок не дала.
 4. В выводе тестов есть предупреждение JDK «A Java agent has been loaded dynamically» (Mockito). На результат не влияет; уберу при настройке JaCoCo.
 5. Шрифт Inter подключён целиком (`wght.css`), а не только кириллица и латиница: браузер всё равно скачивает лишь нужные подмножества по `unicode-range`, но в `dist` лежат все файлы.
