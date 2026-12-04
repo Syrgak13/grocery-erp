@@ -23,6 +23,12 @@ public interface StoreDirectory {
 
     SaleRules saleRules(long storeId);
 
+    /** Правила возврата (FR-115): окно в днях от дня продажи (BR-092) и продажа в день срока (BR-020). */
+    record ReturnRules(int windowDays, boolean blockOnExpiryDay) {
+    }
+
+    ReturnRules returnRules(long storeId);
+
     /** Действующие магазины — для фоновых задач без пользователя (ночная сверка, FR-075). */
     java.util.List<Long> activeStoreIds();
 }

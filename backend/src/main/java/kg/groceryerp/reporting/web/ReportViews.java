@@ -42,13 +42,19 @@ final class ReportViews {
                         @Schema(type = "string", nullable = true) String averageCheck,
                         @Schema(type = "string") String costOfSales,
                         @Schema(type = "string") String grossProfit,
-                        @Schema(type = "string", nullable = true) String grossMarginPct) {
+                        @Schema(type = "string", nullable = true) String grossMarginPct,
+                        long returnCount,
+                        @Schema(type = "string", description = "Скидки возвращённых позиций (AC-DISC-08)")
+                        String returnedDiscounts,
+                        @Schema(type = "string", description = "Скидки за вычетом скидок возвращённых позиций")
+                        String netDiscounts) {
 
         static SalesRowView of(SalesRow r, boolean withQuantity) {
             return new SalesRowView(r.key(), r.label(), r.unit(), r.saleCount(), withQuantity ? qty(r.quantity()) : null,
                     money(r.grossSales()), money(r.markdown()), money(r.lineDiscounts()), money(r.receiptDiscounts()),
                     money(r.discounts()), money(r.salesRevenue()), money(r.returns()), money(r.netRevenue()),
-                    money(r.averageCheck()), money(r.costOfSales()), money(r.grossProfit()), money(r.grossMarginPct()));
+                    money(r.averageCheck()), money(r.costOfSales()), money(r.grossProfit()), money(r.grossMarginPct()),
+                    r.returnCount(), money(r.returnedDiscounts()), money(r.netDiscounts()));
         }
 
         static List<SalesRowView> of(List<SalesRow> rows, boolean withQuantity) {
@@ -138,17 +144,21 @@ final class ReportViews {
     @Schema(name = "DashboardFigures")
     record FiguresView(LocalDate from, LocalDate to, long saleCount, @Schema(type = "string") String salesRevenue,
                        @Schema(type = "string", nullable = true) String averageCheck,
-                       @Schema(type = "string") String grossProfit) {
+                       @Schema(type = "string") String grossProfit,
+                       long returnCount, @Schema(type = "string") String returns,
+                       @Schema(type = "string") String netRevenue) {
 
         static FiguresView of(DashboardService.Figures f) {
             return new FiguresView(f.from(), f.to(), f.totals().saleCount(), money(f.totals().salesRevenue()),
-                    money(f.totals().averageCheck()), money(f.totals().grossProfit()));
+                    money(f.totals().averageCheck()), money(f.totals().grossProfit()), f.totals().returnCount(),
+                    money(f.totals().returns()), money(f.totals().netRevenue()));
         }
     }
 
     @Schema(name = "DashboardDay")
     record DayView(LocalDate date, long saleCount, @Schema(type = "string") String salesRevenue,
-                   @Schema(type = "string") String grossProfit) {
+                   @Schema(type = "string") String grossProfit, @Schema(type = "string") String returns,
+                   @Schema(type = "string") String netRevenue) {
     }
 
     /** Панель OWNER (FR-171): виджеты продаж; виджеты риска и заказов — Sprint 8–9. */
@@ -160,7 +170,8 @@ final class ReportViews {
             return new OwnerDashboardView(d.today(), FiguresView.of(d.todayFigures()), FiguresView.of(d.sameDayLastWeek()),
                     FiguresView.of(d.monthToDate()),
                     d.monthDays().stream().map(r -> new DayView(LocalDate.parse(r.key()), r.saleCount(),
-                            money(r.salesRevenue()), money(r.grossProfit()))).toList(),
+                            money(r.salesRevenue()), money(r.grossProfit()), money(r.returns()),
+                            money(r.netRevenue()))).toList(),
                     ReportService.DISCLAIMER);
         }
     }

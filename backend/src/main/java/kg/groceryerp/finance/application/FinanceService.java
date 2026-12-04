@@ -2,15 +2,21 @@ package kg.groceryerp.finance.application;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import kg.groceryerp.catalog.api.ProductCatalog;
 import kg.groceryerp.expenses.api.ExpenseFigures;
 import kg.groceryerp.finance.api.FinanceReports;
 import kg.groceryerp.finance.domain.ProfitMath;
 import kg.groceryerp.inventory.api.LossFigures;
+import kg.groceryerp.returns.api.ReturnFigures;
 import kg.groceryerp.sales.api.SalesFigures;
 import kg.groceryerp.users.api.UserAccounts;
 import org.springframework.stereotype.Service;
@@ -20,18 +26,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class FinanceService implements FinanceReports {
 
-    /** Возвраты появятся в Sprint 7 (FR-111–FR-118); до этого 0 во всех отчётах. */
-    private static final BigDecimal NO_RETURNS = BigDecimal.ZERO.setScale(2);
+    private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
 
     private final SalesFigures sales;
+    private final ReturnFigures returns;
     private final LossFigures losses;
     private final ExpenseFigures expenses;
     private final ProductCatalog catalog;
     private final UserAccounts users;
 
-    public FinanceService(SalesFigures sales, LossFigures losses, ExpenseFigures expenses, ProductCatalog catalog,
+    public FinanceService(SalesFigures sales, ReturnFigures returns, LossFigures losses, ExpenseFigures expenses, ProductCatalog catalog,
                           UserAccounts users) {
         this.sales = sales;
+        this.returns = returns;
         this.losses = losses;
         this.expenses = expenses;
         this.catalog = catalog;
@@ -41,7 +48,7 @@ public class FinanceService implements FinanceReports {
     @Override
     @Transactional(readOnly = true)
     public SalesRow salesTotals(long storeId, LocalDate from, LocalDate to) {
-        return row(sales.totals(storeId, from, to), null);
+        return row(sales.totals(storeId, from, to), returns.totals(storeId, from, to), null);
     }
 
     @Override
@@ -49,13 +56,24 @@ public class FinanceService implements FinanceReports {
     public List<SalesRow> sales(long storeId, LocalDate from, LocalDate to, SalesFigures.Grouping grouping) {
         Map<Long, ProductCatalog.ProductCategory> categories = grouping == SalesFigures.Grouping.CATEGORY
                 ? catalog.productCategories(storeId) : Map.of();
-        List<SalesFigures.Row> rows = sales.grouped(storeId, from, to, grouping, categoryIds(categories));
+        Map<Long, Long> categoryOf = categoryIds(categories);
+        List<SalesFigures.Row> rows = new ArrayList<>(sales.grouped(storeId, from, to, grouping, categoryOf));
+        Map<String, ReturnFigures.Row> returned = new LinkedHashMap<>();
+        returns.grouped(storeId, from, to, grouping, categoryOf).forEach(r -> returned.put(r.key(), r));
+        // Ключ, по которому в периоде были только возвраты (день без продаж, товар прошлого месяца), — отдельной строкой
+        Set<String> soldKeys = new HashSet<>();
+        rows.forEach(r -> soldKeys.add(r.key()));
+        returned.values().stream().filter(r -> !soldKeys.contains(r.key())).forEach(r -> rows.add(noSales(r)));
+        if (grouping == SalesFigures.Grouping.DAY) {
+            rows.sort(Comparator.comparing(SalesFigures.Row::key));
+        }
         Map<String, String> labels = switch (grouping) {
             case CATEGORY -> categoryLabels(categories);
             case CASHIER -> cashierLabels(storeId, rows.stream().map(r -> Long.parseLong(r.key())).toList());
             default -> Map.of();
         };
-        return rows.stream().map(r -> row(r, r.label() != null ? r.label() : labels.get(r.key()))).toList();
+        return rows.stream().map(r -> row(r, returned.get(r.key()), r.label() != null ? r.label() : labels.get(r.key())))
+                .toList();
     }
 
     @Override
@@ -94,13 +112,29 @@ public class FinanceService implements FinanceReports {
         return losses.writeOffTotal(storeId, from, to);
     }
 
-    private static SalesRow row(SalesFigures.Row r, String label) {
-        BigDecimal returns = NO_RETURNS;
-        BigDecimal net = ProfitMath.netRevenue(r.revenue(), returns);
-        BigDecimal profit = ProfitMath.grossProfit(net, r.cost());
-        return new SalesRow(r.key(), label, r.unit(), r.saleCount(), r.quantity(), r.gross(), r.markdown(),
-                r.lineDiscounts(), r.receiptDiscounts(), r.discounts(), r.revenue(), returns, net,
-                ProfitMath.averageCheck(r.revenue(), r.saleCount()), r.cost(), profit, ProfitMath.marginPct(profit, net));
+    /**
+     * Строка отчёта: продажи периода минус возвраты периода (ALGORITHMS §9.1). {@code ret} — {@code null}, если
+     * возвратов по ключу не было.
+     */
+    private static SalesRow row(SalesFigures.Row r, ReturnFigures.Row ret, String label) {
+        BigDecimal refunds = ret == null ? ZERO : ret.refund();
+        BigDecimal returnedCost = ret == null ? ZERO : ret.cost();
+        BigDecimal returnedDiscounts = ret == null ? ZERO : ret.discounts();
+        BigDecimal quantity = ret == null || r.quantity() == null ? r.quantity() : r.quantity().subtract(ret.quantity());
+        BigDecimal net = ProfitMath.netRevenue(r.revenue(), refunds);
+        BigDecimal cost = r.cost().subtract(returnedCost);
+        BigDecimal profit = ProfitMath.grossProfit(net, cost);
+        return new SalesRow(r.key(), label, r.unit() != null ? r.unit() : ret == null ? null : ret.unit(), r.saleCount(),
+                quantity, r.gross(), r.markdown(), r.lineDiscounts(), r.receiptDiscounts(), r.discounts(), r.revenue(),
+                refunds, net, ProfitMath.averageCheck(r.revenue(), r.saleCount()), cost, profit,
+                ProfitMath.marginPct(profit, net), ret == null ? 0 : ret.returnCount(), returnedDiscounts,
+                r.discounts().subtract(returnedDiscounts));
+    }
+
+    /** Нулевые продажи для ключа, по которому были только возвраты. */
+    private static SalesFigures.Row noSales(ReturnFigures.Row r) {
+        return new SalesFigures.Row(r.key(), r.label(), r.unit(), 0, BigDecimal.ZERO.setScale(3), ZERO, ZERO, ZERO, ZERO,
+                ZERO, ZERO);
     }
 
     private static Map<Long, Long> categoryIds(Map<Long, ProductCatalog.ProductCategory> categories) {

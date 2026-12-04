@@ -2,6 +2,10 @@ package kg.groceryerp.reporting;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -27,7 +31,7 @@ class ReportPerformanceIT extends ApiIntegrationTest {
     JdbcTemplate jdbc;
 
     @Test
-    void AC_REP_05_monthWithNineThousandSalesIsReportedWithinThreeSeconds() {
+    void AC_REP_05_monthWithNineThousandSalesIsReportedWithinThreeSeconds() throws SQLException {
         var owner = api.registerStore(ApiClient.uniqueLogin("rep05"));
         String token = owner.accessToken();
         long category = api.post("/api/v1/categories", token, Map.of("name", "Бакалея")).body().path("id").asLong();
@@ -55,8 +59,7 @@ class ReportPerformanceIT extends ApiIntegrationTest {
                 FROM sale s CROSS JOIN generate_series(1, 3) AS k CROSS JOIN (SELECT CAST(? AS bigint[]) AS ids) p
                 WHERE s.store_id = ?""",
                 products.toArray(Long[]::new), owner.storeId());
-        jdbc.execute("ANALYZE sale_item");
-        jdbc.execute("ANALYZE sale");
+        analyze("sale", "sale_item");
 
         String period = "from=" + monthStart + "&to=" + monthStart.plusMonths(1).minusDays(1);
         for (String path : List.of("/api/v1/reports/sales?groupBy=DAY&", "/api/v1/reports/sales?groupBy=PRODUCT&",
@@ -73,5 +76,19 @@ class ReportPerformanceIT extends ApiIntegrationTest {
         assertThat(totals.path("saleCount").asLong()).isEqualTo(SALES);
         assertThat(totals.path("salesRevenue").asString()).isEqualTo("2700000.00");
         assertThat(totals.path("grossProfit").asString()).isEqualTo("1080000.00");
+    }
+
+    /**
+     * Статистика после массовой вставки, как её собрал бы autovacuum. ANALYZE — от владельца схемы: роль приложения
+     * не владеет таблицами, и PostgreSQL молча пропускает для неё ANALYZE. Без статистики план зависел от того,
+     * успел ли autovacuum, и отчёт по кассирам в CI выбирал вложенный цикл (19 с).
+     */
+    private static void analyze(String... tables) throws SQLException {
+        try (Connection owner = DriverManager.getConnection(POSTGRES.getJdbcUrl(), OWNER_USER, OWNER_PASSWORD);
+             Statement statement = owner.createStatement()) {
+            for (String table : tables) {
+                statement.execute("ANALYZE " + table);
+            }
+        }
     }
 }

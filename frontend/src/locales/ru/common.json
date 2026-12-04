@@ -81,7 +81,8 @@
     "counts": "Инвентаризация",
     "sales": "Продажи",
     "expenses": "Расходы",
-    "reports": "Отчёты"
+    "reports": "Отчёты",
+    "returns": "Возвраты"
   },
   "shell": {
     "skipToContent": "Перейти к содержимому",

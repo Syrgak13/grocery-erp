@@ -101,7 +101,12 @@ public enum ErrorCode {
 
     // Sprint 6: расходы и отчёты (API.md §5.11–5.12, D-060)
     EXPENSE_CATEGORY_SYSTEM(HttpStatus.CONFLICT),
-    REPORT_PERIOD_TOO_LONG(HttpStatus.BAD_REQUEST);
+    REPORT_PERIOD_TOO_LONG(HttpStatus.BAD_REQUEST),
+
+    // Sprint 7: возвраты (API.md §5.8, AC-RET-01, 05, 06; D-061)
+    RETURN_QTY_EXCEEDED(HttpStatus.UNPROCESSABLE_CONTENT),
+    RETURN_WINDOW_EXPIRED(HttpStatus.UNPROCESSABLE_CONTENT),
+    RETURN_REQUIRES_OWNER(HttpStatus.FORBIDDEN);
 
     private final HttpStatus status;
 

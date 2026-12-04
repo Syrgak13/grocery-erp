@@ -51,6 +51,10 @@ public class WriteOff implements Persistable<Long> {
     @Column(nullable = false, updatable = false)
     private BigDecimal totalCost;
 
+    /** Возврат покупателя, брак из которого списан этим документом (kind = RETURN_DAMAGED, BR-094). */
+    @Column(updatable = false)
+    private Long customerReturnId;
+
     @Column(nullable = false, updatable = false)
     private LocalDate businessDate;
 
@@ -91,6 +95,14 @@ public class WriteOff implements Persistable<Long> {
         return doc;
     }
 
+    /** Списание брака из возврата покупателя (BR-094): проводится вместе с возвратом. */
+    public static WriteOff returnDamaged(long id, long storeId, long number, long customerReturnId,
+                                         LocalDate businessDate, Instant now, long userId) {
+        WriteOff doc = posted(id, storeId, number, WriteOffKind.RETURN_DAMAGED, null, businessDate, now, userId);
+        doc.customerReturnId = customerReturnId;
+        return doc;
+    }
+
     /** Строка с зафиксированной себестоимостью (BR-007, BR-102); итог — сумма округлённых строк (BR-073). */
     public WriteOffItem addLine(long batchId, long productId, String productName, String unit, BigDecimal quantity,
                                 WriteOffReason reason, String comment, BigDecimal unitCost) {
@@ -109,7 +121,8 @@ public class WriteOff implements Persistable<Long> {
     }
 
     public boolean canBeReversed() {
-        return status == WriteOffStatus.POSTED && kind != WriteOffKind.REVERSAL;
+        // Брак из возврата — часть проведённого возврата: его не отменяют отдельно (BR-104, CLAUDE.md правило 6)
+        return status == WriteOffStatus.POSTED && kind != WriteOffKind.REVERSAL && kind != WriteOffKind.RETURN_DAMAGED;
     }
 
     @Override
@@ -146,6 +159,10 @@ public class WriteOff implements Persistable<Long> {
 
     public Long getReversedWriteOffId() {
         return reversedWriteOffId;
+    }
+
+    public Long getCustomerReturnId() {
+        return customerReturnId;
     }
 
     public BigDecimal getTotalCost() {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { registerStore } from './register'
 
 // Полный сценарий Sprint 1 на настоящем backend: регистрация → сотрудник → вход сотрудника со
 // сменой временного пароля → права ролей. Нужен работающий backend (см. playwright.config.ts).
@@ -23,15 +24,7 @@ async function logout(page: Page) {
 
 test.describe.serial('Sprint 1 end to end', () => {
   test('owner registers a store and lands on the dashboard', async ({ page }) => {
-    await page.goto('/register')
-    await page.getByLabel('Название магазина').fill(`Береке ${suffix}`)
-    await page.getByLabel('Ваше имя').fill('Айгуль Токтосунова')
-    await page.getByLabel('Логин').fill(owner.login)
-    await page.getByLabel('Пароль', { exact: true }).fill(owner.password)
-    await page.getByLabel('Повтор пароля').fill(owner.password)
-    await page.getByRole('checkbox').check()
-    await page.getByRole('button', { name: 'Зарегистрировать' }).click()
-    await expect(page).toHaveURL(/\/dashboard$/)
+    await registerStore(page, { store: `Береке ${suffix}`, name: 'Айгуль Токтосунова', login: owner.login, password: owner.password })
     await expect(page.getByRole('heading', { name: 'Начало работы' })).toBeVisible()
   })
 

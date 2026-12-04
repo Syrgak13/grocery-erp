@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { registerStore } from './register'
 
 // Sprint 3 на настоящем backend: поставщик → товар → приёмка → остаток, партия и себестоимость в карточке.
 test.skip(!process.env.E2E_FULL_STACK, 'нужен backend: E2E_FULL_STACK=1')
@@ -12,15 +13,7 @@ function inDays(days: number): string {
 }
 
 test('owner receives goods and sees stock, batch and average cost', async ({ page }) => {
-  await page.goto('/register')
-  await page.getByLabel('Название магазина').fill(`Береке ${suffix}`)
-  await page.getByLabel('Ваше имя').fill('Айгуль Токтосунова')
-  await page.getByLabel('Логин').fill(owner.login)
-  await page.getByLabel('Пароль', { exact: true }).fill(owner.password)
-  await page.getByLabel('Повтор пароля').fill(owner.password)
-  await page.getByRole('checkbox').check()
-  await page.getByRole('button', { name: 'Зарегистрировать' }).click()
-  await expect(page).toHaveURL(/\/dashboard$/)
+  await registerStore(page, { store: `Береке ${suffix}`, name: 'Айгуль Токтосунова', login: owner.login, password: owner.password })
 
   const nav = page.getByRole('navigation')
   await nav.getByRole('link', { name: 'Поставщики' }).click()

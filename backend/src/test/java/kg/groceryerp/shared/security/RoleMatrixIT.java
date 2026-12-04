@@ -115,6 +115,12 @@ class RoleMatrixIT extends ApiIntegrationTest {
             Map.entry("GET /api/v1/sales", ANY),
             Map.entry("GET /api/v1/sales/my-summary", ANY),
             Map.entry("GET /api/v1/sales/{id}", ANY),
+            // Sprint 7: возвраты (STAFF — по чекам текущего дня, проверка в сервисе, AC-RET-06)
+            Map.entry("GET /api/v1/sales/{id}/returnable", ANY),
+            Map.entry("GET /api/v1/sales/returnable", ANY),
+            Map.entry("POST /api/v1/returns", ANY),
+            Map.entry("GET /api/v1/returns", ANY),
+            Map.entry("GET /api/v1/returns/{id}", ANY),
             Map.entry("PUT /api/v1/batches/{id}/markdown", OWNER),
             Map.entry("DELETE /api/v1/batches/{id}/markdown", OWNER),
             Map.entry("GET /api/v1/products/favorites", ANY),

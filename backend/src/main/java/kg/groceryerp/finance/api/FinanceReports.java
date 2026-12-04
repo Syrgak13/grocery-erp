@@ -9,7 +9,8 @@ import kg.groceryerp.sales.api.SalesFigures;
 /**
  * Финансовые показатели за период (FR-151–FR-154, FR-107, FR-126; ALGORITHMS §9). Модуль finance только читает
  * через {@code api} модулей sales, inventory и expenses и своих таблиц не имеет (ARCHITECTURE §4).
- * Возвраты до Sprint 7 равны 0: поля уже есть, чтобы отчёты не менялись при их появлении.
+ * Возвраты читаются через {@code returns.api} по дню возврата (BR-096): уменьшают выручку и себестоимость периода
+ * возврата, а исходная продажа не меняется.
  */
 public interface FinanceReports {
 
@@ -17,11 +18,14 @@ public interface FinanceReports {
      * Строка отчёта о продажах и прибыли. {@code label} — название товара, категории или ФИО кассира;
      * {@code null} для дня, способа оплаты и «без категории» ({@code key = "0"}).
      * {@code averageCheck} и {@code grossMarginPct} — {@code null}, когда делить не на что.
+     * {@code quantity} — продано минус возвращено; {@code costOfSales} — за вычетом себестоимости возвратов.
+     * {@code returnedDiscounts} — скидки возвращённых позиций, {@code netDiscounts} — скидки за их вычетом (AC-DISC-08).
      */
     record SalesRow(String key, String label, String unit, long saleCount, BigDecimal quantity, BigDecimal grossSales,
                     BigDecimal markdown, BigDecimal lineDiscounts, BigDecimal receiptDiscounts, BigDecimal discounts,
                     BigDecimal salesRevenue, BigDecimal returns, BigDecimal netRevenue, BigDecimal averageCheck,
-                    BigDecimal costOfSales, BigDecimal grossProfit, BigDecimal grossMarginPct) {
+                    BigDecimal costOfSales, BigDecimal grossProfit, BigDecimal grossMarginPct,
+                    long returnCount, BigDecimal returnedDiscounts, BigDecimal netDiscounts) {
     }
 
     SalesRow salesTotals(long storeId, LocalDate from, LocalDate to);

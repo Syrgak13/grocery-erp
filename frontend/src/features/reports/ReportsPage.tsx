@@ -181,7 +181,15 @@ function SalesTab({ name, params }: { name: 'sales' | 'gross-profit' | 'discount
       return [amount(row.netRevenue, dash), amount(row.costOfSales, dash), amount(row.grossProfit, dash), pct(row.grossMarginPct, dash)]
     }
     if (name === 'discounts') {
-      return [String(row.saleCount), amount(row.lineDiscounts, dash), amount(row.receiptDiscounts, dash), amount(row.discounts, dash), amount(row.markdown, dash)]
+      return [
+        String(row.saleCount),
+        amount(row.lineDiscounts, dash),
+        amount(row.receiptDiscounts, dash),
+        amount(row.discounts, dash),
+        amount(row.returnedDiscounts, dash),
+        amount(row.netDiscounts, dash),
+        amount(row.markdown, dash),
+      ]
     }
     return [
       String(row.saleCount),
@@ -197,7 +205,15 @@ function SalesTab({ name, params }: { name: 'sales' | 'gross-profit' | 'discount
     name === 'gross-profit'
       ? [t('columns.netRevenue'), t('columns.cost'), t('columns.grossProfit'), t('columns.margin')]
       : name === 'discounts'
-        ? [t('columns.saleCount'), t('columns.lineDiscounts'), t('columns.receiptDiscounts'), t('columns.discounts'), t('columns.markdown')]
+        ? [
+            t('columns.saleCount'),
+            t('columns.lineDiscounts'),
+            t('columns.receiptDiscounts'),
+            t('columns.discounts'),
+            t('columns.returnedDiscounts'),
+            t('columns.netDiscounts'),
+            t('columns.markdown'),
+          ]
         : [
             t('columns.saleCount'),
             t('columns.grossSales'),

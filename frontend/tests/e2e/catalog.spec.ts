@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { registerStore } from './register'
 
 // Sprint 2 на настоящем backend: категория → товар со штрихкодом → поиск по штрихкоду и по названию с «ё».
 test.skip(!process.env.E2E_FULL_STACK, 'нужен backend: E2E_FULL_STACK=1')
@@ -7,15 +8,7 @@ const suffix = Date.now().toString(36)
 const owner = { login: `catalog-${suffix}`, password: 'Kassa-Naryn-2026' }
 
 test('owner creates a product and finds it by barcode', async ({ page }) => {
-  await page.goto('/register')
-  await page.getByLabel('Название магазина').fill(`Ак-Жол ${suffix}`)
-  await page.getByLabel('Ваше имя').fill('Нурлан Осмонов')
-  await page.getByLabel('Логин').fill(owner.login)
-  await page.getByLabel('Пароль', { exact: true }).fill(owner.password)
-  await page.getByLabel('Повтор пароля').fill(owner.password)
-  await page.getByRole('checkbox').check()
-  await page.getByRole('button', { name: 'Зарегистрировать' }).click()
-  await expect(page).toHaveURL(/\/dashboard$/)
+  await registerStore(page, { store: `Ак-Жол ${suffix}`, name: 'Нурлан Осмонов', login: owner.login, password: owner.password })
 
   await page.getByRole('navigation').getByRole('link', { name: 'Категории' }).click()
   await page.getByRole('button', { name: 'Добавить категорию' }).click()
