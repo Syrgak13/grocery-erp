@@ -2,7 +2,7 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { api } from '@/shared/api/client'
 import { call } from '@/shared/api/call'
 import { queryRoots } from '@/shared/api/lookups'
-import type { BatchView, MovementPage } from '@/shared/api/types'
+import type { MovementPage } from '@/shared/api/types'
 
 export interface MovementFilters {
   productId?: number
@@ -18,13 +18,7 @@ export const inventoryKeys = {
 
 export const MOVEMENTS_PAGE_SIZE = 50
 
-export function batchesQuery(productId: number, all: boolean) {
-  return queryOptions({
-    queryKey: inventoryKeys.batches(productId, all),
-    queryFn: () =>
-      call<BatchView[]>(api.GET('/api/v1/products/{id}/batches', { params: { path: { id: productId }, query: { all } } })),
-  })
-}
+export { productBatchesQuery as batchesQuery } from '@/shared/api/lookups'
 
 export function movementsQuery(filters: MovementFilters) {
   return queryOptions({

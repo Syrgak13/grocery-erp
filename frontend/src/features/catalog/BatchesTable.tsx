@@ -1,23 +1,40 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { problemOf } from '@/shared/api/call'
+import { api } from '@/shared/api/client'
+import { call, problemOf } from '@/shared/api/call'
+import { queryRoots } from '@/shared/api/lookups'
 import { problemText } from '@/shared/api/problem'
-import { isOwnerBatchView, type Unit } from '@/shared/api/types'
+import { isOwnerBatchView, type BatchView, type Unit } from '@/shared/api/types'
+import { useAccess } from '@/shared/auth/useAuth'
 import { formatBusinessDate, formatInstant } from '@/shared/lib/dates'
 import { formatMoney } from '@/shared/lib/money'
 import { formatQuantityNumber } from '@/shared/lib/quantity'
 import { Alert } from '@/shared/ui/alert'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/shared/ui/alert-dialog'
 import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { Switch } from '@/shared/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
+import { toast } from '@/shared/ui/toast'
 import { batchesQuery } from './inventoryApi'
 
 /**
  * Партии товара (FR-061, FR-062): по умолчанию только с остатком, в порядке FEFO.
  * Закупочная цена — только в ответе для OWNER (AC-BATCH-06); изменить партию напрямую нельзя (FR-066).
+ * OWNER может заблокировать партию: она перестаёт входить в «доступно» (FR-063).
  */
 export function BatchesTable({ productId, unit }: { productId: number; unit: Unit }) {
   const { t } = useTranslation('inventory')
@@ -27,6 +44,7 @@ export function BatchesTable({ productId, unit }: { productId: number; unit: Uni
   const query = useQuery(batchesQuery(productId, all))
   const batches = query.data ?? []
   const owner = batches.some(isOwnerBatchView)
+  const { isOwner } = useAccess()
 
   return (
     <div className="flex flex-col gap-3">
@@ -49,6 +67,7 @@ export function BatchesTable({ productId, unit }: { productId: number; unit: Uni
                 <TableHead className="text-right">{t('batches.columns.onHand')}</TableHead>
                 {owner && <TableHead className="text-right">{t('batches.columns.unitCost')}</TableHead>}
                 <TableHead>{t('batches.columns.status')}</TableHead>
+                {isOwner && <TableHead className="sr-only">{tc('actions.label')}</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -72,6 +91,11 @@ export function BatchesTable({ productId, unit }: { productId: number; unit: Uni
                   </TableCell>
                   {isOwnerBatchView(batch) && <TableCell className="text-right tabular-nums">{formatMoney(batch.unitCost)}</TableCell>}
                   <TableCell>{t(`batches.status.${batch.status}`)}</TableCell>
+                  {isOwner && (
+                    <TableCell className="text-right">
+                      <BlockAction batch={batch} />
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
@@ -79,5 +103,53 @@ export function BatchesTable({ productId, unit }: { productId: number; unit: Uni
         </Card>
       )}
     </div>
+  )
+}
+
+function BlockAction({ batch }: { batch: BatchView }) {
+  const { t } = useTranslation('stock')
+  const { t: tc } = useTranslation()
+  const queryClient = useQueryClient()
+  const [reason, setReason] = useState('')
+  const change = useMutation({
+    mutationFn: (block: boolean) =>
+      block
+        ? call(api.POST('/api/v1/batches/{id}/block', { params: { path: { id: batch.id } }, body: reason.trim() ? { reason: reason.trim() } : {} }))
+        : call(api.POST('/api/v1/batches/{id}/unblock', { params: { path: { id: batch.id } } })),
+    onSuccess: (_, block) => {
+      void queryClient.invalidateQueries({ queryKey: queryRoots.inventory })
+      void queryClient.invalidateQueries({ queryKey: queryRoots.products })
+      toast.success(block ? t('block.blocked') : t('block.unblocked'))
+      setReason('')
+    },
+    onError: (error) => toast.error(problemText(problemOf(error))),
+  })
+
+  if (batch.status === 'BLOCKED') {
+    return (
+      <Button size="sm" variant="outline" disabled={change.isPending} onClick={() => change.mutate(false)}>
+        {t('block.unblock')}
+      </Button>
+    )
+  }
+  if (batch.status !== 'ACTIVE') return null
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button size="sm" variant="outline" disabled={change.isPending}>
+          {t('block.block')}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogTitle>{t('block.title', { number: batch.number })}</AlertDialogTitle>
+        <AlertDialogDescription>{t('block.description')}</AlertDialogDescription>
+        <Label htmlFor={`block-${batch.id}`}>{t('block.reason')}</Label>
+        <Input id={`block-${batch.id}`} maxLength={200} value={reason} onChange={(event) => setReason(event.target.value)} />
+        <AlertDialogFooter>
+          <AlertDialogCancel>{tc('actions.cancel')}</AlertDialogCancel>
+          <AlertDialogAction onClick={() => change.mutate(true)}>{t('block.confirm')}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

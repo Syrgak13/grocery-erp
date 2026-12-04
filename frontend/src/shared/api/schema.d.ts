@@ -75,6 +75,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock-counts/{id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Ввод фактических количеств пакетом (FR-082) */
+        put: operations["enter"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchases/{id}": {
         parameters: {
             query?: never;
@@ -129,6 +146,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/write-offs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Списания, новые сверху; STAFF — без стоимости (FR-127) */
+        get: operations["list"];
+        put?: never;
+        /** Провести списание: движения WRITE_OFF, стоимость по средней; заголовок Idempotency-Key (FR-121, FR-122) */
+        post: operations["post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/write-offs/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Отменить списание сторно: количество возвращается в те же партии (FR-125, BR-104) */
+        post: operations["reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/write-offs/bulk-expired": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Списать все истёкшие одним документом; набор изменился — 409 BATCH_SET_CHANGED (FR-123) */
+        post: operations["postExpired"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/write-offs/bulk-expired/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Истёкшие партии с остатком и сумма списания (BR-106) */
+        post: operations["previewExpired"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -137,7 +223,7 @@ export interface paths {
             cookie?: never;
         };
         /** Сотрудники магазина с последним входом */
-        get: operations["list"];
+        get: operations["list_1"];
         put?: never;
         /** Создать сотрудника (STAFF) с временным паролем */
         post: operations["create"];
@@ -206,7 +292,7 @@ export interface paths {
             cookie?: never;
         };
         /** Список поставщиков; STAFF — только действующие, только id и name (FR-047) */
-        get: operations["list_1"];
+        get: operations["list_2"];
         put?: never;
         /** Создать поставщика (FR-041) */
         post: operations["create_1"];
@@ -267,6 +353,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Запустить сверку остатков сейчас; данные не исправляются (FR-075) */
+        post: operations["reconcile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Инвентаризации, новые сверху; quick=true — вместе с быстрыми корректировками */
+        get: operations["list_3"];
+        put?: never;
+        /** Создать инвентаризацию: все товары, категория или список (FR-081) */
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-counts/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Провести: недостача по FEFO, излишек — новая партия; учёт изменился — 409 COUNT_STALE (FR-082–FR-085) */
+        post: operations["post_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Быстрая корректировка одного товара: документ из одной строки (FR-086) */
+        post: operations["adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchases": {
         parameters: {
             query?: never;
@@ -275,10 +430,10 @@ export interface paths {
             cookie?: never;
         };
         /** Приёмки, новые сверху; STAFF — только свои (FR-056) */
-        get: operations["list_2"];
+        get: operations["list_4"];
         put?: never;
         /** Создать черновик приёмки (FR-051) */
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -295,7 +450,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Провести: партии, движения RECEIPT, средняя себестоимость; заголовок Idempotency-Key (FR-052) */
-        post: operations["post"];
+        post: operations["post_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -327,10 +482,10 @@ export interface paths {
             cookie?: never;
         };
         /** Список и поиск: название, код или штрихкод; категория с подкатегориями (FR-024, FR-038) */
-        get: operations["list_3"];
+        get: operations["list_5"];
         put?: never;
         /** Создать товар (FR-021) */
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -405,6 +560,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Импорт CSV: всё или ничего, ошибки — 422 IMPORT_INVALID со строками; dryRun=true — только проверка */
+        post: operations["importProducts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -413,10 +585,10 @@ export interface paths {
             cookie?: never;
         };
         /** Активные категории (плоский список; дерево строит клиент по parentId) */
-        get: operations["list_4"];
+        get: operations["list_6"];
         put?: never;
         /** Создать категорию или подкатегорию (не глубже двух уровней) */
-        post: operations["create_4"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -434,6 +606,40 @@ export interface paths {
         put?: never;
         /** Архивировать пустую категорию (FR-032) */
         post: operations["archive_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches/{id}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Снять блокировку партии */
+        post: operations["unblock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches/{id}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Заблокировать партию: не продаётся и не входит в «доступно» (FR-063) */
+        post: operations["block"];
         delete?: never;
         options?: never;
         head?: never;
@@ -525,6 +731,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/write-offs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Списание со строками */
+        get: operations["get_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/value": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Стоимость склада по средней себестоимости (FR-076) */
+        get: operations["value"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/reconciliation/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Последний результат сверки; 204, если сверка ещё не выполнялась */
+        get: operations["latestReconciliation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-counts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Инвентаризация со строками: учёт сейчас и в момент ввода факта */
+        get: operations["get_6"];
+        put?: never;
+        post?: never;
+        /** Удалить черновик */
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{id}/price-history": {
         parameters: {
             query?: never;
@@ -568,6 +843,23 @@ export interface paths {
         };
         /** Касса: активный товар по штрихкоду или внутреннему коду; 404, если не найден */
         get: operations["lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/import/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Шаблон CSV для импорта */
+        get: operations["template"];
         put?: never;
         post?: never;
         delete?: never;
@@ -759,6 +1051,118 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        StockCountEntry: {
+            /** Format: int64 */
+            productId?: number;
+            /** @example 8.000 */
+            countedQty?: string | null;
+            /** @enum {string} */
+            reason?: "RECOUNT" | "SHORTAGE" | "SURPLUS" | "INPUT_ERROR" | "OTHER";
+            comment?: string;
+            /** Format: date */
+            expiryDate?: string;
+            /**
+             * @description Только OWNER, если у товара нет средней себестоимости
+             * @example 40.0000
+             */
+            unitCost?: string | null;
+        };
+        StockCountLinesRequest: {
+            lines?: components["schemas"]["StockCountEntry"][];
+        };
+        StockCountOwnerLine: {
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            trackExpiry?: boolean;
+            bookQty?: string | null;
+            expectedQtyAtEntry?: string | null;
+            countedQty?: string | null;
+            /** Format: date-time */
+            countedAt?: string;
+            reason?: string;
+            comment?: string;
+            /** Format: date */
+            expiryDate?: string;
+            qtyAtPosting?: string | null;
+            diffQty?: string | null;
+            changedDuringCount?: boolean;
+            enteredUnitCost?: string | null;
+            unitCost?: string | null;
+            costAmount?: string | null;
+        };
+        StockCountOwnerView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            scopeType?: string;
+            /** Format: int64 */
+            categoryId?: number;
+            status?: string;
+            /** Format: date */
+            businessDate?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: int64 */
+            version?: number;
+            /** Format: int32 */
+            lineCount?: number;
+            /** Format: int32 */
+            countedCount?: number;
+            /** @example 80.00 */
+            shortageCost?: string | null;
+            /** @example 0.00 */
+            surplusCost?: string | null;
+            lines?: components["schemas"]["StockCountOwnerLine"][];
+        };
+        StockCountStaffLine: {
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            trackExpiry?: boolean;
+            /** @description Учёт сейчас (только черновик) */
+            bookQty?: string | null;
+            expectedQtyAtEntry?: string | null;
+            countedQty?: string | null;
+            /** Format: date-time */
+            countedAt?: string;
+            reason?: string;
+            comment?: string;
+            /** Format: date */
+            expiryDate?: string;
+            qtyAtPosting?: string | null;
+            diffQty?: string | null;
+            changedDuringCount?: boolean;
+        };
+        StockCountStaffView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            scopeType?: string;
+            /** Format: int64 */
+            categoryId?: number;
+            status?: string;
+            /** Format: date */
+            businessDate?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: int64 */
+            version?: number;
+            /** Format: int32 */
+            lineCount?: number;
+            /** Format: int32 */
+            countedCount?: number;
+            lines?: components["schemas"]["StockCountStaffLine"][];
+        };
+        StockCountView: components["schemas"]["StockCountOwnerView"] | components["schemas"]["StockCountStaffView"];
         PurchaseRequest: {
             /** Format: int64 */
             supplierId?: number;
@@ -911,6 +1315,120 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        WriteOffRequest: {
+            lines?: components["schemas"]["WriteOffRequestLine"][];
+        };
+        WriteOffRequestLine: {
+            /** Format: int64 */
+            batchId?: number;
+            /** @example 2.000 */
+            quantity?: string;
+            /** @enum {string} */
+            reason?: "EXPIRED" | "DAMAGED" | "SPOILED" | "SHORTAGE" | "RETURN_TO_SUPPLIER" | "RETURN_DAMAGED" | "OTHER";
+            comment?: string;
+        };
+        WriteOffOwnerLine: {
+            /** Format: int32 */
+            lineNo?: number;
+            /** Format: int64 */
+            batchId?: number;
+            /** Format: int64 */
+            batchNumber?: number;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            /** @example 3.000 */
+            quantity?: string;
+            reason?: string;
+            comment?: string;
+            /** @example 123.4567 */
+            unitCost?: string;
+            /** @example 370.37 */
+            costAmount?: string;
+        };
+        WriteOffOwnerView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            kind?: string;
+            status?: string;
+            /** Format: int64 */
+            reversedWriteOffId?: number;
+            /** Format: date */
+            businessDate?: string;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: date-time */
+            reversedAt?: string;
+            /** @example 370.37 */
+            totalCost?: string;
+            lines?: components["schemas"]["WriteOffOwnerLine"][];
+        };
+        WriteOffStaffLine: {
+            /** Format: int32 */
+            lineNo?: number;
+            /** Format: int64 */
+            batchId?: number;
+            /** Format: int64 */
+            batchNumber?: number;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            /** @example 3.000 */
+            quantity?: string;
+            reason?: string;
+            comment?: string;
+        };
+        WriteOffStaffView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            kind?: string;
+            status?: string;
+            /** Format: int64 */
+            reversedWriteOffId?: number;
+            /** Format: date */
+            businessDate?: string;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: date-time */
+            reversedAt?: string;
+            lines?: components["schemas"]["WriteOffStaffLine"][];
+        };
+        WriteOffView: components["schemas"]["WriteOffOwnerView"] | components["schemas"]["WriteOffStaffView"];
+        BulkExpiredRequest: {
+            /** Format: int32 */
+            expectedBatchCount?: number;
+        };
+        ExpiredBatchItem: {
+            /** Format: int64 */
+            batchId?: number;
+            /** Format: int64 */
+            batchNumber?: number;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            /** Format: date */
+            expiryDate?: string;
+            /** @example 4.000 */
+            quantity?: string;
+            /** @example 38.5000 */
+            unitCost?: string;
+            /** @example 154.00 */
+            costAmount?: string;
+        };
+        ExpiredPreviewView: {
+            /** Format: int32 */
+            batchCount?: number;
+            /** @example 1250.40 */
+            totalCost?: string;
+            batches?: components["schemas"]["ExpiredBatchItem"][];
+        };
         CreateStaffRequest: {
             fullName: string;
             login: string;
@@ -954,6 +1472,57 @@ export interface components {
             currency?: string;
             timeZone?: string;
         };
+        ReconciliationIssue: {
+            kind?: string;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            /** Format: int64 */
+            batchId?: number;
+            /** Format: int64 */
+            batchNumber?: number;
+            /** @example 12.000 */
+            expected?: string;
+            /** @example 11.000 */
+            actual?: string;
+            /** @example -1.000 */
+            difference?: string;
+        };
+        ReconciliationView: {
+            /** Format: int64 */
+            id?: number;
+            trigger?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            finishedAt?: string;
+            /** Format: int32 */
+            issueCount?: number;
+            issues?: components["schemas"]["ReconciliationIssue"][];
+        };
+        StockCountRequest: {
+            /** @enum {string} */
+            scopeType?: "ALL" | "CATEGORY" | "LIST" | "QUICK";
+            /** Format: int64 */
+            categoryId?: number;
+            productIds?: number[];
+        };
+        PostStockCountRequest: {
+            confirmChanged?: boolean;
+        };
+        StockAdjustmentRequest: {
+            /** Format: int64 */
+            productId?: number;
+            /** @example 8.000 */
+            countedQty?: string;
+            /** @enum {string} */
+            reason?: "RECOUNT" | "SHORTAGE" | "SURPLUS" | "INPUT_ERROR" | "OTHER";
+            comment?: string;
+            /** Format: date */
+            expiryDate?: string;
+            /** @example 40.0000 */
+            unitCost?: string | null;
+        };
         PostPurchaseRequest: {
             confirmZeroCost?: boolean;
             confirmSuspiciousExpiry?: boolean;
@@ -974,10 +1543,73 @@ export interface components {
         BarcodeRequest: {
             barcode: string;
         };
+        ImportResultView: {
+            /** Format: int32 */
+            rows?: number;
+            /** Format: int32 */
+            products?: number;
+            /** Format: int32 */
+            openingBalances?: number;
+            /** Format: int64 */
+            importNumber?: number;
+            dryRun?: boolean;
+        };
         CategoryRequest: {
             /** Format: int64 */
             parentId?: number;
             name: string;
+        };
+        BatchOwnerView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: int64 */
+            productId?: number;
+            sourceType?: string;
+            /** Format: int64 */
+            sourceId?: number;
+            /** Format: date-time */
+            receivedAt?: string;
+            /** Format: date */
+            expiryDate?: string;
+            /** Format: date */
+            productionDate?: string;
+            /** @example 24.000 */
+            initialQty?: string;
+            /** @example 20.000 */
+            qtyOnHand?: string;
+            status?: string;
+            expired?: boolean;
+            /** @example 38.5000 */
+            unitCost?: string;
+        };
+        BatchStaffView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: int64 */
+            productId?: number;
+            sourceType?: string;
+            /** Format: int64 */
+            sourceId?: number;
+            /** Format: date-time */
+            receivedAt?: string;
+            /** Format: date */
+            expiryDate?: string;
+            /** Format: date */
+            productionDate?: string;
+            /** @example 24.000 */
+            initialQty?: string;
+            /** @example 20.000 */
+            qtyOnHand?: string;
+            status?: string;
+            expired?: boolean;
+        };
+        BatchView: components["schemas"]["BatchOwnerView"] | components["schemas"]["BatchStaffView"];
+        BlockBatchRequest: {
+            reason?: string;
         };
         LoginRequest: {
             login: string;
@@ -986,6 +1618,33 @@ export interface components {
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
+        };
+        PageResponseWriteOffListItem: {
+            items?: components["schemas"]["WriteOffListItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        WriteOffListItem: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            kind?: string;
+            status?: string;
+            /** Format: date */
+            businessDate?: string;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: int32 */
+            lineCount?: number;
+            /** @example 370.37 */
+            totalCost?: string | null;
         };
         StaffListResponse: {
             items?: components["schemas"]["StaffView"][];
@@ -1016,6 +1675,47 @@ export interface components {
             staffDiscountLimitPct?: string;
         };
         StoreView: components["schemas"]["StoreOwnerView"] | components["schemas"]["StoreStaffView"];
+        StockValueView: {
+            /** @example 125430.75 */
+            totalValue?: string;
+            /** Format: int32 */
+            productCount?: number;
+            /** @example 1520.500 */
+            totalQty?: string;
+            /** Format: date-time */
+            asOf?: string;
+        };
+        PageResponseStockCountListItem: {
+            items?: components["schemas"]["StockCountListItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        StockCountListItem: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            scopeType?: string;
+            status?: string;
+            /** Format: date */
+            businessDate?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: int32 */
+            lineCount?: number;
+            /** Format: int32 */
+            countedCount?: number;
+            shortageCost?: string | null;
+            surplusCost?: string | null;
+        };
         PageResponsePurchaseListItem: {
             items?: components["schemas"]["PurchaseListItem"][];
             /** Format: int32 */
@@ -1097,55 +1797,6 @@ export interface components {
             /** Format: date-time */
             changedAt?: string;
         };
-        BatchOwnerView: {
-            /** Format: int64 */
-            id?: number;
-            /** Format: int64 */
-            number?: number;
-            /** Format: int64 */
-            productId?: number;
-            sourceType?: string;
-            /** Format: int64 */
-            sourceId?: number;
-            /** Format: date-time */
-            receivedAt?: string;
-            /** Format: date */
-            expiryDate?: string;
-            /** Format: date */
-            productionDate?: string;
-            /** @example 24.000 */
-            initialQty?: string;
-            /** @example 20.000 */
-            qtyOnHand?: string;
-            status?: string;
-            expired?: boolean;
-            /** @example 38.5000 */
-            unitCost?: string;
-        };
-        BatchStaffView: {
-            /** Format: int64 */
-            id?: number;
-            /** Format: int64 */
-            number?: number;
-            /** Format: int64 */
-            productId?: number;
-            sourceType?: string;
-            /** Format: int64 */
-            sourceId?: number;
-            /** Format: date-time */
-            receivedAt?: string;
-            /** Format: date */
-            expiryDate?: string;
-            /** Format: date */
-            productionDate?: string;
-            /** @example 24.000 */
-            initialQty?: string;
-            /** @example 20.000 */
-            qtyOnHand?: string;
-            status?: string;
-            expired?: boolean;
-        };
-        BatchView: components["schemas"]["BatchOwnerView"] | components["schemas"]["BatchStaffView"];
         MovementOwnerView: {
             /** Format: int64 */
             id?: number;
@@ -1385,6 +2036,32 @@ export interface operations {
             };
         };
     };
+    enter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountLinesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockCountView"];
+                };
+            };
+        };
+    };
     get_3: {
         parameters: {
             query?: never;
@@ -1529,6 +2206,125 @@ export interface operations {
     };
     list: {
         parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseWriteOffListItem"];
+                };
+            };
+        };
+    };
+    post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteOffRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WriteOffView"];
+                };
+            };
+        };
+    };
+    reverse: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WriteOffView"];
+                };
+            };
+        };
+    };
+    postExpired: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkExpiredRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WriteOffView"];
+                };
+            };
+        };
+    };
+    previewExpired: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpiredPreviewView"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
             query?: never;
             header?: never;
             path?: never;
@@ -1637,7 +2433,7 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list_2: {
         parameters: {
             query?: {
                 includeArchived?: boolean;
@@ -1751,7 +2547,130 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    reconcile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReconciliationView"];
+                };
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: {
+                status?: "DRAFT" | "POSTED";
+                quick?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseStockCountListItem"];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockCountView"];
+                };
+            };
+        };
+    };
+    post_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PostStockCountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockCountView"];
+                };
+            };
+        };
+    };
+    adjust: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockAdjustmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockCountView"];
+                };
+            };
+        };
+    };
+    list_4: {
         parameters: {
             query?: {
                 status?: "DRAFT" | "POSTED" | "CANCELLED";
@@ -1775,7 +2694,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1799,7 +2718,7 @@ export interface operations {
             };
         };
     };
-    post: {
+    post_2: {
         parameters: {
             query?: never;
             header?: {
@@ -1851,7 +2770,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_5: {
         parameters: {
             query?: {
                 q?: string;
@@ -1880,7 +2799,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1996,7 +2915,36 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    importProducts: {
+        parameters: {
+            query?: {
+                dryRun?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportResultView"];
+                };
+            };
+        };
+    };
+    list_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -2016,7 +2964,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2057,6 +3005,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    unblock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BatchView"];
+                };
+            };
+        };
+    };
+    block: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BlockBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BatchView"];
+                };
             };
         };
     };
@@ -2164,6 +3160,110 @@ export interface operations {
             };
         };
     };
+    get_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WriteOffView"];
+                };
+            };
+        };
+    };
+    value: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockValueView"];
+                };
+            };
+        };
+    };
+    latestReconciliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReconciliationView"];
+                };
+            };
+        };
+    };
+    get_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockCountView"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     priceHistory: {
         parameters: {
             query?: never;
@@ -2228,6 +3328,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProductView"];
+                };
+            };
+        };
+    };
+    template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
         };

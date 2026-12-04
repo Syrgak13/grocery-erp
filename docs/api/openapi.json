@@ -225,6 +225,44 @@
         }
       }
     },
+    "/api/v1/stock-counts/{id}/lines" : {
+      "put" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Ввод фактических количеств пакетом (FR-082)",
+        "operationId" : "enter",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockCountLinesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockCountView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/purchases/{id}" : {
       "get" : {
         "tags" : [ "Закупки" ],
@@ -410,11 +448,175 @@
         }
       }
     },
+    "/api/v1/write-offs" : {
+      "get" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Списания, новые сверху; STAFF — без стоимости (FR-127)",
+        "operationId" : "list",
+        "parameters" : [ {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseWriteOffListItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Провести списание: движения WRITE_OFF, стоимость по средней; заголовок Idempotency-Key (FR-121, FR-122)",
+        "operationId" : "post",
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WriteOffRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WriteOffView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/write-offs/{id}/reverse" : {
+      "post" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Отменить списание сторно: количество возвращается в те же партии (FR-125, BR-104)",
+        "operationId" : "reverse",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WriteOffView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/write-offs/bulk-expired" : {
+      "post" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Списать все истёкшие одним документом; набор изменился — 409 BATCH_SET_CHANGED (FR-123)",
+        "operationId" : "postExpired",
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BulkExpiredRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WriteOffView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/write-offs/bulk-expired/preview" : {
+      "post" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Истёкшие партии с остатком и сумма списания (BR-106)",
+        "operationId" : "previewExpired",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpiredPreviewView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users" : {
       "get" : {
         "tags" : [ "Сотрудники" ],
         "summary" : "Сотрудники магазина с последним входом",
-        "operationId" : "list",
+        "operationId" : "list_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -544,7 +746,7 @@
       "get" : {
         "tags" : [ "Поставщики" ],
         "summary" : "Список поставщиков; STAFF — только действующие, только id и name (FR-047)",
-        "operationId" : "list_1",
+        "operationId" : "list_2",
         "parameters" : [ {
           "name" : "includeArchived",
           "in" : "query",
@@ -684,11 +886,192 @@
         "security" : [ ]
       }
     },
+    "/api/v1/stock/reconciliation" : {
+      "post" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Запустить сверку остатков сейчас; данные не исправляются (FR-075)",
+        "operationId" : "reconcile",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReconciliationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stock-counts" : {
+      "get" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Инвентаризации, новые сверху; quick=true — вместе с быстрыми корректировками",
+        "operationId" : "list_3",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "POSTED" ]
+          }
+        }, {
+          "name" : "quick",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseStockCountListItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Создать инвентаризацию: все товары, категория или список (FR-081)",
+        "operationId" : "create_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockCountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockCountView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stock-counts/{id}/post" : {
+      "post" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Провести: недостача по FEFO, излишек — новая партия; учёт изменился — 409 COUNT_STALE (FR-082–FR-085)",
+        "operationId" : "post_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PostStockCountRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockCountView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stock-adjustments" : {
+      "post" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Быстрая корректировка одного товара: документ из одной строки (FR-086)",
+        "operationId" : "adjust",
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockAdjustmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockCountView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/purchases" : {
       "get" : {
         "tags" : [ "Закупки" ],
         "summary" : "Приёмки, новые сверху; STAFF — только свои (FR-056)",
-        "operationId" : "list_2",
+        "operationId" : "list_4",
         "parameters" : [ {
           "name" : "status",
           "in" : "query",
@@ -732,7 +1115,7 @@
       "post" : {
         "tags" : [ "Закупки" ],
         "summary" : "Создать черновик приёмки (FR-051)",
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -761,7 +1144,7 @@
       "post" : {
         "tags" : [ "Закупки" ],
         "summary" : "Провести: партии, движения RECEIPT, средняя себестоимость; заголовок Idempotency-Key (FR-052)",
-        "operationId" : "post",
+        "operationId" : "post_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -840,7 +1223,7 @@
       "get" : {
         "tags" : [ "Каталог" ],
         "summary" : "Список и поиск: название, код или штрихкод; категория с подкатегориями (FR-024, FR-038)",
-        "operationId" : "list_3",
+        "operationId" : "list_5",
         "parameters" : [ {
           "name" : "q",
           "in" : "query",
@@ -921,7 +1304,7 @@
       "post" : {
         "tags" : [ "Каталог" ],
         "summary" : "Создать товар (FR-021)",
-        "operationId" : "create_3",
+        "operationId" : "create_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1068,11 +1451,54 @@
         }
       }
     },
+    "/api/v1/products/import" : {
+      "post" : {
+        "tags" : [ "Каталог" ],
+        "summary" : "Импорт CSV: всё или ничего, ошибки — 422 IMPORT_INVALID со строками; dryRun=true — только проверка",
+        "operationId" : "importProducts",
+        "parameters" : [ {
+          "name" : "dryRun",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportResultView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/categories" : {
       "get" : {
         "tags" : [ "Каталог" ],
         "summary" : "Активные категории (плоский список; дерево строит клиент по parentId)",
-        "operationId" : "list_4",
+        "operationId" : "list_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1092,7 +1518,7 @@
       "post" : {
         "tags" : [ "Каталог" ],
         "summary" : "Создать категорию или подкатегорию (не глубже двух уровней)",
-        "operationId" : "create_4",
+        "operationId" : "create_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1134,6 +1560,71 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/batches/{id}/unblock" : {
+      "post" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Снять блокировку партии",
+        "operationId" : "unblock",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BatchView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/{id}/block" : {
+      "post" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Заблокировать партию: не продаётся и не входит в «доступно» (FR-063)",
+        "operationId" : "block",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BlockBatchRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BatchView"
+                }
+              }
+            }
           }
         }
       }
@@ -1241,6 +1732,119 @@
         }
       }
     },
+    "/api/v1/write-offs/{id}" : {
+      "get" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Списание со строками",
+        "operationId" : "get_5",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WriteOffView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stock/value" : {
+      "get" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Стоимость склада по средней себестоимости (FR-076)",
+        "operationId" : "value",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockValueView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stock/reconciliation/latest" : {
+      "get" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Последний результат сверки; 204, если сверка ещё не выполнялась",
+        "operationId" : "latestReconciliation",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReconciliationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stock-counts/{id}" : {
+      "get" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Инвентаризация со строками: учёт сейчас и в момент ввода факта",
+        "operationId" : "get_6",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockCountView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Удалить черновик",
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/api/v1/products/{id}/price-history" : {
       "get" : {
         "tags" : [ "Каталог" ],
@@ -1331,6 +1935,26 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ProductView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/import/template" : {
+      "get" : {
+        "tags" : [ "Каталог" ],
+        "summary" : "Шаблон CSV для импорта",
+        "operationId" : "template",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "text/csv" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
                 }
               }
             }
@@ -1778,6 +2402,277 @@
           }
         }
       },
+      "StockCountEntry" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "countedQty" : {
+            "type" : [ "string", "null" ],
+            "example" : "8.000"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "RECOUNT", "SHORTAGE", "SURPLUS", "INPUT_ERROR", "OTHER" ]
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "expiryDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "unitCost" : {
+            "type" : [ "string", "null" ],
+            "description" : "Только OWNER, если у товара нет средней себестоимости",
+            "example" : "40.0000"
+          }
+        }
+      },
+      "StockCountLinesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StockCountEntry"
+            }
+          }
+        }
+      },
+      "StockCountOwnerLine" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "trackExpiry" : {
+            "type" : "boolean"
+          },
+          "bookQty" : {
+            "type" : [ "string", "null" ]
+          },
+          "expectedQtyAtEntry" : {
+            "type" : [ "string", "null" ]
+          },
+          "countedQty" : {
+            "type" : [ "string", "null" ]
+          },
+          "countedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "expiryDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "qtyAtPosting" : {
+            "type" : [ "string", "null" ]
+          },
+          "diffQty" : {
+            "type" : [ "string", "null" ]
+          },
+          "changedDuringCount" : {
+            "type" : "boolean"
+          },
+          "enteredUnitCost" : {
+            "type" : [ "string", "null" ]
+          },
+          "unitCost" : {
+            "type" : [ "string", "null" ]
+          },
+          "costAmount" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "StockCountOwnerView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "scopeType" : {
+            "type" : "string"
+          },
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "postedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lineCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "countedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "shortageCost" : {
+            "type" : [ "string", "null" ],
+            "example" : "80.00"
+          },
+          "surplusCost" : {
+            "type" : [ "string", "null" ],
+            "example" : "0.00"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StockCountOwnerLine"
+            }
+          }
+        }
+      },
+      "StockCountStaffLine" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "trackExpiry" : {
+            "type" : "boolean"
+          },
+          "bookQty" : {
+            "type" : [ "string", "null" ],
+            "description" : "Учёт сейчас (только черновик)"
+          },
+          "expectedQtyAtEntry" : {
+            "type" : [ "string", "null" ]
+          },
+          "countedQty" : {
+            "type" : [ "string", "null" ]
+          },
+          "countedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "expiryDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "qtyAtPosting" : {
+            "type" : [ "string", "null" ]
+          },
+          "diffQty" : {
+            "type" : [ "string", "null" ]
+          },
+          "changedDuringCount" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "StockCountStaffView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "scopeType" : {
+            "type" : "string"
+          },
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "postedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lineCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "countedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StockCountStaffLine"
+            }
+          }
+        }
+      },
+      "StockCountView" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/StockCountOwnerView"
+        }, {
+          "$ref" : "#/components/schemas/StockCountStaffView"
+        } ]
+      },
       "PurchaseRequest" : {
         "type" : "object",
         "properties" : {
@@ -2119,6 +3014,279 @@
           }
         }
       },
+      "WriteOffRequest" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WriteOffRequestLine"
+            }
+          }
+        }
+      },
+      "WriteOffRequestLine" : {
+        "type" : "object",
+        "properties" : {
+          "batchId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "quantity" : {
+            "type" : "string",
+            "example" : "2.000"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "EXPIRED", "DAMAGED", "SPOILED", "SHORTAGE", "RETURN_TO_SUPPLIER", "RETURN_DAMAGED", "OTHER" ]
+          },
+          "comment" : {
+            "type" : "string"
+          }
+        }
+      },
+      "WriteOffOwnerLine" : {
+        "type" : "object",
+        "properties" : {
+          "lineNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "batchId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "batchNumber" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string",
+            "example" : "3.000"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "unitCost" : {
+            "type" : "string",
+            "example" : "123.4567"
+          },
+          "costAmount" : {
+            "type" : "string",
+            "example" : "370.37"
+          }
+        }
+      },
+      "WriteOffOwnerView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "reversedWriteOffId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "postedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "reversedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "totalCost" : {
+            "type" : "string",
+            "example" : "370.37"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WriteOffOwnerLine"
+            }
+          }
+        }
+      },
+      "WriteOffStaffLine" : {
+        "type" : "object",
+        "properties" : {
+          "lineNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "batchId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "batchNumber" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string",
+            "example" : "3.000"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "comment" : {
+            "type" : "string"
+          }
+        }
+      },
+      "WriteOffStaffView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "reversedWriteOffId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "postedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "reversedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WriteOffStaffLine"
+            }
+          }
+        }
+      },
+      "WriteOffView" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/WriteOffOwnerView"
+        }, {
+          "$ref" : "#/components/schemas/WriteOffStaffView"
+        } ]
+      },
+      "BulkExpiredRequest" : {
+        "type" : "object",
+        "properties" : {
+          "expectedBatchCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "ExpiredBatchItem" : {
+        "type" : "object",
+        "properties" : {
+          "batchId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "batchNumber" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "expiryDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "quantity" : {
+            "type" : "string",
+            "example" : "4.000"
+          },
+          "unitCost" : {
+            "type" : "string",
+            "example" : "38.5000"
+          },
+          "costAmount" : {
+            "type" : "string",
+            "example" : "154.00"
+          }
+        }
+      },
+      "ExpiredPreviewView" : {
+        "type" : "object",
+        "properties" : {
+          "batchCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalCost" : {
+            "type" : "string",
+            "example" : "1250.40"
+          },
+          "batches" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExpiredBatchItem"
+            }
+          }
+        }
+      },
       "CreateStaffRequest" : {
         "type" : "object",
         "properties" : {
@@ -2252,6 +3420,127 @@
           }
         }
       },
+      "ReconciliationIssue" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "batchId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "batchNumber" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expected" : {
+            "type" : "string",
+            "example" : "12.000"
+          },
+          "actual" : {
+            "type" : "string",
+            "example" : "11.000"
+          },
+          "difference" : {
+            "type" : "string",
+            "example" : "-1.000"
+          }
+        }
+      },
+      "ReconciliationView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "trigger" : {
+            "type" : "string"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "issueCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "issues" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReconciliationIssue"
+            }
+          }
+        }
+      },
+      "StockCountRequest" : {
+        "type" : "object",
+        "properties" : {
+          "scopeType" : {
+            "type" : "string",
+            "enum" : [ "ALL", "CATEGORY", "LIST", "QUICK" ]
+          },
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        }
+      },
+      "PostStockCountRequest" : {
+        "type" : "object",
+        "properties" : {
+          "confirmChanged" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "StockAdjustmentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "countedQty" : {
+            "type" : "string",
+            "example" : "8.000"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "RECOUNT", "SHORTAGE", "SURPLUS", "INPUT_ERROR", "OTHER" ]
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "expiryDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "unitCost" : {
+            "type" : [ "string", "null" ],
+            "example" : "40.0000"
+          }
+        }
+      },
       "PostPurchaseRequest" : {
         "type" : "object",
         "properties" : {
@@ -2307,6 +3596,30 @@
         },
         "required" : [ "barcode" ]
       },
+      "ImportResultView" : {
+        "type" : "object",
+        "properties" : {
+          "rows" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "products" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "openingBalances" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "importNumber" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "CategoryRequest" : {
         "type" : "object",
         "properties" : {
@@ -2321,6 +3634,125 @@
           }
         },
         "required" : [ "name" ]
+      },
+      "BatchOwnerView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sourceType" : {
+            "type" : "string"
+          },
+          "sourceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "receivedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiryDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "productionDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "initialQty" : {
+            "type" : "string",
+            "example" : "24.000"
+          },
+          "qtyOnHand" : {
+            "type" : "string",
+            "example" : "20.000"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "expired" : {
+            "type" : "boolean"
+          },
+          "unitCost" : {
+            "type" : "string",
+            "example" : "38.5000"
+          }
+        }
+      },
+      "BatchStaffView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sourceType" : {
+            "type" : "string"
+          },
+          "sourceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "receivedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiryDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "productionDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "initialQty" : {
+            "type" : "string",
+            "example" : "24.000"
+          },
+          "qtyOnHand" : {
+            "type" : "string",
+            "example" : "20.000"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "expired" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "BatchView" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/BatchOwnerView"
+        }, {
+          "$ref" : "#/components/schemas/BatchStaffView"
+        } ]
+      },
+      "BlockBatchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          }
+        }
       },
       "LoginRequest" : {
         "type" : "object",
@@ -2351,6 +3783,68 @@
           }
         },
         "required" : [ "currentPassword", "newPassword" ]
+      },
+      "PageResponseWriteOffListItem" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WriteOffListItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "WriteOffListItem" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "postedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lineCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalCost" : {
+            "type" : [ "string", "null" ],
+            "example" : "370.37"
+          }
+        }
       },
       "StaffListResponse" : {
         "type" : "object",
@@ -2432,6 +3926,99 @@
         }, {
           "$ref" : "#/components/schemas/StoreStaffView"
         } ]
+      },
+      "StockValueView" : {
+        "type" : "object",
+        "properties" : {
+          "totalValue" : {
+            "type" : "string",
+            "example" : "125430.75"
+          },
+          "productCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalQty" : {
+            "type" : "string",
+            "example" : "1520.500"
+          },
+          "asOf" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PageResponseStockCountListItem" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StockCountListItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "StockCountListItem" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "scopeType" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "postedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lineCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "countedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "shortageCost" : {
+            "type" : [ "string", "null" ]
+          },
+          "surplusCost" : {
+            "type" : [ "string", "null" ]
+          }
+        }
       },
       "PageResponsePurchaseListItem" : {
         "type" : "object",
@@ -2613,117 +4200,6 @@
             "format" : "date-time"
           }
         }
-      },
-      "BatchOwnerView" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "number" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "productId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "sourceType" : {
-            "type" : "string"
-          },
-          "sourceId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "receivedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "expiryDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "productionDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "initialQty" : {
-            "type" : "string",
-            "example" : "24.000"
-          },
-          "qtyOnHand" : {
-            "type" : "string",
-            "example" : "20.000"
-          },
-          "status" : {
-            "type" : "string"
-          },
-          "expired" : {
-            "type" : "boolean"
-          },
-          "unitCost" : {
-            "type" : "string",
-            "example" : "38.5000"
-          }
-        }
-      },
-      "BatchStaffView" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "number" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "productId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "sourceType" : {
-            "type" : "string"
-          },
-          "sourceId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "receivedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "expiryDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "productionDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "initialQty" : {
-            "type" : "string",
-            "example" : "24.000"
-          },
-          "qtyOnHand" : {
-            "type" : "string",
-            "example" : "20.000"
-          },
-          "status" : {
-            "type" : "string"
-          },
-          "expired" : {
-            "type" : "boolean"
-          }
-        }
-      },
-      "BatchView" : {
-        "oneOf" : [ {
-          "$ref" : "#/components/schemas/BatchOwnerView"
-        }, {
-          "$ref" : "#/components/schemas/BatchStaffView"
-        } ]
       },
       "MovementOwnerView" : {
         "type" : "object",

@@ -125,3 +125,206 @@ export type MovementPage = { items: MovementView[]; page: number; size: number; 
 export function isOwnerMovementView(view: MovementView): view is MovementOwnerView {
   return 'costAmount' in view
 }
+
+// ---------------------------------------------------------------- Sprint 4: списания, инвентаризация, сверка
+
+export type WriteOffKind = 'REGULAR' | 'BULK_EXPIRED' | 'RETURN_DAMAGED' | 'REVERSAL'
+export type WriteOffStatus = 'POSTED' | 'REVERSED'
+export type WriteOffReason = 'EXPIRED' | 'DAMAGED' | 'SPOILED' | 'SHORTAGE' | 'RETURN_TO_SUPPLIER' | 'RETURN_DAMAGED' | 'OTHER'
+/** Причины, которые выбирает пользователь (RETURN_DAMAGED создаёт только система, BR-100). */
+export const WRITE_OFF_REASONS: readonly WriteOffReason[] = ['EXPIRED', 'DAMAGED', 'SPOILED', 'SHORTAGE', 'RETURN_TO_SUPPLIER', 'OTHER']
+
+export interface WriteOffStaffLine {
+  lineNo: number
+  batchId: number
+  batchNumber: number | null
+  productId: number
+  productName: string
+  unit: Unit
+  quantity: string
+  reason: WriteOffReason
+  comment: string | null
+}
+export interface WriteOffOwnerLine extends WriteOffStaffLine {
+  unitCost: string
+  costAmount: string
+}
+interface WriteOffBase {
+  id: number
+  number: number
+  kind: WriteOffKind
+  status: WriteOffStatus
+  reversedWriteOffId: number | null
+  businessDate: string
+  postedAt: string
+  reversedAt: string | null
+}
+export interface WriteOffStaffView extends WriteOffBase {
+  lines: WriteOffStaffLine[]
+}
+export interface WriteOffOwnerView extends WriteOffBase {
+  totalCost: string
+  lines: WriteOffOwnerLine[]
+}
+export type WriteOffView = WriteOffStaffView | WriteOffOwnerView
+
+/** Стоимость списания видит только OWNER (FR-127, AC-WO-08). */
+export function isOwnerWriteOffView(view: WriteOffView): view is WriteOffOwnerView {
+  return 'totalCost' in view
+}
+
+export interface WriteOffListItem {
+  id: number
+  number: number
+  kind: WriteOffKind
+  status: WriteOffStatus
+  businessDate: string
+  postedAt: string
+  lineCount: number
+  totalCost: string | null
+}
+export type WriteOffPage = { items: WriteOffListItem[]; page: number; size: number; totalItems: number; totalPages: number }
+export interface WriteOffRequestLine {
+  batchId: number
+  quantity: string
+  reason: WriteOffReason
+  comment?: string
+}
+
+export interface ExpiredBatchItem {
+  batchId: number
+  batchNumber: number
+  productId: number
+  productName: string
+  unit: Unit
+  expiryDate: string
+  quantity: string
+  unitCost: string
+  costAmount: string
+}
+export interface ExpiredPreview {
+  batchCount: number
+  totalCost: string
+  batches: ExpiredBatchItem[]
+}
+
+export type StockCountScope = 'ALL' | 'CATEGORY' | 'LIST' | 'QUICK'
+export type StockCountStatus = 'DRAFT' | 'POSTED'
+export type AdjustmentReason = 'RECOUNT' | 'SHORTAGE' | 'SURPLUS' | 'INPUT_ERROR' | 'OTHER'
+export const ADJUSTMENT_REASONS: readonly AdjustmentReason[] = ['RECOUNT', 'SHORTAGE', 'SURPLUS', 'INPUT_ERROR', 'OTHER']
+
+export interface StockCountStaffLine {
+  productId: number
+  productName: string
+  unit: Unit
+  trackExpiry: boolean
+  bookQty: string | null
+  expectedQtyAtEntry: string | null
+  countedQty: string | null
+  countedAt: string | null
+  reason: AdjustmentReason | null
+  comment: string | null
+  expiryDate: string | null
+  qtyAtPosting: string | null
+  diffQty: string | null
+  changedDuringCount: boolean
+}
+export interface StockCountOwnerLine extends StockCountStaffLine {
+  enteredUnitCost: string | null
+  unitCost: string | null
+  costAmount: string | null
+}
+interface StockCountBase {
+  id: number
+  number: number | null
+  scopeType: StockCountScope
+  categoryId: number | null
+  status: StockCountStatus
+  businessDate: string | null
+  createdAt: string
+  postedAt: string | null
+  version: number
+  lineCount: number
+  countedCount: number
+}
+export interface StockCountStaffView extends StockCountBase {
+  lines: StockCountStaffLine[]
+}
+export interface StockCountOwnerView extends StockCountBase {
+  shortageCost: string | null
+  surplusCost: string | null
+  lines: StockCountOwnerLine[]
+}
+export type StockCountView = StockCountStaffView | StockCountOwnerView
+
+/** Суммы недостач и излишков видит только OWNER (FR-087, AC-ADJ-05). */
+export function isOwnerStockCountView(view: StockCountView): view is StockCountOwnerView {
+  return 'shortageCost' in view
+}
+
+export interface StockCountListItem {
+  id: number
+  number: number | null
+  scopeType: StockCountScope
+  status: StockCountStatus
+  businessDate: string | null
+  createdAt: string
+  postedAt: string | null
+  lineCount: number
+  countedCount: number
+  shortageCost: string | null
+  surplusCost: string | null
+}
+export type StockCountPage = { items: StockCountListItem[]; page: number; size: number; totalItems: number; totalPages: number }
+export interface StockCountEntry {
+  productId: number
+  countedQty: string | null
+  reason?: AdjustmentReason
+  comment?: string
+  expiryDate?: string
+  unitCost?: string | null
+}
+export interface StaleLine {
+  productId: number
+  productName: string
+  expectedAtEntry: string
+  current: string
+  counted: string
+}
+
+export interface StockValueView {
+  totalValue: string
+  productCount: number
+  totalQty: string
+  asOf: string
+}
+export interface ReconciliationIssue {
+  kind: 'BATCH_VS_MOVEMENTS' | 'PRODUCT_VS_BATCHES'
+  productId: number
+  productName: string | null
+  batchId: number | null
+  batchNumber: number | null
+  expected: string
+  actual: string
+  difference: string
+}
+export interface ReconciliationView {
+  id: number
+  trigger: 'SCHEDULED' | 'MANUAL'
+  startedAt: string
+  finishedAt: string
+  issueCount: number
+  issues: ReconciliationIssue[]
+}
+export interface ImportResultView {
+  rows: number
+  products: number
+  openingBalances: number
+  importNumber: number | null
+  dryRun: boolean
+}
+export interface ImportRowError {
+  row: number
+  field: string
+  code: string
+}

@@ -193,8 +193,8 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 | POST | `/products/{id}/barcodes` | O | Добавить штрихкод; 409 `BARCODE_DUPLICATE`, 400 `BARCODE_CHECKSUM` |
 | DELETE | `/products/{id}/barcodes/{barcodeId}` | O | |
 | POST | `/products/{id}/barcodes/generate` | O | Внутренний EAN-13 с префиксом 2 (FR-036) |
-| POST | `/products/import` | O | `multipart/form-data`, CSV/XLSX, режим `dryRun=true` для проверки (FR-027) |
-| GET | `/products/import/template` | O | Шаблон файла |
+| POST | `/products/import` | O | `multipart/form-data`, поле `file`, только CSV (D-058 п. 8); `dryRun=true` — проверка без записи; ошибки — 422 `IMPORT_INVALID` с `params.errors[{row, field, code}]` (FR-027) |
+| GET | `/products/import/template` | O | Шаблон CSV с русскими заголовками |
 | GET | `/categories` | A | Дерево категорий |
 | POST | `/categories` | O | |
 | PUT | `/categories/{id}` | O | |
@@ -268,11 +268,13 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 | Метод | Путь | Доступ | Описание |
 |---|---|---|---|
 | GET | `/stock` | A (разд.) | Остатки: `categoryId`, `filter=LOW|EXPIRING|EXPIRED`, `q` (FR-073). В R1 — `GET /products?lowStock=true` и поля `qtyOnHand`, `available` товара (D-057) |
-| GET | `/stock/value` | O | Стоимость склада по средней (FR-076) |
+| GET | `/stock/value` | O | Стоимость склада по средней: `totalValue`, `productCount`, `totalQty`, `asOf` (FR-076) |
+| POST | `/stock/reconciliation` | O | Ручной запуск сверки: только чтение и запись результата (FR-075, D-058 п. 10) |
+| GET | `/stock/reconciliation/latest` | O | Последний результат сверки; 204, если сверки ещё не было |
 | GET | `/stock/as-of?date=` | O | Остатки на дату (FR-077) |
 | GET | `/products/{id}/batches` | A (разд.) | Партии товара по возрастанию срока, без срока — в конце (FR-062); по умолчанию только с остатком, `all=true` — все; `unitCost` только OWNER; `expired` — срок истёк на бизнес-дату |
 | GET | `/batches/{id}` | A (разд.) | |
-| POST | `/batches/{id}/block`, `/unblock` | O | FR-063 |
+| POST | `/batches/{id}/block`, `/unblock` | O | `{ "reason": "…" }` до 200 символов; заблокированная партия не входит в «доступно» (FR-063) |
 | PUT | `/batches/{id}/markdown` | O | `{ "price": "45.00" }` < розничной (BR-084) |
 | DELETE | `/batches/{id}/markdown` | O | Снять уценку |
 | GET | `/movements` | A (разд.) | `productId`, `batchId`, `page`, `size` (≤ 100), новые сверху; STAFF — без `unitCost`, `costAmount`, `avgCostAfter` (FR-074). `type`, `from`, `to` и курсор — позже (D-057) |
@@ -284,9 +286,9 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 | GET, POST | `/stock-counts` | P:stock.count | Список; создание `{ scopeType, categoryId?, productIds? }` |
 | GET | `/stock-counts/{id}` | P:stock.count (разд.) | Строки с учётным остатком на момент ввода |
 | PUT | `/stock-counts/{id}/lines` | P:stock.count | Ввод фактических количеств (пакетно) |
-| POST | `/stock-counts/{id}/post` | P:stock.count | Проведение, 409 `COUNT_STALE` с расхождениями |
+| POST | `/stock-counts/{id}/post` | P:stock.count | Проведение, `Idempotency-Key`; 409 `COUNT_STALE` с `params.lines`, повтор с `{ "confirmChanged": true }` (D-058 п. 4) |
 | DELETE | `/stock-counts/{id}` | P:stock.count | Только DRAFT |
-| POST | `/stock-adjustments` | P:stock.count | Быстрая корректировка одного товара (FR-086) |
+| POST | `/stock-adjustments` | P:stock.count | Быстрая корректировка одного товара, `Idempotency-Key`: `{ productId, countedQty, reason, comment?, expiryDate?, unitCost? }` (FR-086, D-058 п. 5) |
 
 `CreateWriteOffRequest`:
 

@@ -35,7 +35,7 @@ export const routes: RouteObject[] = [
         ),
         children: [
           { index: true, element: <HomeRedirect /> },
-          { path: '/dashboard', lazy: async () => ({ Component: (await import('@/features/system/PlaceholderPages')).DashboardPlaceholder }) },
+          { path: '/dashboard', lazy: async () => ({ Component: (await import('@/features/dashboard/DashboardPage')).DashboardPage }) },
           { path: '/pos', lazy: async () => ({ Component: (await import('@/features/system/PlaceholderPages')).PosPlaceholder }) },
           { path: '/catalog/products', lazy: async () => ({ Component: (await import('@/features/catalog/ProductListPage')).ProductListPage }) },
           {
@@ -80,6 +80,40 @@ export const routes: RouteObject[] = [
               { path: 'new', lazy: async () => ({ Component: (await import('@/features/purchases/PurchasePage')).PurchasePage }) },
               { path: ':id', lazy: async () => ({ Component: (await import('@/features/purchases/PurchasePage')).PurchasePage }) },
             ],
+          },
+          {
+            path: '/write-offs',
+            element: (
+              <RequirePermission permission="stock.writeoff">
+                <Outlet />
+              </RequirePermission>
+            ),
+            children: [
+              { index: true, lazy: async () => ({ Component: (await import('@/features/stock/WriteOffListPage')).WriteOffListPage }) },
+              { path: 'new', lazy: async () => ({ Component: (await import('@/features/stock/WriteOffFormPage')).WriteOffFormPage }) },
+              { path: ':id', lazy: async () => ({ Component: (await import('@/features/stock/WriteOffDetailPage')).WriteOffDetailPage }) },
+            ],
+          },
+          {
+            path: '/stock-counts',
+            element: (
+              <RequirePermission permission="stock.count">
+                <Outlet />
+              </RequirePermission>
+            ),
+            children: [
+              { index: true, lazy: async () => ({ Component: (await import('@/features/stock/StockCountListPage')).StockCountListPage }) },
+              { path: ':id', lazy: async () => ({ Component: (await import('@/features/stock/StockCountPage')).StockCountPage }) },
+            ],
+          },
+          {
+            path: '/catalog/import',
+            element: (
+              <RequireRole role="OWNER">
+                <Outlet />
+              </RequireRole>
+            ),
+            children: [{ index: true, lazy: async () => ({ Component: (await import('@/features/catalog/ImportPage')).ImportPage }) }],
           },
           { path: '/profile', lazy: async () => ({ Component: (await import('@/features/auth/ProfilePage')).ProfilePage }) },
           { path: '/settings', lazy: async () => ({ Component: (await import('@/features/settings/SettingsPage')).SettingsPage }) },

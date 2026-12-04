@@ -38,6 +38,7 @@ function readFilters(params: URLSearchParams): ProductFilters {
 /** P03. Список товаров (FR-024, FR-025, FR-038): поиск по названию, коду и штрихкоду; разные колонки для ролей. */
 export function ProductListPage() {
   const { t } = useTranslation('catalog')
+  const { t: tStock } = useTranslation('stock')
   const { t: tc } = useTranslation()
   const { isOwner } = useAccess()
   const ids = { search: useId(), category: useId(), expiry: useId(), archived: useId(), lowStock: useId() }
@@ -68,12 +69,17 @@ export function ProductListPage() {
         description={data ? t('products.total', { count: data.totalItems }) : undefined}
         actions={
           isOwner && (
-            <Button asChild>
-              <Link to="/catalog/products/new">
-                <Plus aria-hidden="true" />
-                {t('products.add')}
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline">
+                <Link to="/catalog/import">{tStock('import.open')}</Link>
+              </Button>
+              <Button asChild>
+                <Link to="/catalog/products/new">
+                  <Plus aria-hidden="true" />
+                  {t('products.add')}
+                </Link>
+              </Button>
+            </div>
           )
         }
       />

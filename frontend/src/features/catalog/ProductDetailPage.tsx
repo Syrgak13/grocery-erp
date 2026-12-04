@@ -30,6 +30,7 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { toast } from '@/shared/ui/toast'
+import { AdjustDialog } from './AdjustDialog'
 import { BatchesTable } from './BatchesTable'
 import { catalogKeys, priceHistoryQuery, productQuery } from './catalogApi'
 import { MovementsTable } from './MovementsTable'
@@ -40,7 +41,7 @@ type Tab = 'overview' | 'batches' | 'movements' | 'prices'
 export function ProductDetailPage() {
   const { t } = useTranslation('catalog')
   const { t: tc } = useTranslation()
-  const { isOwner } = useAccess()
+  const { isOwner, can } = useAccess()
   const id = Number(useParams().id)
   const valid = Number.isSafeInteger(id) && id > 0
   const query = useQuery({ ...productQuery(id), enabled: valid })
@@ -75,6 +76,7 @@ export function ProductDetailPage() {
     return <p className="text-muted-foreground">{tc('loading')}</p>
   }
   const product = query.data
+  const canCount = can('stock.count')
   const tabs: { key: Tab; label: string }[] = [
     { key: 'overview', label: t('detail.tabs.overview') },
     { key: 'batches', label: t('detail.tabs.batches') },
@@ -94,7 +96,10 @@ export function ProductDetailPage() {
             {!product.active && <Badge>{t('products.archivedBadge')}</Badge>}
           </p>
         </div>
-        {isOwner && <OwnerActions product={product} />}
+        <div className="flex flex-wrap gap-2">
+          {product.active && canCount && <AdjustDialog product={product} />}
+          {isOwner && <OwnerActions product={product} />}
+        </div>
       </header>
 
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">

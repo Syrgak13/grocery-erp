@@ -29,7 +29,8 @@
     "copy": "Скопировать",
     "copied": "Скопировано",
     "back": "Назад",
-    "refresh": "Обновить"
+    "refresh": "Обновить",
+    "label": "Действия"
   },
   "password": {
     "show": "Показать пароль",
@@ -75,7 +76,9 @@
     "categories": "Категории",
     "purchases": "Приёмка",
     "suppliers": "Поставщики",
-    "movements": "Движения"
+    "movements": "Движения",
+    "writeOffs": "Списания",
+    "counts": "Инвентаризация"
   },
   "shell": {
     "skipToContent": "Перейти к содержимому",

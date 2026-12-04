@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from './client'
 import { call } from './call'
-import type { ProductPage, SupplierView } from './types'
+import type { BatchView, CategoryView, ProductPage, SupplierView } from './types'
 
 /**
  * Запросы, которые нужны нескольким функциям (приёмке — товары и поставщики): функции не импортируют
@@ -29,5 +29,22 @@ export function suppliersQuery(includeArchived = false) {
     queryKey: [...queryRoots.suppliers, 'list', includeArchived] as const,
     queryFn: () =>
       call<SupplierView[]>(api.GET('/api/v1/suppliers', { params: { query: includeArchived ? { includeArchived: true } : {} } })),
+  })
+}
+
+/** Партии товара в порядке FEFO; all=true — включая закончившиеся (карточка товара, форма списания). */
+export function productBatchesQuery(productId: number, all: boolean) {
+  return queryOptions({
+    queryKey: [...queryRoots.inventory, 'batches', productId, all] as const,
+    queryFn: () =>
+      call<BatchView[]>(api.GET('/api/v1/products/{id}/batches', { params: { path: { id: productId }, query: { all } } })),
+  })
+}
+
+/** Категории: выбор охвата инвентаризации (тот же ключ, что у каталога). */
+export function categoriesLookupQuery() {
+  return queryOptions({
+    queryKey: ['categories'] as const,
+    queryFn: () => call<CategoryView[]>(api.GET('/api/v1/categories')),
   })
 }
