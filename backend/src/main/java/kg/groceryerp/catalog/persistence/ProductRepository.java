@@ -40,4 +40,19 @@ public interface ProductRepository extends Repository<Product, Long> {
     @Query("select p.id from Product p where p.storeId = :storeId and p.active and p.categoryId in :categoryIds order by p.id")
     List<Long> activeIdsInCategories(@Param("storeId") long storeId,
                                      @Param("categoryIds") java.util.Collection<Long> categoryIds);
+
+    /** Избранное кассы (D-046): действующие товары по порядку кнопок, затем по названию. */
+    @Query("""
+            select p from Product p where p.storeId = :storeId and p.active and p.posFavorite
+            order by p.posSortOrder asc nulls last, p.name""")
+    List<Product> favorites(@Param("storeId") long storeId);
+
+    @Query("select count(p) from Product p where p.storeId = :storeId and p.active and p.posFavorite and p.id <> :exceptId")
+    long countFavoritesExcept(@Param("storeId") long storeId, @Param("exceptId") long exceptId);
+
+    /** Отметка избранного не меняет version товара: форма товара не получает ложный конфликт. */
+    @Modifying(clearAutomatically = true)
+    @Query("update Product p set p.posFavorite = :favorite, p.posSortOrder = :sortOrder where p.storeId = :storeId and p.id = :id")
+    int setFavorite(@Param("storeId") long storeId, @Param("id") long id, @Param("favorite") boolean favorite,
+                    @Param("sortOrder") Short sortOrder);
 }

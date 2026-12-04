@@ -63,6 +63,10 @@ public class Product {
 
     private boolean active;
 
+    /** Кнопка избранного на кассе (D-046) и её место 1–24; меняется только запросом избранного. */
+    private boolean posFavorite;
+    private Short posSortOrder;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
     @Column(updatable = false)
@@ -160,6 +164,14 @@ public class Product {
 
     public boolean isHasMovements() {
         return hasMovements;
+    }
+
+    public boolean isPosFavorite() {
+        return posFavorite;
+    }
+
+    public Integer getPosSortOrder() {
+        return posSortOrder == null ? null : posSortOrder.intValue();
     }
 
     public boolean isActive() {

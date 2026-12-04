@@ -10,6 +10,7 @@ import {
   PackageMinus,
   PackagePlus,
   Settings,
+  ReceiptText,
   ShoppingCart,
   Truck,
   Users,
@@ -59,6 +60,7 @@ export function AppShell() {
     ? [
         { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
         { to: '/pos', label: t('nav.pos'), icon: ShoppingCart },
+        { to: '/sales', label: t('nav.sales'), icon: ReceiptText },
         { to: '/catalog/products', label: t('nav.products'), icon: Package },
         { to: '/catalog/categories', label: t('nav.categories'), icon: FolderTree },
         { to: '/purchases', label: t('nav.purchases'), icon: PackagePlus },
@@ -71,6 +73,7 @@ export function AppShell() {
       ]
     : [
         { to: '/pos', label: t('nav.pos'), icon: ShoppingCart },
+        { to: '/sales', label: t('nav.sales'), icon: ReceiptText },
         { to: '/dashboard', label: t('nav.today'), icon: MonitorSmartphone },
         { to: '/catalog/products', label: t('nav.products'), icon: Package },
         ...(can('purchase.receive') ? [{ to: '/purchases', label: t('nav.purchases'), icon: PackagePlus }] : []),

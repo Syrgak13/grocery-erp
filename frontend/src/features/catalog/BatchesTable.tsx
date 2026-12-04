@@ -66,6 +66,7 @@ export function BatchesTable({ productId, unit }: { productId: number; unit: Uni
                 <TableHead className="text-right">{t('batches.columns.initial')}</TableHead>
                 <TableHead className="text-right">{t('batches.columns.onHand')}</TableHead>
                 {owner && <TableHead className="text-right">{t('batches.columns.unitCost')}</TableHead>}
+                <TableHead className="text-right">{t('batches.columns.markdown')}</TableHead>
                 <TableHead>{t('batches.columns.status')}</TableHead>
                 {isOwner && <TableHead className="sr-only">{tc('actions.label')}</TableHead>}
               </TableRow>
@@ -90,10 +91,14 @@ export function BatchesTable({ productId, unit }: { productId: number; unit: Uni
                     {formatQuantityNumber(batch.qtyOnHand, unit)} {tc(`units.${unit}`)}
                   </TableCell>
                   {isOwnerBatchView(batch) && <TableCell className="text-right tabular-nums">{formatMoney(batch.unitCost)}</TableCell>}
+                  <TableCell className="text-right tabular-nums">{batch.markdownPrice ? formatMoney(batch.markdownPrice) : tc('dash')}</TableCell>
                   <TableCell>{t(`batches.status.${batch.status}`)}</TableCell>
                   {isOwner && (
                     <TableCell className="text-right">
-                      <BlockAction batch={batch} />
+                      <div className="flex justify-end gap-2">
+                        <MarkdownAction batch={batch} />
+                        <BlockAction batch={batch} />
+                      </div>
                     </TableCell>
                   )}
                 </TableRow>
@@ -103,6 +108,59 @@ export function BatchesTable({ productId, unit }: { productId: number; unit: Uni
         </Card>
       )}
     </div>
+  )
+}
+
+/** Уценка партии (FR-064): цена ниже розничной, FEFO продаёт партию по ней автоматически (FR-105). */
+function MarkdownAction({ batch }: { batch: BatchView }) {
+  const { t } = useTranslation('inventory')
+  const { t: tc } = useTranslation()
+  const queryClient = useQueryClient()
+  const inputId = useId()
+  const [open, setOpen] = useState(false)
+  const [price, setPrice] = useState('')
+  const change = useMutation({
+    mutationFn: (set: boolean) =>
+      set
+        ? call(api.PUT('/api/v1/batches/{id}/markdown', { params: { path: { id: batch.id } }, body: { price: price.trim().replace(',', '.') } }))
+        : call(api.DELETE('/api/v1/batches/{id}/markdown', { params: { path: { id: batch.id } } })),
+    onSuccess: (_, set) => {
+      void queryClient.invalidateQueries({ queryKey: queryRoots.inventory })
+      toast.success(set ? t('markdown.set') : t('markdown.cleared'))
+      setOpen(false)
+      setPrice('')
+    },
+    onError: (error) => toast.error(problemText(problemOf(error))),
+  })
+
+  if (batch.status === 'DEPLETED') return null
+  if (batch.markdownPrice) {
+    return (
+      <Button size="sm" variant="outline" disabled={change.isPending} onClick={() => change.mutate(false)}>
+        {t('markdown.clear')}
+      </Button>
+    )
+  }
+  return (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger asChild>
+        <Button size="sm" variant="outline">
+          {t('markdown.action')}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogTitle>{t('markdown.title', { number: batch.number })}</AlertDialogTitle>
+        <AlertDialogDescription>{t('markdown.description')}</AlertDialogDescription>
+        <Label htmlFor={inputId}>{t('markdown.price')}</Label>
+        <Input id={inputId} inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} />
+        <AlertDialogFooter>
+          <AlertDialogCancel>{tc('actions.cancel')}</AlertDialogCancel>
+          <Button disabled={!price.trim() || change.isPending} onClick={() => change.mutate(true)}>
+            {t('markdown.confirm')}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 

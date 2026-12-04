@@ -69,6 +69,8 @@ export function product(overrides: Partial<ProductOwnerView> = {}): ProductOwner
     shelfLifeDays: 7,
     barcodes: [{ id: 501, barcode: '4870001234560' }],
     active: true,
+    posFavorite: false,
+    posSortOrder: null,
     version: 0,
     qtyOnHand: '0.000',
     available: '0.000',
@@ -164,6 +166,7 @@ export function batch(overrides: Partial<BatchOwnerView> = {}): BatchOwnerView {
     qtyOnHand: '20.000',
     status: 'ACTIVE',
     expired: false,
+    markdownPrice: null,
     unitCost: '38.5000',
     ...overrides,
   }

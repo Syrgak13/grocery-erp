@@ -108,7 +108,17 @@ class RoleMatrixIT extends ApiIntegrationTest {
             Map.entry("POST /api/v1/stock/reconciliation", OWNER),
             Map.entry("GET /api/v1/stock/reconciliation/latest", OWNER),
             Map.entry("POST /api/v1/products/import", OWNER),
-            Map.entry("GET /api/v1/products/import/template", OWNER));
+            Map.entry("GET /api/v1/products/import/template", OWNER),
+            // Sprint 5: касса, уценка, избранное
+            Map.entry("POST /api/v1/sales/quote", ANY),
+            Map.entry("POST /api/v1/sales", ANY),
+            Map.entry("GET /api/v1/sales", ANY),
+            Map.entry("GET /api/v1/sales/my-summary", ANY),
+            Map.entry("GET /api/v1/sales/{id}", ANY),
+            Map.entry("PUT /api/v1/batches/{id}/markdown", OWNER),
+            Map.entry("DELETE /api/v1/batches/{id}/markdown", OWNER),
+            Map.entry("GET /api/v1/products/favorites", ANY),
+            Map.entry("PUT /api/v1/products/{id}/favorite", OWNER));
 
     /** Поля тела 403: только описание ошибки, никаких бизнес-данных (FR-004). */
     static final Set<String> PROBLEM_FIELDS = Set.of("type", "title", "status", "code", "message", "requestId", "timestamp");

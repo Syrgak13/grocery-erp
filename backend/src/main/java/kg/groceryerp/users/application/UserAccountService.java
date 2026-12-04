@@ -233,4 +233,17 @@ public class UserAccountService implements UserAccounts, PrincipalSource {
         }
         return result;
     }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public java.util.Map<Long, String> fullNames(long storeId, java.util.Collection<Long> userIds) {
+        java.util.Map<Long, String> names = new java.util.HashMap<>();
+        if (userIds.isEmpty()) {
+            return names;
+        }
+        java.util.Set<Long> wanted = new java.util.HashSet<>(userIds);
+        users.listInStore(storeId).stream().filter(u -> wanted.contains(u.getId()))
+                .forEach(u -> names.put(u.getId(), u.getFullName()));
+        return names;
+    }
 }

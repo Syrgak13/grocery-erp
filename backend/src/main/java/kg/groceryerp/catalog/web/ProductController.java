@@ -80,6 +80,21 @@ class ProductController {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     }
 
+    @GetMapping("/favorites")
+    @Authenticated
+    @Operation(summary = "Касса: товары-кнопки избранного по порядку (FR-091, D-046)")
+    List<ProductView> favorites(CurrentUser user) {
+        return products.favorites(user).stream().map(data -> view(user, data)).toList();
+    }
+
+    @PutMapping("/{id}/favorite")
+    @RequiresRole(Role.OWNER)
+    @Operation(summary = "Отметить товар кнопкой избранного на кассе (до 24, D-046)")
+    ProductOwnerView setFavorite(CurrentUser user, @PathVariable long id, @RequestBody FavoriteRequest request) {
+        boolean favorite = request != null && Boolean.TRUE.equals(request.favorite());
+        return ProductOwnerView.of(products.setFavorite(user, id, favorite, request == null ? null : request.sortOrder()));
+    }
+
     @GetMapping("/{id}")
     @Authenticated
     @Operation(summary = "Карточка товара")

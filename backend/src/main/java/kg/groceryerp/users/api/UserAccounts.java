@@ -23,4 +23,7 @@ public interface UserAccounts {
 
     /** «Выйти на всех устройствах»: {@code token_version + 1} (SECURITY §2.6). */
     void revokeAllSessions(CurrentUser user);
+
+    /** Имена сотрудников магазина для документов (кассир в чеке); чужие id просто отсутствуют. */
+    java.util.Map<Long, String> fullNames(long storeId, java.util.Collection<Long> userIds);
 }

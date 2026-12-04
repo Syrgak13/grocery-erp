@@ -41,6 +41,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ProductService implements ProductCatalog {
 
+    static final int MAX_FAVORITES = 24;
+
     private static final int GENERATE_ATTEMPTS = 20;
 
     private final ProductRepository products;
@@ -168,6 +170,31 @@ public class ProductService implements ProductCatalog {
         return get(user, id);
     }
 
+    /** Избранное кассы (D-046): до {@value #MAX_FAVORITES} действующих товаров. */
+    @Transactional(readOnly = true)
+    public List<ProductData> favorites(CurrentUser user) {
+        return assemble(user.storeId(), products.favorites(user.storeId()));
+    }
+
+    @Transactional
+    public ProductData setFavorite(CurrentUser user, long id, boolean favorite, Integer sortOrder) {
+        Product product = load(user.storeId(), id);
+        if (favorite) {
+            if (!product.isActive()) {
+                throw new BusinessException(ErrorCode.PRODUCT_ARCHIVED);
+            }
+            if (sortOrder != null && (sortOrder < 1 || sortOrder > MAX_FAVORITES)) {
+                throw BusinessException.forField(ErrorCode.VALIDATION_RANGE, "sortOrder", Map.of("min", 1, "max", MAX_FAVORITES));
+            }
+            if (products.countFavoritesExcept(user.storeId(), id) >= MAX_FAVORITES) {
+                throw new BusinessException(ErrorCode.FAVORITES_LIMIT, Map.of("max", MAX_FAVORITES));
+            }
+        }
+        products.setFavorite(user.storeId(), id, favorite,
+                favorite && sortOrder != null ? sortOrder.shortValue() : null);
+        return get(user, id);
+    }
+
     /** Архив освобождает штрихкоды товара (FR-023, FR-034). */
     @Transactional
     public ProductData archive(CurrentUser user, long id) {
@@ -266,7 +293,7 @@ public class ProductService implements ProductCatalog {
         }
         return products.findAllInStore(storeId, productIds).stream()
                 .collect(Collectors.toMap(Product::getId, p -> new ProductSnapshot(p.getId(), p.getCode(), p.getName(),
-                        p.getUnit().name(), p.isTrackExpiry(), p.getShelfLifeDays(), p.isActive())));
+                        p.getUnit().name(), p.isTrackExpiry(), p.getShelfLifeDays(), p.isActive(), p.getRetailPrice().amount())));
     }
 
     @Override

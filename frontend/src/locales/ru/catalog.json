@@ -78,7 +78,15 @@
     "newPrice": "Стало",
     "initialPrice": "Начальная цена",
     "onHand": "Остаток",
-    "available": "Доступно к продаже"
+    "available": "Доступно к продаже",
+    "posFavorite": "Избранное кассы",
+    "posFavoriteOn": "да, место {{order}}",
+    "posSortOrder": "Место в избранном (1–24)",
+    "favoriteAdd": "Добавить в избранное кассы",
+    "favoriteUpdate": "Сохранить место",
+    "favoriteRemove": "Убрать из избранного",
+    "favoriteSaved": "Избранное кассы обновлено",
+    "favoriteRemoved": "Товар убран из избранного кассы"
   },
   "form": {
     "createTitle": "Новый товар",

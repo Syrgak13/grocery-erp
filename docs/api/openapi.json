@@ -410,6 +410,44 @@
         }
       }
     },
+    "/api/v1/products/{id}/favorite" : {
+      "put" : {
+        "tags" : [ "Каталог" ],
+        "summary" : "Отметить товар кнопкой избранного на кассе (до 24, D-046)",
+        "operationId" : "setFavorite",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FavoriteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductOwnerView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/categories/{id}" : {
       "put" : {
         "tags" : [ "Каталог" ],
@@ -441,6 +479,70 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CategoryView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/{id}/markdown" : {
+      "put" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Уценить партию: цена ниже розничной, применяется на кассе автоматически (FR-064, FR-105)",
+        "operationId" : "markDown",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MarkdownRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BatchView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Склад" ],
+        "summary" : "Снять уценку партии",
+        "operationId" : "clearMarkdown",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BatchView"
                 }
               }
             }
@@ -1067,11 +1169,153 @@
         }
       }
     },
+    "/api/v1/sales" : {
+      "get" : {
+        "tags" : [ "Касса" ],
+        "summary" : "История продаж: STAFF — свои за сегодня, OWNER — все с фильтрами (FR-099)",
+        "operationId" : "list_4",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "cashierId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "paymentMethod",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "CASH", "CARD", "TRANSFER" ]
+          }
+        }, {
+          "name" : "number",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseSaleListItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Касса" ],
+        "summary" : "Провести продажу: FEFO, движения SALE, себестоимость по средней; заголовок Idempotency-Key (FR-095, FR-096)",
+        "operationId" : "post_2",
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SaleView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/quote" : {
+      "post" : {
+        "tags" : [ "Касса" ],
+        "summary" : "Расчёт чека без проведения: цены, партии по FEFO, скидки, предупреждения (FR-093, FR-145)",
+        "operationId" : "quote",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SaleQuoteView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/purchases" : {
       "get" : {
         "tags" : [ "Закупки" ],
         "summary" : "Приёмки, новые сверху; STAFF — только свои (FR-056)",
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
           "name" : "status",
           "in" : "query",
@@ -1144,7 +1388,7 @@
       "post" : {
         "tags" : [ "Закупки" ],
         "summary" : "Провести: партии, движения RECEIPT, средняя себестоимость; заголовок Idempotency-Key (FR-052)",
-        "operationId" : "post_2",
+        "operationId" : "post_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1223,7 +1467,7 @@
       "get" : {
         "tags" : [ "Каталог" ],
         "summary" : "Список и поиск: название, код или штрихкод; категория с подкатегориями (FR-024, FR-038)",
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "parameters" : [ {
           "name" : "q",
           "in" : "query",
@@ -1498,7 +1742,7 @@
       "get" : {
         "tags" : [ "Каталог" ],
         "summary" : "Активные категории (плоский список; дерево строит клиент по parentId)",
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1845,6 +2089,53 @@
         }
       }
     },
+    "/api/v1/sales/{id}" : {
+      "get" : {
+        "tags" : [ "Касса" ],
+        "summary" : "Продажа с распределением по партиям; STAFF — только свой чек за сегодня (AC-POS-08)",
+        "operationId" : "get_7",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SaleView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/my-summary" : {
+      "get" : {
+        "tags" : [ "Касса" ],
+        "summary" : "Число и сумма своих чеков за сегодня (FR-158)",
+        "operationId" : "mySummary",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SaleSummaryView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products/{id}/price-history" : {
       "get" : {
         "tags" : [ "Каталог" ],
@@ -1955,6 +2246,28 @@
                 "schema" : {
                   "type" : "string",
                   "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/favorites" : {
+      "get" : {
+        "tags" : [ "Каталог" ],
+        "summary" : "Касса: товары-кнопки избранного по порядку (FR-091, D-046)",
+        "operationId" : "favorites",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProductView"
+                  }
                 }
               }
             }
@@ -2952,6 +3265,15 @@
           "active" : {
             "type" : "boolean"
           },
+          "posFavorite" : {
+            "type" : "boolean",
+            "description" : "Кнопка избранного на кассе (D-046)"
+          },
+          "posSortOrder" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "Место кнопки 1–24"
+          },
           "version" : {
             "type" : "integer",
             "format" : "int64"
@@ -2971,6 +3293,18 @@
           "markupPct" : {
             "type" : [ "string", "null" ],
             "example" : "33.33"
+          }
+        }
+      },
+      "FavoriteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "favorite" : {
+            "type" : "boolean"
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -3013,6 +3347,134 @@
             "format" : "int64"
           }
         }
+      },
+      "MarkdownRequest" : {
+        "type" : "object",
+        "properties" : {
+          "price" : {
+            "type" : "string",
+            "example" : "30.00"
+          }
+        }
+      },
+      "BatchOwnerView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sourceType" : {
+            "type" : "string"
+          },
+          "sourceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "receivedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiryDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "productionDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "initialQty" : {
+            "type" : "string",
+            "example" : "24.000"
+          },
+          "qtyOnHand" : {
+            "type" : "string",
+            "example" : "20.000"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "expired" : {
+            "type" : "boolean"
+          },
+          "markdownPrice" : {
+            "type" : [ "string", "null" ],
+            "example" : "30.00"
+          },
+          "unitCost" : {
+            "type" : "string",
+            "example" : "38.5000"
+          }
+        }
+      },
+      "BatchStaffView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sourceType" : {
+            "type" : "string"
+          },
+          "sourceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "receivedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiryDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "productionDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "initialQty" : {
+            "type" : "string",
+            "example" : "24.000"
+          },
+          "qtyOnHand" : {
+            "type" : "string",
+            "example" : "20.000"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "expired" : {
+            "type" : "boolean"
+          },
+          "markdownPrice" : {
+            "type" : [ "string", "null" ],
+            "example" : "30.00"
+          }
+        }
+      },
+      "BatchView" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/BatchOwnerView"
+        }, {
+          "$ref" : "#/components/schemas/BatchStaffView"
+        } ]
       },
       "WriteOffRequest" : {
         "type" : "object",
@@ -3541,6 +4003,493 @@
           }
         }
       },
+      "SaleLineDiscount" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "PERCENT", "AMOUNT" ]
+          },
+          "value" : {
+            "type" : "string",
+            "example" : "10"
+          }
+        }
+      },
+      "SaleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleRequestLine"
+            }
+          },
+          "receiptDiscountPct" : {
+            "type" : [ "string", "null" ],
+            "example" : "5"
+          },
+          "paymentMethod" : {
+            "type" : "string",
+            "enum" : [ "CASH", "CARD", "TRANSFER" ]
+          },
+          "cashReceived" : {
+            "type" : [ "string", "null" ],
+            "example" : "1000.00"
+          },
+          "clientTotal" : {
+            "type" : "string",
+            "description" : "Итог на экране кассира",
+            "example" : "735.50"
+          }
+        }
+      },
+      "SaleRequestLine" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "quantity" : {
+            "type" : "string",
+            "example" : "2"
+          },
+          "manualBatchId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Партия, выбранная кассиром (BR-033)"
+          },
+          "discount" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/SaleLineDiscount"
+          },
+          "clientUnitPrice" : {
+            "type" : "string",
+            "description" : "Цена, которую видел кассир",
+            "example" : "55.00"
+          }
+        }
+      },
+      "SaleAllocationView" : {
+        "type" : "object",
+        "properties" : {
+          "batchId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "batchNumber" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "quantity" : {
+            "type" : "string",
+            "example" : "2.000"
+          },
+          "unitPrice" : {
+            "type" : "string",
+            "example" : "55.00"
+          },
+          "manual" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "SaleCashier" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SaleOwnerLine" : {
+        "type" : "object",
+        "properties" : {
+          "lineNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string",
+            "example" : "2.000"
+          },
+          "basePrice" : {
+            "type" : "string",
+            "example" : "55.00"
+          },
+          "grossAmount" : {
+            "type" : "string",
+            "example" : "110.00"
+          },
+          "markdownAmount" : {
+            "type" : "string",
+            "example" : "0.00"
+          },
+          "lineDiscountType" : {
+            "type" : [ "string", "null" ]
+          },
+          "lineDiscountValue" : {
+            "type" : [ "string", "null" ],
+            "example" : "10.00"
+          },
+          "lineDiscountAmount" : {
+            "type" : "string",
+            "example" : "11.00"
+          },
+          "receiptDiscountAmount" : {
+            "type" : "string",
+            "example" : "0.00"
+          },
+          "totalAmount" : {
+            "type" : "string",
+            "example" : "99.00"
+          },
+          "allocations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleAllocationView"
+            }
+          },
+          "unitCost" : {
+            "type" : "string",
+            "example" : "38.5000"
+          },
+          "costAmount" : {
+            "type" : "string",
+            "example" : "77.00"
+          },
+          "belowCost" : {
+            "type" : "boolean",
+            "description" : "Итог строки ниже себестоимости (BR-085)"
+          }
+        }
+      },
+      "SaleOwnerView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "postedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "cashier" : {
+            "$ref" : "#/components/schemas/SaleCashier"
+          },
+          "paymentMethod" : {
+            "type" : "string"
+          },
+          "grossAmount" : {
+            "type" : "string",
+            "example" : "110.00"
+          },
+          "discountAmount" : {
+            "type" : "string",
+            "example" : "11.00"
+          },
+          "totalAmount" : {
+            "type" : "string",
+            "example" : "99.00"
+          },
+          "receiptDiscountPct" : {
+            "type" : [ "string", "null" ],
+            "example" : "5.00"
+          },
+          "cashReceived" : {
+            "type" : [ "string", "null" ],
+            "example" : "100.00"
+          },
+          "changeAmount" : {
+            "type" : [ "string", "null" ],
+            "example" : "1.00"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleOwnerLine"
+            }
+          },
+          "costAmount" : {
+            "type" : "string",
+            "example" : "77.00"
+          },
+          "grossProfit" : {
+            "type" : "string",
+            "example" : "22.00"
+          }
+        }
+      },
+      "SaleStaffLine" : {
+        "type" : "object",
+        "properties" : {
+          "lineNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string",
+            "example" : "2.000"
+          },
+          "basePrice" : {
+            "type" : "string",
+            "example" : "55.00"
+          },
+          "grossAmount" : {
+            "type" : "string",
+            "example" : "110.00"
+          },
+          "markdownAmount" : {
+            "type" : "string",
+            "example" : "0.00"
+          },
+          "lineDiscountType" : {
+            "type" : [ "string", "null" ]
+          },
+          "lineDiscountValue" : {
+            "type" : [ "string", "null" ],
+            "example" : "10.00"
+          },
+          "lineDiscountAmount" : {
+            "type" : "string",
+            "example" : "11.00"
+          },
+          "receiptDiscountAmount" : {
+            "type" : "string",
+            "example" : "0.00"
+          },
+          "totalAmount" : {
+            "type" : "string",
+            "example" : "99.00"
+          },
+          "allocations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleAllocationView"
+            }
+          }
+        }
+      },
+      "SaleStaffView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "postedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "cashier" : {
+            "$ref" : "#/components/schemas/SaleCashier"
+          },
+          "paymentMethod" : {
+            "type" : "string"
+          },
+          "grossAmount" : {
+            "type" : "string",
+            "example" : "110.00"
+          },
+          "discountAmount" : {
+            "type" : "string",
+            "example" : "11.00"
+          },
+          "totalAmount" : {
+            "type" : "string",
+            "example" : "99.00"
+          },
+          "receiptDiscountPct" : {
+            "type" : [ "string", "null" ],
+            "example" : "5.00"
+          },
+          "cashReceived" : {
+            "type" : [ "string", "null" ],
+            "example" : "100.00"
+          },
+          "changeAmount" : {
+            "type" : [ "string", "null" ],
+            "example" : "1.00"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleStaffLine"
+            }
+          }
+        }
+      },
+      "SaleView" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/SaleOwnerView"
+        }, {
+          "$ref" : "#/components/schemas/SaleStaffView"
+        } ]
+      },
+      "SaleQuoteLine" : {
+        "type" : "object",
+        "properties" : {
+          "line" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string",
+            "example" : "2.000"
+          },
+          "basePrice" : {
+            "type" : "string",
+            "example" : "55.00"
+          },
+          "grossAmount" : {
+            "type" : "string",
+            "example" : "110.00"
+          },
+          "markdownAmount" : {
+            "type" : "string",
+            "example" : "0.00"
+          },
+          "lineDiscountAmount" : {
+            "type" : "string",
+            "example" : "11.00"
+          },
+          "receiptDiscountAmount" : {
+            "type" : "string",
+            "example" : "0.00"
+          },
+          "totalAmount" : {
+            "type" : "string",
+            "example" : "99.00"
+          },
+          "parts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleQuotePart"
+            }
+          }
+        }
+      },
+      "SaleQuotePart" : {
+        "type" : "object",
+        "properties" : {
+          "batchId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "batchNumber" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expiryDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "quantity" : {
+            "type" : "string",
+            "example" : "2.000"
+          },
+          "unitPrice" : {
+            "type" : "string",
+            "example" : "55.00"
+          },
+          "manual" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "SaleQuoteView" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleQuoteLine"
+            }
+          },
+          "grossAmount" : {
+            "type" : "string",
+            "example" : "110.00"
+          },
+          "discountAmount" : {
+            "type" : "string",
+            "example" : "11.00"
+          },
+          "totalAmount" : {
+            "type" : "string",
+            "example" : "99.00"
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleQuoteWarning"
+            }
+          }
+        }
+      },
+      "SaleQuoteWarning" : {
+        "type" : "object",
+        "properties" : {
+          "line" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "code" : {
+            "type" : "string"
+          }
+        }
+      },
       "PostPurchaseRequest" : {
         "type" : "object",
         "properties" : {
@@ -3634,117 +4583,6 @@
           }
         },
         "required" : [ "name" ]
-      },
-      "BatchOwnerView" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "number" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "productId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "sourceType" : {
-            "type" : "string"
-          },
-          "sourceId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "receivedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "expiryDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "productionDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "initialQty" : {
-            "type" : "string",
-            "example" : "24.000"
-          },
-          "qtyOnHand" : {
-            "type" : "string",
-            "example" : "20.000"
-          },
-          "status" : {
-            "type" : "string"
-          },
-          "expired" : {
-            "type" : "boolean"
-          },
-          "unitCost" : {
-            "type" : "string",
-            "example" : "38.5000"
-          }
-        }
-      },
-      "BatchStaffView" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "number" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "productId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "sourceType" : {
-            "type" : "string"
-          },
-          "sourceId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "receivedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "expiryDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "productionDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "initialQty" : {
-            "type" : "string",
-            "example" : "24.000"
-          },
-          "qtyOnHand" : {
-            "type" : "string",
-            "example" : "20.000"
-          },
-          "status" : {
-            "type" : "string"
-          },
-          "expired" : {
-            "type" : "boolean"
-          }
-        }
-      },
-      "BatchView" : {
-        "oneOf" : [ {
-          "$ref" : "#/components/schemas/BatchOwnerView"
-        }, {
-          "$ref" : "#/components/schemas/BatchStaffView"
-        } ]
       },
       "BlockBatchRequest" : {
         "type" : "object",
@@ -4020,6 +4858,135 @@
           }
         }
       },
+      "PageResponseSaleListItem" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SaleListItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "SaleListItem" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/SaleOwnerListItem"
+        }, {
+          "$ref" : "#/components/schemas/SaleStaffListItem"
+        } ]
+      },
+      "SaleOwnerListItem" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "postedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "cashier" : {
+            "$ref" : "#/components/schemas/SaleCashier"
+          },
+          "paymentMethod" : {
+            "type" : "string"
+          },
+          "lineCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalAmount" : {
+            "type" : "string",
+            "example" : "99.00"
+          },
+          "discountAmount" : {
+            "type" : "string",
+            "example" : "11.00"
+          },
+          "grossProfit" : {
+            "type" : "string",
+            "example" : "22.00"
+          }
+        }
+      },
+      "SaleStaffListItem" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "postedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "cashier" : {
+            "$ref" : "#/components/schemas/SaleCashier"
+          },
+          "paymentMethod" : {
+            "type" : "string"
+          },
+          "lineCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalAmount" : {
+            "type" : "string",
+            "example" : "99.00"
+          },
+          "discountAmount" : {
+            "type" : "string",
+            "example" : "11.00"
+          }
+        }
+      },
+      "SaleSummaryView" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalAmount" : {
+            "type" : "string",
+            "example" : "1250.00"
+          }
+        }
+      },
       "PageResponsePurchaseListItem" : {
         "type" : "object",
         "properties" : {
@@ -4166,6 +5133,15 @@
           },
           "active" : {
             "type" : "boolean"
+          },
+          "posFavorite" : {
+            "type" : "boolean",
+            "description" : "Кнопка избранного на кассе (D-046)"
+          },
+          "posSortOrder" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "description" : "Место кнопки 1–24"
           },
           "version" : {
             "type" : "integer",

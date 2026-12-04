@@ -33,6 +33,9 @@ public final class AuditEventTypes {
     public static final String STOCK_ADJUSTED = "STOCK_ADJUSTED";
     public static final String BATCH_BLOCKED = "BATCH_BLOCKED";
     public static final String BATCH_UNBLOCKED = "BATCH_UNBLOCKED";
+    public static final String BATCH_MARKDOWN_SET = "BATCH_MARKDOWN_SET";
+    public static final String BATCH_MARKDOWN_CLEARED = "BATCH_MARKDOWN_CLEARED";
+    public static final String SALE_POSTED = "SALE_POSTED";
     public static final String PRODUCTS_IMPORTED = "PRODUCTS_IMPORTED";
 
     private AuditEventTypes() {
