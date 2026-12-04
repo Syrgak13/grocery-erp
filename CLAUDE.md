@@ -31,7 +31,7 @@
 
 ## Стек
 
-Backend: Java 21, Spring Boot 4.1.2 (переход на 4.2.x после 03.12.2026, D-048), Spring Security (JWT resource server), Spring Data JPA / Hibernate 7, PostgreSQL 16, Flyway, Bean Validation, springdoc-openapi 3.x, Maven Wrapper. Boot 4 использует **Jackson 3** (`tools.jackson.*`) и **JUnit 6**.
+Backend: Java 21, Spring Boot 4.2.0 (D-048), Spring Security (JWT resource server), Spring Data JPA / Hibernate 7, PostgreSQL 16, Flyway, Bean Validation, springdoc-openapi 3.x, Maven Wrapper. Boot 4 использует **Jackson 3** (`tools.jackson.*`) и **JUnit 6**.
 Frontend: React 19, TypeScript 6.0, Vite 8, Tailwind CSS 4, shadcn/ui, React Router 8 (SPA), TanStack Query 5, React Hook Form + Zod 4, i18next (только `ru`), Recharts, big.js, openapi-typescript.
 Тесты: JUnit, Mockito, Testcontainers, ArchUnit, Vitest, Testing Library, MSW, Playwright.
 Инфраструктура: Docker Compose, Nginx, GitHub Actions.
