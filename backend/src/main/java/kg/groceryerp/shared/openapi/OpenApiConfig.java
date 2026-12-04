@@ -7,6 +7,8 @@ import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
+import kg.groceryerp.shared.security.CurrentUser;
+import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -19,6 +21,11 @@ import org.springframework.context.annotation.Configuration;
 public class OpenApiConfig {
 
     static final String BEARER = "bearerAuth";
+
+    static {
+        // CurrentUser подставляется из токена (BR-121), это не параметр запроса
+        SpringDocUtils.getConfig().addRequestWrapperToIgnore(CurrentUser.class);
+    }
 
     @Bean
     OpenAPI groceryErpOpenApi() {

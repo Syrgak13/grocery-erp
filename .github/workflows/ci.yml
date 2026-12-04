@@ -1,7 +1,7 @@
 # CI на каждый push и pull request (DEPLOYMENT_ARCHITECTURE §4.1).
-# Sprint 0: backend (юнит, интеграционные на PostgreSQL 16 в Testcontainers, ArchUnit, сверка OpenAPI),
-# frontend (типы, линтер, тесты, сборка, бюджет размера), security (gitleaks, npm audit).
-# Задание e2e (Playwright на полном стеке) добавляется в Sprint 1. Все Actions закреплены по SHA коммита.
+# backend (юнит, интеграционные на PostgreSQL 16 в Testcontainers, ArchUnit, сверка OpenAPI),
+# frontend (типы, линтер, тесты, сборка, бюджет размера), security (gitleaks, npm audit),
+# e2e (Playwright на полном стеке Docker Compose, с Sprint 1). Все Actions закреплены по SHA коммита.
 name: CI
 
 on:
@@ -73,6 +73,52 @@ jobs:
         run: |
           npm run gen:api
           git diff --exit-code -- src/shared/api/schema.d.ts
+
+  e2e:
+    name: E2E (full stack)
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Одноразовые секреты только для этого запуска; в репозиторий и журнал не попадают
+      - name: Create throwaway .env
+        run: |
+          {
+            echo "POSTGRES_ADMIN_PASSWORD=$(openssl rand -hex 24)"
+            echo "DB_OWNER_USER=grocery_owner"
+            echo "DB_OWNER_PASSWORD=$(openssl rand -hex 24)"
+            echo "DB_APP_USER=grocery_app"
+            echo "DB_APP_PASSWORD=$(openssl rand -hex 24)"
+            echo "DB_BACKUP_PASSWORD=$(openssl rand -hex 24)"
+            echo "JWT_SECRET_CURRENT=$(openssl rand -base64 32)"
+            echo "SPRING_PROFILES_ACTIVE=prod"
+            echo "HTTP_PORT=8088"
+          } > .env
+      - name: Start the stack
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: |
+          npm ci --no-fund --no-audit
+          npx playwright install --with-deps chromium
+      - name: Playwright
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: http://localhost:8088
+          E2E_FULL_STACK: "1"
+        run: npx playwright test --trace off
+      - name: Stack logs
+        if: failure()
+        run: docker compose logs --no-color --tail 300 backend nginx
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
 
   security:
     name: Security

@@ -4,6 +4,11 @@ spring:
     name: grocery-erp
   main:
     banner-mode: off
+  servlet:
+    multipart:
+      # Импорт товаров (FR-027): файл до 2 МБ; Nginx пропускает 3 МБ только на этот маршрут
+      max-file-size: 2MB
+      max-request-size: 3MB
   datasource:
     # Приложение работает под ролью grocery_app (только DML), DATABASE.md §6
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/grocery}
@@ -32,6 +37,10 @@ spring:
   mvc:
     problemdetails:
       enabled: false
+  jackson:
+    deserialization:
+      # SECURITY §3.2: неизвестное поле в запросе → 400 (защита от mass assignment, напр. storeId)
+      fail-on-unknown-properties: true
 
 server:
   port: 8080
@@ -60,6 +69,26 @@ management:
   info:
     env:
       enabled: false
+
+grocery:
+  security:
+    jwt:
+      # base64, не меньше 256 бит: openssl rand -base64 32 (SECURITY §2.3, §8.1)
+      current-secret: ${JWT_SECRET_CURRENT:}
+      previous-secret: ${JWT_SECRET_PREVIOUS:}
+      access-token-ttl: 15m
+    refresh:
+      idle-timeout: 8h        # FR-005
+      absolute-timeout: 24h   # FR-005
+    login:
+      max-failures: 5         # FR-003
+      lock-duration: 15m
+      rate-limit-per-minute: 10   # SEC-008, дублирует limit_req Nginx
+  registration:
+    # Пусто — регистрация открыта (D-016); значение — нужен код приглашения
+    invite-code: ${REGISTRATION_INVITE_CODE:}
+  users:
+    max-active-per-store: 10  # FR-016
 
 springdoc:
   api-docs:

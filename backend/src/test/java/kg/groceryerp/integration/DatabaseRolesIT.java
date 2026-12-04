@@ -41,6 +41,47 @@ class DatabaseRolesIT extends PostgresIntegrationTest {
     }
 
     @Test
+    void FR_029_appRoleCannotRewritePriceHistory() {
+        assertThatThrownBy(() -> jdbc.update("update product_price_history set new_price = 1"))
+                .rootCause().hasMessageContaining("permission denied");
+        assertThatThrownBy(() -> jdbc.update("delete from product_price_history"))
+                .rootCause().hasMessageContaining("permission denied");
+    }
+
+    @Test
+    void AC_AUD_02_appRoleCannotUpdateOrDeleteAuditLog() {
+        jdbc.update("insert into audit_log (event_type, created_at) values ('ROLES_PROBE', now())");
+        assertThat(jdbc.queryForObject("select count(*) from audit_log where event_type = 'ROLES_PROBE'", Long.class))
+                .isPositive();
+        assertThatThrownBy(() -> jdbc.update("update audit_log set event_type = 'TAMPERED' where event_type = 'ROLES_PROBE'"))
+                .rootCause().hasMessageContaining("permission denied");
+        assertThatThrownBy(() -> jdbc.update("delete from audit_log where event_type = 'ROLES_PROBE'"))
+                .rootCause().hasMessageContaining("permission denied");
+        assertThatThrownBy(() -> jdbc.execute("truncate audit_log"))
+                .rootCause().hasMessageContaining("permission denied");
+    }
+
+    @Test
+    void FR_071_movementsAndIdempotencyKeysAreAppendOnly() {
+        for (String table : new String[] {"stock_movement", "idempotency_key"}) {
+            assertThatThrownBy(() -> jdbc.update("update " + table + " set created_at = now()"))
+                    .as(table).rootCause().hasMessageContaining("permission denied");
+            assertThatThrownBy(() -> jdbc.update("delete from " + table))
+                    .as(table).rootCause().hasMessageContaining("permission denied");
+            assertThatThrownBy(() -> jdbc.execute("truncate " + table))
+                    .as(table).rootCause().hasMessageContaining("permission denied");
+        }
+    }
+
+    @Test
+    void appRoleHasDmlOnSprintOneTables() {
+        for (String table : new String[] {"store", "store_settings", "app_user", "user_permission", "refresh_token"}) {
+            assertThat(jdbc.queryForObject("select has_table_privilege(current_user, ?, 'UPDATE')", Boolean.class, table))
+                    .as(table).isTrue();
+        }
+    }
+
+    @Test
     void trigramExtensionIsInstalled() {
         assertThat(jdbc.queryForObject("select count(*) from pg_extension where extname = 'pg_trgm'", Long.class))
                 .isEqualTo(1L);

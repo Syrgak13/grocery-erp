@@ -33,3 +33,16 @@ export function formatInstant(isoInstant: string): string {
   )
   return `${parts.day}.${parts.month}.${parts.year} ${parts.hour}:${parts.minute}`
 }
+
+const timeParts = new Intl.DateTimeFormat('ru-KG', {
+  timeZone: BUSINESS_TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+/** «2026-11-26T17:30:00Z» → «23:30» по времени магазина (например, до какого времени заблокирован вход). */
+export function formatTime(isoInstant: string): string {
+  const parts = Object.fromEntries(timeParts.formatToParts(new Date(isoInstant)).map((part) => [part.type, part.value]))
+  return `${parts.hour}:${parts.minute}`
+}

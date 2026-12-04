@@ -1,0 +1,5 @@
+# Находки gitleaks, которые не являются секретами (NFR-035). Формат: <commit>:<файл>:<правило>:<строка>.
+# Тестовый ключ JWT и тестовый пароль в интеграционных тестах коммита d23cadb; в следующих коммитах
+# ключ собирается из открытого текста, а строка с паролем помечена gitleaks:allow.
+d23cadb56e4fac86476e0b27ac3cc731c8eb00a6:backend/src/test/java/kg/groceryerp/integration/PostgresIntegrationTest.java:generic-api-key:21
+d23cadb56e4fac86476e0b27ac3cc731c8eb00a6:backend/src/test/java/kg/groceryerp/users/StaffManagementIT.java:generic-api-key:67

@@ -56,6 +56,10 @@ services:
       DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
       DB_APP_USER: ${DB_APP_USER:-grocery_app}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      # Ключ подписи access-токенов (SECURITY §2.3): без него backend в профиле prod не запускается (JwtKeys)
+      JWT_SECRET_CURRENT: ${JWT_SECRET_CURRENT:-}
+      JWT_SECRET_PREVIOUS: ${JWT_SECRET_PREVIOUS:-}
+      REGISTRATION_INVITE_CODE: ${REGISTRATION_INVITE_CODE:-}
     read_only: true
     tmpfs: [/tmp]
     depends_on:

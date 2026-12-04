@@ -22,6 +22,9 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <springdoc.version>3.2.0</springdoc.version>
         <archunit.version>1.5.1</archunit.version>
+        <bouncycastle.version>1.87</bouncycastle.version>
+        <!-- 8.23.0 is younger than 14 days (CLAUDE.md); move after 06.12.2026 -->
+        <bucket4j.version>8.22.0</bucket4j.version>
         <!-- -Dopenapi.update=true rewrites docs/api/openapi.json -->
         <openapi.update>false</openapi.update>
     </properties>
@@ -42,6 +45,27 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <!-- JWT access tokens: Nimbus encoder/decoder (SECURITY §2.3, ADR-0005) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+        <!-- Argon2PasswordEncoder needs BouncyCastle (SECURITY §2.1) -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>${bouncycastle.version}</version>
+        </dependency>
+        <!-- Principal cache (SECURITY §2.4) and rate-limit buckets; no Redis (ADR-0004) -->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.bucket4j</groupId>
+            <artifactId>bucket4j_jdk17-core</artifactId>
+            <version>${bucket4j.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

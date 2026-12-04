@@ -8,3 +8,9 @@ springdoc:
 logging:
   pattern:
     console: "%d{HH:mm:ss.SSS} %5p [%X{requestId:-}] %logger{36} : %m%n"
+
+grocery:
+  security:
+    jwt:
+      # Без JWT_SECRET_CURRENT в dev создаётся временный ключ; после перезапуска нужно войти снова
+      allow-ephemeral-key: true

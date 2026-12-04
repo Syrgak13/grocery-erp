@@ -2,7 +2,7 @@
 
 Веб-ERP для малых продуктовых магазинов Кыргызстана: партионный учёт сроков годности (FEFO), касса, закупки, склад, финансы и объяснимые рекомендации по пополнению запасов. Дипломный проект; интерфейс только на русском языке.
 
-**Состояние:** Фаза 5 (реализация), Sprint 0 — фундамент. Бизнес-функций пока нет. Ход работ — [`docs/PROGRESS.md`](docs/PROGRESS.md).
+**Состояние:** Фаза 5 (реализация), Sprint 1 — магазин, вход, роли OWNER/STAFF, сотрудники и настройки. Ход работ — [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ## Стек
 
@@ -39,17 +39,29 @@ npm run dev
 ## Весь стек в Docker
 
 ```bash
-cp .env.example .env            # заполнить пароли
+cp .env.example .env            # заполнить пароли и JWT_SECRET_CURRENT (openssl rand -base64 32)
 docker compose up --build -d
 # http://localhost — интерфейс; /api/v1/... — API через Nginx
+```
+
+Первый магазин регистрируется на странице «Зарегистрировать магазин». Если задан `REGISTRATION_INVITE_CODE`,
+для регистрации нужен этот код.
+
+**Владелец забыл пароль** (сброс оператором сервера, FR-008):
+
+```bash
+docker compose run --rm backend --operator.reset-owner-password=<логин>
+# печатает временный пароль; при входе владелец сразу сменит его на свой
 ```
 
 ## Проверки
 
 ```bash
-cd backend && ./mvnw verify                              # 42 юнит + 17 интеграционных тестов (нужен Docker)
+cd backend && ./mvnw verify                              # 72 юнит + 70 интеграционных тестов (нужен Docker)
 cd frontend && npm run typecheck && npm run lint && npm test && npm run build && npm run check:size
-cd frontend && PW_CHROMIUM_PATH=... npm run test:e2e     # smoke E2E (нужен npx playwright install chromium)
+cd frontend && npm run test:e2e                          # smoke E2E (нужен npx playwright install chromium)
+# полный сценарий E2E: backend запущен на :8080 (профиль dev), затем
+cd frontend && npm run build && E2E_FULL_STACK=1 npm run test:e2e
 ```
 
 Если API изменился: `cd backend && ./mvnw verify -Dopenapi.update=true`, затем `cd frontend && npm run gen:api`.

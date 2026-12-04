@@ -1,6 +1,8 @@
 package kg.groceryerp;
 
+import java.util.Arrays;
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
@@ -10,7 +12,16 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class GroceryErpApplication {
 
+    /** Операторские команды (API.md §5.13) выполняются без веб-сервера и завершают процесс. */
+    static final String OPERATOR_PREFIX = "--operator.";
+
     public static void main(String[] args) {
-        SpringApplication.run(GroceryErpApplication.class, args);
+        SpringApplication application = new SpringApplication(GroceryErpApplication.class);
+        boolean operatorCommand = Arrays.stream(args).anyMatch(arg -> arg.startsWith(OPERATOR_PREFIX));
+        if (operatorCommand) {
+            application.setWebApplicationType(WebApplicationType.NONE);
+            System.exit(SpringApplication.exit(application.run(args)));
+        }
+        application.run(args);
     }
 }

@@ -17,6 +17,9 @@ public abstract class PostgresIntegrationTest {
     protected static final String OWNER_PASSWORD = "owner-test-password";
     protected static final String APP_USER = "grocery_app";
     protected static final String APP_PASSWORD = "app-test-password";
+    /** Ключ JWT только для тестов: 32 байта открытого текста в base64 (не секрет, поэтому не литерал base64). */
+    protected static final String TEST_JWT_SECRET = java.util.Base64.getEncoder()
+            .encodeToString("test-only-jwt-key-not-a-secret!!".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
 
     protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16.16")
             .withDatabaseName("grocery")
@@ -40,5 +43,8 @@ public abstract class PostgresIntegrationTest {
         registry.add("spring.datasource.password", () -> APP_PASSWORD);
         registry.add("spring.flyway.user", () -> OWNER_USER);
         registry.add("spring.flyway.password", () -> OWNER_PASSWORD);
+        // Тестовый ключ JWT (не секрет: только для тестов) и лимит входа, не мешающий сотням входов в тестах
+        registry.add("grocery.security.jwt.current-secret", () -> TEST_JWT_SECRET);
+        registry.add("grocery.security.login.rate-limit-per-minute", () -> "100000");
     }
 }
