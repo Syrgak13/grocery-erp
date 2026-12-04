@@ -17,6 +17,12 @@ public interface StoreDirectory {
     /** Название магазина для профиля пользователя. */
     String storeName(long storeId);
 
+    /** Правила кассы магазина (FR-011): продажа в день срока (BR-020) и лимит ручной скидки STAFF (BR-081). */
+    record SaleRules(boolean blockOnExpiryDay, java.math.BigDecimal staffDiscountLimitPct) {
+    }
+
+    SaleRules saleRules(long storeId);
+
     /** Действующие магазины — для фоновых задач без пользователя (ночная сверка, FR-075). */
     java.util.List<Long> activeStoreIds();
 }

@@ -20,8 +20,10 @@ import kg.groceryerp.shared.security.Role;
 import kg.groceryerp.shared.time.BusinessClock;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import kg.groceryerp.shared.web.PageResponse;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -64,6 +66,20 @@ class InventoryController {
     @Operation(summary = "Снять блокировку партии")
     BatchView unblock(CurrentUser user, @PathVariable long id) {
         return BatchView.of(control.unblock(user, id), true, stock.today());
+    }
+
+    @PutMapping("/batches/{id}/markdown")
+    @RequiresRole(Role.OWNER)
+    @Operation(summary = "Уценить партию: цена ниже розничной, применяется на кассе автоматически (FR-064, FR-105)")
+    BatchView markDown(CurrentUser user, @PathVariable long id, @RequestBody MarkdownRequest request) {
+        return BatchView.of(control.markDown(user, id, request == null ? null : request.price()), true, stock.today());
+    }
+
+    @DeleteMapping("/batches/{id}/markdown")
+    @RequiresRole(Role.OWNER)
+    @Operation(summary = "Снять уценку партии")
+    BatchView clearMarkdown(CurrentUser user, @PathVariable long id) {
+        return BatchView.of(control.clearMarkdown(user, id), true, stock.today());
     }
 
     @GetMapping("/stock/value")

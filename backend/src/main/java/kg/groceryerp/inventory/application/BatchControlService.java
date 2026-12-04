@@ -7,7 +7,9 @@ import kg.groceryerp.inventory.domain.Batch;
 import kg.groceryerp.inventory.domain.WriteOffRules;
 import kg.groceryerp.inventory.persistence.BatchRepository;
 import kg.groceryerp.inventory.persistence.StockQueries;
+import kg.groceryerp.catalog.api.ProductCatalog;
 import kg.groceryerp.shared.audit.AuditEvent;
+import kg.groceryerp.shared.money.DecimalInput;
 import kg.groceryerp.shared.audit.AuditEventTypes;
 import kg.groceryerp.shared.audit.AuditLog;
 import kg.groceryerp.shared.error.BusinessException;
@@ -17,7 +19,7 @@ import kg.groceryerp.shared.time.BusinessClock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Блокировка партии (FR-063) и стоимость склада (FR-076). Только OWNER. */
+/** Блокировка (FR-063) и уценка партии (FR-064), стоимость склада (FR-076). Только OWNER. */
 @Service
 public class BatchControlService {
 
@@ -28,9 +30,11 @@ public class BatchControlService {
     private final StockQueries queries;
     private final AuditLog audit;
     private final BusinessClock clock;
+    private final ProductCatalog catalog;
 
     public BatchControlService(BatchRepository batches, StockLedger ledger, StockQueries queries, AuditLog audit,
-                               BusinessClock clock) {
+                               BusinessClock clock, ProductCatalog catalog) {
+        this.catalog = catalog;
         this.batches = batches;
         this.ledger = ledger;
         this.queries = queries;
@@ -62,6 +66,39 @@ public class BatchControlService {
         audit.record(AuditEvent.of(user.storeId(), user.userId(), AuditEventTypes.BATCH_UNBLOCKED)
                 .entity("batch", id)
                 .change(Map.of("status", "BLOCKED"), Map.of("status", batch.getStatus().name())));
+        return batch;
+    }
+
+    /** Уценка партии (FR-064, BR-084): цена строго ниже текущей розничной цены товара. */
+    @Transactional
+    public Batch markDown(CurrentUser user, long id, String priceText) {
+        java.math.BigDecimal price = DecimalInput.parse(priceText, 2, 2, ErrorCode.VALIDATION_AMOUNT, "price");
+        if (price.signum() <= 0) {
+            throw BusinessException.forField(ErrorCode.VALIDATION_PRICE, "price");
+        }
+        Batch batch = lock(user, id);
+        java.math.BigDecimal before = batch.getMarkdownPrice();
+        var product = catalog.snapshots(user.storeId(), List.of(batch.getProductId())).get(batch.getProductId());
+        batch.markDown(price, product.retailPrice(), user.userId(), clock.now());
+        batches.save(batch);
+        audit.record(AuditEvent.of(user.storeId(), user.userId(), AuditEventTypes.BATCH_MARKDOWN_SET)
+                .entity("batch", id)
+                .change(Map.of("markdownPrice", before == null ? "" : before.toPlainString()),
+                        Map.of("markdownPrice", price.toPlainString())));
+        return batch;
+    }
+
+    @Transactional
+    public Batch clearMarkdown(CurrentUser user, long id) {
+        Batch batch = lock(user, id);
+        java.math.BigDecimal before = batch.getMarkdownPrice();
+        batch.clearMarkdown();
+        batches.save(batch);
+        if (before != null) {
+            audit.record(AuditEvent.of(user.storeId(), user.userId(), AuditEventTypes.BATCH_MARKDOWN_CLEARED)
+                    .entity("batch", id)
+                    .change(Map.of("markdownPrice", before.toPlainString()), Map.of("markdownPrice", "")));
+        }
         return batch;
     }
 

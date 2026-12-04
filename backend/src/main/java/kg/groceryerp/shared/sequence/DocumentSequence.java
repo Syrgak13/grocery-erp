@@ -18,6 +18,7 @@ public class DocumentSequence {
     public static final String WRITE_OFF = "WRITE_OFF";
     public static final String STOCK_COUNT = "STOCK_COUNT";
     public static final String PRODUCT_IMPORT = "PRODUCT_IMPORT";
+    public static final String SALE = "SALE";
 
     private final JdbcTemplate jdbc;
 

@@ -68,6 +68,11 @@ public class Batch {
     private Long blockedBy;
     private String blockReason;
 
+    /** Уценка партии (FR-064, BR-084): цена единицы ниже розничной; действует, пока OWNER её не снимет. */
+    private BigDecimal markdownPrice;
+    private Long markdownSetBy;
+    private Instant markdownSetAt;
+
     protected Batch() {
     }
 
@@ -134,6 +139,35 @@ public class Batch {
         blockedAt = null;
         blockedBy = null;
         blockReason = null;
+    }
+
+    /** Задать уценку: цена строго ниже розничной ({@code MARKDOWN_NOT_LOWER}), у партии есть остаток. */
+    public void markDown(BigDecimal price, BigDecimal retailPrice, long userId, Instant now) {
+        if (qtyOnHand.signum() == 0) {
+            throw new BusinessException(ErrorCode.BATCH_DEPLETED);
+        }
+        if (price.compareTo(retailPrice) >= 0) {
+            throw BusinessException.forField(ErrorCode.MARKDOWN_NOT_LOWER, "price",
+                    java.util.Map.of("retailPrice", retailPrice.toPlainString()));
+        }
+        markdownPrice = price;
+        markdownSetBy = userId;
+        markdownSetAt = now;
+    }
+
+    public void clearMarkdown() {
+        markdownPrice = null;
+        markdownSetBy = null;
+        markdownSetAt = null;
+    }
+
+    /** Цена продажи из этой партии: меньшая из розничной и уценки (BR-084). */
+    public BigDecimal sellingPrice(BigDecimal retailPrice) {
+        return markdownPrice == null ? retailPrice : markdownPrice.min(retailPrice);
+    }
+
+    public BigDecimal getMarkdownPrice() {
+        return markdownPrice;
     }
 
     public boolean isBlocked() {

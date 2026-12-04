@@ -118,4 +118,11 @@ public class StoreService implements StoreDirectory {
     public java.util.List<Long> activeStoreIds() {
         return stores.activeIds();
     }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public SaleRules saleRules(long storeId) {
+        StoreSettingsValues values = loadSettings(storeId).values();
+        return new SaleRules(values.blockOnExpiryDay(), values.staffDiscountLimitPct());
+    }
 }

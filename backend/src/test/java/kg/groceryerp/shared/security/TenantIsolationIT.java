@@ -36,7 +36,9 @@ class TenantIsolationIT extends ApiIntegrationTest {
             Map.entry("PUT /api/v1/stock-counts/{id}/lines", Map.of("lines", List.of(Map.of("productId", 1,
                     "countedQty", "1")))),
             Map.entry("POST /api/v1/stock-counts/{id}/post", Map.of("confirmChanged", true)),
-            Map.entry("POST /api/v1/batches/{id}/block", Map.of("reason", "Взлом")));
+            Map.entry("POST /api/v1/batches/{id}/block", Map.of("reason", "Взлом")),
+            Map.entry("PUT /api/v1/batches/{id}/markdown", Map.of("price", "1.00")),
+            Map.entry("PUT /api/v1/products/{id}/favorite", Map.of("favorite", true, "sortOrder", 1)));
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -62,7 +64,7 @@ class TenantIsolationIT extends ApiIntegrationTest {
                 "lines", List.of(Map.of("productId", productB.path("id").asLong(), "quantity", "1",
                         "unitCost", "50.0000", "expiryDate", "2099-01-01")))).body().path("id").asLong();
         long postedB = api.post("/api/v1/purchases", ownerB.accessToken(), Map.of("supplierId", supplierB,
-                "lines", List.of(Map.of("productId", productB.path("id").asLong(), "quantity", "2",
+                "lines", List.of(Map.of("productId", productB.path("id").asLong(), "quantity", "3",
                         "unitCost", "50.0000", "expiryDate", "2099-01-01")))).body().path("id").asLong();
         var posted = api.send("POST", "/api/v1/purchases/" + postedB + "/post", ownerB.accessToken(),
                 Map.of("confirmSuspiciousExpiry", true),
@@ -77,8 +79,14 @@ class TenantIsolationIT extends ApiIntegrationTest {
         var count = api.post("/api/v1/stock-counts", ownerB.accessToken(), Map.of("scopeType", "ALL"));
         assertThat(count.status()).as(count.raw()).isEqualTo(201);
         long countB = count.body().path("id").asLong();
+        var sale = api.send("POST", "/api/v1/sales", ownerB.accessToken(),
+                Map.of("lines", List.of(Map.of("productId", productB.path("id").asLong(), "quantity", "1",
+                        "clientUnitPrice", "80.00")), "paymentMethod", "CARD", "clientTotal", "80.00"),
+                Map.of("Idempotency-Key", java.util.UUID.randomUUID().toString()));
+        assertThat(sale.status()).as(sale.raw()).isEqualTo(201);
         // Чей id подставлять: префикс шаблона → объект магазина B
         Map<String, Long> ids = Map.of(
+                "/api/v1/sales/{id}", sale.body().path("id").asLong(),
                 "/api/v1/write-offs/{id}", writeOffB,
                 "/api/v1/stock-counts/{id}", countB,
                 "/api/v1/users/{id}", staffB.userId(),
@@ -88,6 +96,7 @@ class TenantIsolationIT extends ApiIntegrationTest {
                 "/api/v1/purchases/{id}/cancel", postedB,
                 "/api/v1/purchases/{id}", draftB,
                 "/api/v1/batches/{id}", batchB);
+
 
         List<String> routesWithId = RoleMatrixIT.applicationRoutes(mapping).stream()
                 .filter(route -> route.contains("{"))
@@ -133,6 +142,10 @@ class TenantIsolationIT extends ApiIntegrationTest {
         assertThat(jdbc.queryForObject("select qty_on_hand from batch where id = ?", java.math.BigDecimal.class, batchB))
                 .isEqualByComparingTo("1");
         assertThat(jdbc.queryForObject("select status from batch where id = ?", String.class, batchB)).isEqualTo("ACTIVE");
+        assertThat(jdbc.queryForObject("select markdown_price from batch where id = ?", java.math.BigDecimal.class, batchB))
+                .isNull();
+        assertThat(jdbc.queryForObject("select pos_favorite from product where id = ?", Boolean.class,
+                productB.path("id").asLong())).isFalse();
         assertThat(jdbc.queryForObject("select status from write_off where id = ?", String.class, writeOffB))
                 .isEqualTo("POSTED");
         assertThat(jdbc.queryForObject("select status from stock_count where id = ?", String.class, countB))

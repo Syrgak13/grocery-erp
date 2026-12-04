@@ -25,6 +25,8 @@ public record ProductOwnerView(
         @Schema(type = "string", example = "10.000", description = "Доступно к продаже: без истёкших партий (FR-072)")
         String available,
         boolean active,
+        @Schema(description = "Кнопка избранного на кассе (D-046)") boolean posFavorite,
+        @Schema(nullable = true, description = "Место кнопки 1–24") Integer posSortOrder,
         long version,
         @Schema(description = "Единицу нельзя изменить: по товару уже есть движения (FR-030)") boolean unitLocked,
         @Schema(type = "string", nullable = true, example = "41.2500") String avgCost,
@@ -36,7 +38,7 @@ public record ProductOwnerView(
         return new ProductOwnerView(p.getId(), p.getCode(), p.getName(), CategoryRef.of(data.category()), p.getUnit(),
                 p.getRetailPrice().toString(), p.isTrackExpiry(), p.getShelfLifeDays(),
                 data.barcodes().stream().map(BarcodeView::of).toList(),
-                data.stock().qtyOnHand().toPlainString(), data.stock().available().toPlainString(), p.isActive(), p.getVersion(),
+                data.stock().qtyOnHand().toPlainString(), data.stock().available().toPlainString(), p.isActive(), p.isPosFavorite(), p.getPosSortOrder(), p.getVersion(),
                 p.isHasMovements(), money4(data.stock().avgCost()), money4(data.stock().lastPurchasePrice()),
                 markup(p.getRetailPrice().amount(), data.stock().avgCost()));
     }

@@ -33,6 +33,12 @@ public interface BatchRepository extends Repository<Batch, Long> {
             order by b.id""")
     List<Batch> lockWithStockOf(@Param("storeId") long storeId, @Param("productIds") Collection<Long> productIds);
 
+    /** То же без блокировки — для предварительного расчёта чека (POST /sales/quote). */
+    @Query("""
+            select b from Batch b where b.storeId = :storeId and b.productId in :productIds and b.qtyOnHand > 0
+            order by b.id""")
+    List<Batch> findWithStockOf(@Param("storeId") long storeId, @Param("productIds") Collection<Long> productIds);
+
     @Query("""
             select new kg.groceryerp.inventory.persistence.BatchRef(b.id, b.productId) from Batch b
             where b.storeId = :storeId and b.id in :ids""")
