@@ -18,6 +18,9 @@ public interface WriteOffRepository extends Repository<WriteOff, Long> {
     @Query("select w from WriteOff w where w.storeId = :storeId and w.id = :id")
     Optional<WriteOff> findInStore(@Param("storeId") long storeId, @Param("id") long id);
 
+    @Query("select w from WriteOff w where w.storeId = :storeId and w.customerReturnId = :returnId")
+    Optional<WriteOff> findByCustomerReturn(@Param("storeId") long storeId, @Param("returnId") long returnId);
+
     @Query("select count(w) > 0 from WriteOff w where w.storeId = :storeId and w.id = :id")
     boolean existsInStore(@Param("storeId") long storeId, @Param("id") long id);
 

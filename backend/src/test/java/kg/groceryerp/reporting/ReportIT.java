@@ -171,6 +171,100 @@ class ReportIT extends ApiIntegrationTest {
         assertThat(row(byCategory, "0").path("label").isNull()).isTrue();
     }
 
+    /** Возврат по номеру чека и строке: SALEABLE или DAMAGED. */
+    private JsonNode giveBack(String token, long storeId, long saleNumber, long productId, String qty, String condition) {
+        long saleId = jdbc.queryForObject("select id from sale where store_id = ? and number = ?", Long.class, storeId,
+                saleNumber);
+        long itemId = jdbc.queryForObject("select id from sale_item where sale_id = ? and product_id = ?", Long.class,
+                saleId, productId);
+        var response = api.send("POST", "/api/v1/returns", token, Map.of("saleId", saleId, "lines",
+                List.of(Map.of("saleItemId", itemId, "quantity", qty, "condition", condition))), key());
+        assertThat(response.status()).as(response.raw()).isEqualTo(201);
+        return response.body();
+    }
+
+    /**
+     * AC-REP-01 с двумя возвратами (AC-RET-08, AC-DISC-08): молоко из чека 2 (72,00 со скидкой 8,00, себест. 50,00)
+     * годным и 2 хлеба из чека 4 (135,00 за 5 шт со скидкой чека 15,00, себест. 90,00) браком.
+     */
+    @Test
+    void AC_REP_01_AC_RET_08_referenceWithTwoReturns() {
+        var ref = reference("rep01ret");
+        String token = ref.owner().accessToken();
+        long storeId = ref.owner().storeId();
+        assertThat(giveBack(token, storeId, 2, ref.milk(), "1", "SALEABLE").path("refundAmount").asString())
+                .isEqualTo("72.00");
+        assertThat(giveBack(token, storeId, 4, ref.bread(), "2", "DAMAGED").path("refundAmount").asString())
+                .isEqualTo("54.00");
+
+        JsonNode sales = report(token, "/api/v1/reports/sales?groupBy=PRODUCT");
+        JsonNode totals = sales.path("totals");
+        assertThat(totals.path("saleCount").asLong()).isEqualTo(10);
+        assertThat(totals.path("salesRevenue").asString()).isEqualTo("892.00");
+        assertThat(totals.path("returnCount").asLong()).isEqualTo(2);
+        assertThat(totals.path("returns").asString()).isEqualTo("126.00");
+        assertThat(totals.path("netRevenue").asString()).isEqualTo("766.00");
+        assertThat(totals.path("costOfSales").asString()).isEqualTo("494.12");     // 580,12 − 50,00 − 36,00
+        assertThat(totals.path("grossProfit").asString()).isEqualTo("271.88");
+        assertThat(totals.path("grossMarginPct").asString()).isEqualTo("35.49");
+        assertThat(totals.path("averageCheck").asString()).isEqualTo("89.20");     // средний чек — по продажам
+        JsonNode milk = row(sales, Long.toString(ref.milk()));
+        assertThat(milk.path("quantity").asString()).isEqualTo("6.000");
+        assertThat(milk.path("returns").asString()).isEqualTo("72.00");
+        assertThat(milk.path("costOfSales").asString()).isEqualTo("314.12");
+        JsonNode bread = row(sales, Long.toString(ref.bread()));
+        assertThat(bread.path("quantity").asString()).isEqualTo("10.000");
+        assertThat(bread.path("netRevenue").asString()).isEqualTo("286.00");
+
+        JsonNode byPayment = report(token, "/api/v1/reports/sales?groupBy=PAYMENT_METHOD");
+        assertThat(row(byPayment, "CARD").path("returns").asString()).isEqualTo("72.00");
+        assertThat(row(byPayment, "TRANSFER").path("returns").asString()).isEqualTo("54.00");
+        assertThat(row(byPayment, "CASH").path("returns").asString()).isEqualTo("0.00");
+        JsonNode byCashier = report(token, "/api/v1/reports/sales?groupBy=CASHIER");
+        assertThat(row(byCashier, Long.toString(ref.owner().userId())).path("returns").asString()).isEqualTo("126.00");
+
+        // AC-DISC-08: скидки за вычетом скидок возвращённых позиций — 28,00 − 8,00 − 6,00
+        JsonNode discounts = report(token, "/api/v1/reports/discounts?groupBy=DAY").path("totals");
+        assertThat(discounts.path("discounts").asString()).isEqualTo("28.00");
+        assertThat(discounts.path("returnedDiscounts").asString()).isEqualTo("14.00");
+        assertThat(discounts.path("netDiscounts").asString()).isEqualTo("14.00");
+
+        // P&L: брак списан по средней 18,0000 → потери 36,00 (ALGORITHMS §9.3)
+        JsonNode pnl = report(token, "/api/v1/reports/pnl");
+        assertThat(pnl.path("returns").asString()).isEqualTo("126.00");
+        assertThat(pnl.path("netRevenue").asString()).isEqualTo("766.00");
+        assertThat(pnl.path("losses").path("writeOffs").asString()).isEqualTo("36.00");
+        assertThat(pnl.path("operatingProfit").asString()).isEqualTo("235.88");
+        assertThat(report(token, "/api/v1/dashboard/owner").path("today").path("returns").asString())
+                .isEqualTo("126.00");
+        String csv = new String(api.get("/api/v1/reports/sales/export?format=csv&groupBy=PRODUCT", token).raw());
+        assertThat(csv).contains("126,00").contains("766,00");
+    }
+
+    /** BR-096: возврат на следующий день уменьшает выручку дня возврата, а день продажи не меняется. */
+    @Test
+    void returnCountsInTheDayOfReturn() {
+        var owner = api.registerStore(ApiClient.uniqueLogin("retday"));
+        long tea = product(owner.accessToken(), "Чай", "50.00");
+        receive(owner.accessToken(), tea, "5", "30.0000");
+        sell(owner.accessToken(), "100.00", "CARD", null, List.of(line(tea, "2", "50.00")));
+        LocalDate saleDay = today();
+
+        clock.advance(java.time.Duration.ofDays(1));
+        var session = api.loginOk(owner.me().path("login").asString(), ApiClient.STRONG_PASSWORD);
+        giveBack(session.accessToken(), owner.storeId(), 1, tea, "1", "SALEABLE");
+        JsonNode byDay = report(session.accessToken(), "/api/v1/reports/sales?groupBy=DAY&from=" + saleDay + "&to="
+                + today());
+        assertThat(byDay.path("rows").size()).isEqualTo(2);
+        assertThat(row(byDay, saleDay.toString()).path("netRevenue").asString()).isEqualTo("100.00");
+        JsonNode returnDay = row(byDay, today().toString());
+        assertThat(returnDay.path("saleCount").asLong()).isZero();
+        assertThat(returnDay.path("returns").asString()).isEqualTo("50.00");
+        assertThat(returnDay.path("netRevenue").asString()).isEqualTo("-50.00");
+        assertThat(returnDay.path("costOfSales").asString()).isEqualTo("-30.00");
+        assertThat(returnDay.path("averageCheck").isNull()).isTrue();
+    }
+
     @Test
     void AC_REP_02_newReceiptAndPriceChangeDoNotChangePastFigures() {
         var ref = reference("rep02");

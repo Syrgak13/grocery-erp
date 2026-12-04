@@ -87,6 +87,21 @@ class TenantIsolationIT extends ApiIntegrationTest {
                         "clientUnitPrice", "80.00")), "paymentMethod", "CARD", "clientTotal", "80.00"),
                 Map.of("Idempotency-Key", java.util.UUID.randomUUID().toString()));
         assertThat(sale.status()).as(sale.raw()).isEqualTo(201);
+        long saleItemB = jdbc.queryForObject("select id from sale_item where sale_id = ?", Long.class,
+                sale.body().path("id").asLong());
+        var returnB = api.send("POST", "/api/v1/returns", ownerB.accessToken(),
+                Map.of("saleId", sale.body().path("id").asLong(), "lines", List.of(Map.of("saleItemId", saleItemB,
+                        "quantity", "1", "condition", "SALEABLE"))),
+                Map.of("Idempotency-Key", java.util.UUID.randomUUID().toString()));
+        assertThat(returnB.status()).as(returnB.raw()).isEqualTo(201);
+        // Возврат по чеку чужого магазина — 404, как и сам чек (BR-090, NFR-033)
+        var foreignReturn = api.send("POST", "/api/v1/returns", ownerA.accessToken(),
+                Map.of("saleId", sale.body().path("id").asLong(), "lines", List.of(Map.of("saleItemId", saleItemB,
+                        "quantity", "1", "condition", "SALEABLE"))),
+                Map.of("Idempotency-Key", java.util.UUID.randomUUID().toString()));
+        assertThat(foreignReturn.code()).isEqualTo("NOT_FOUND");
+        assertThat(api.get("/api/v1/returns", ownerA.accessToken()).body().path("items").size()).isZero();
+        assertThat(api.get("/api/v1/sales/returnable?number=1", ownerA.accessToken()).code()).isEqualTo("NOT_FOUND");
         long expenseCategoryB = api.post("/api/v1/expense-categories", ownerB.accessToken(), Map.of("name", "Охрана"))
                 .body().path("id").asLong();
         var expense = api.post("/api/v1/expenses", ownerB.accessToken(), Map.of("expenseDate",
@@ -101,6 +116,7 @@ class TenantIsolationIT extends ApiIntegrationTest {
                 Map.entry("/api/v1/expense-categories/{id}", expenseCategoryB),
                 Map.entry("/api/v1/reports/{name}", 0L),
                 Map.entry("/api/v1/sales/{id}", sale.body().path("id").asLong()),
+                Map.entry("/api/v1/returns/{id}", returnB.body().path("id").asLong()),
                 Map.entry("/api/v1/write-offs/{id}", writeOffB),
                 Map.entry("/api/v1/stock-counts/{id}", countB),
                 Map.entry("/api/v1/users/{id}", staffB.userId()),
@@ -154,8 +170,9 @@ class TenantIsolationIT extends ApiIntegrationTest {
         assertThat(jdbc.queryForObject("select active from supplier where id = ?", Boolean.class, supplierB)).isTrue();
         assertThat(jdbc.queryForObject("select status from purchase where id = ?", String.class, draftB)).isEqualTo("DRAFT");
         assertThat(jdbc.queryForObject("select status from purchase where id = ?", String.class, postedB)).isEqualTo("POSTED");
+        // 3 принято − 1 списано − 1 продано + 1 возвращено магазином B
         assertThat(jdbc.queryForObject("select qty_on_hand from batch where id = ?", java.math.BigDecimal.class, batchB))
-                .isEqualByComparingTo("1");
+                .isEqualByComparingTo("2");
         assertThat(jdbc.queryForObject("select status from batch where id = ?", String.class, batchB)).isEqualTo("ACTIVE");
         assertThat(jdbc.queryForObject("select markdown_price from batch where id = ?", java.math.BigDecimal.class, batchB))
                 .isNull();

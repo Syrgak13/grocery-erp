@@ -81,7 +81,7 @@ public final class ReportCsv {
     public static byte[] discounts(ReportService.SalesReport report) {
         CsvTable csv = table("Отчёт по скидкам", report.period().from(), report.period().to());
         csv.header(SALES_GROUP.get(report.groupBy()), "Чеков", "Скидки на строку", "Скидки на чек", "Итого скидок",
-                "Уценка партий");
+                "Скидки возвращённых позиций", "Скидки за вычетом возвратов", "Уценка партий");
         for (SalesRow r : report.rows()) {
             discountRow(csv, label(report.groupBy(), r), r);
         }
@@ -140,7 +140,7 @@ public final class ReportCsv {
 
     private static void discountRow(CsvTable csv, String label, SalesRow r) {
         csv.row(text(label), Long.toString(r.saleCount()), money(r.lineDiscounts()), money(r.receiptDiscounts()),
-                money(r.discounts()), money(r.markdown()));
+                money(r.discounts()), money(r.returnedDiscounts()), money(r.netDiscounts()), money(r.markdown()));
     }
 
     private static void line(CsvTable csv, String name, String amount) {
