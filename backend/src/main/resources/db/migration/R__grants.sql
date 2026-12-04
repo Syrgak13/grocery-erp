@@ -3,7 +3,8 @@
 -- ${readonlyRole} — только чтение (диагностика оператором; роль резервного копирования входит в неё).
 --
 -- Таблицы только для добавления (audit_log, stock_movement, product_price_history, idempotency_key,
--- batch_risk_event) получат REVOKE UPDATE, DELETE в миграциях, которые их создают.
+-- batch_risk_event) получают REVOKE UPDATE, DELETE в миграциях, которые их создают, и ещё раз в конце
+-- этого файла: повторяемая миграция выполняется после версионных и иначе вернула бы эти права.
 
 GRANT USAGE ON SCHEMA public TO ${appRole}, ${readonlyRole};
 
@@ -19,3 +20,18 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${readonlyRole};
 
 -- История миграций — только для Flyway
 REVOKE ALL ON TABLE flyway_schema_history FROM ${appRole};
+
+-- Журналы только для добавления (DATABASE.md §6, AC-AUD-02): снять права, выданные строкой «ON ALL TABLES» выше
+DO $$
+DECLARE
+    append_only text;
+BEGIN
+    FOREACH append_only IN ARRAY ARRAY['audit_log', 'stock_movement', 'product_price_history',
+                                       'idempotency_key', 'batch_risk_event']
+    LOOP
+        IF to_regclass('public.' || append_only) IS NOT NULL THEN
+            EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.%I FROM ${appRole}', append_only);
+        END IF;
+    END LOOP;
+END
+$$;

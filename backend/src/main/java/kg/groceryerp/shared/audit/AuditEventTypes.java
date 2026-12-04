@@ -1,0 +1,24 @@
+package kg.groceryerp.shared.audit;
+
+/** Типы событий журнала (DATABASE §3.11). Новые типы добавляются вместе с функциями. */
+public final class AuditEventTypes {
+
+    public static final String LOGIN_SUCCESS = "LOGIN_SUCCESS";
+    public static final String LOGIN_FAILED = "LOGIN_FAILED";
+    public static final String LOGIN_LOCKED = "LOGIN_LOCKED";
+    public static final String LOGOUT = "LOGOUT";
+    public static final String LOGOUT_ALL = "LOGOUT_ALL";
+    public static final String AUTH_REFRESH_REUSED = "AUTH_REFRESH_REUSED";
+    public static final String PASSWORD_CHANGED = "PASSWORD_CHANGED";
+    public static final String PASSWORD_RESET = "PASSWORD_RESET";
+    public static final String STORE_REGISTERED = "STORE_REGISTERED";
+    public static final String STORE_SETTINGS_CHANGED = "STORE_SETTINGS_CHANGED";
+    public static final String USER_CREATED = "USER_CREATED";
+    public static final String USER_UPDATED = "USER_UPDATED";
+    public static final String USER_STATUS_CHANGED = "USER_STATUS_CHANGED";
+    public static final String PERMISSION_CHANGED = "PERMISSION_CHANGED";
+    public static final String ACCESS_DENIED = "ACCESS_DENIED";
+
+    private AuditEventTypes() {
+    }
+}

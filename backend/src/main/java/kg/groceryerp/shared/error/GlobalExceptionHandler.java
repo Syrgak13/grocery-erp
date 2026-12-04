@@ -7,6 +7,8 @@ import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
@@ -21,6 +23,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
 /**
  * Единая точка преобразования исключений в RFC 9457 (ADR-0009, SECURITY §8.2).
@@ -42,7 +45,24 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     ResponseEntity<ApiProblem> business(BusinessException e) {
-        return problems.response(problems.create(e.code(), e.params(), List.of()));
+        List<FieldErrorView> errors = e.field() == null
+                ? List.of()
+                : List.of(new FieldErrorView(e.field(), e.code().name(), Map.of()));
+        ResponseEntity<ApiProblem> response = problems.response(problems.create(e.code(), e.params(), errors));
+        Object retryAfter = e.params().get("retryAfterSeconds");
+        if (e.code() == ErrorCode.RATE_LIMITED && retryAfter != null) {
+            return ResponseEntity.status(response.getStatusCode())
+                    .headers(response.getHeaders())
+                    .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfter))
+                    .body(response.getBody());
+        }
+        return response;
+    }
+
+    /** VERSION_CONFLICT: запись изменили параллельно между чтением и сохранением (API.md §1.4). */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ResponseEntity<ApiProblem> optimisticLock(OptimisticLockingFailureException e) {
+        return problems.response(problems.create(ErrorCode.VERSION_CONFLICT));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -77,13 +97,20 @@ public class GlobalExceptionHandler {
         return problems.response(problems.create(ErrorCode.VALIDATION_FAILED, Map.of(), List.of(error)));
     }
 
-    /** Неразборчивый JSON или неверное значение денег/количества при разборе тела. */
+    /**
+     * Неразборчивый JSON, неверное значение денег/количества или неизвестное поле при разборе тела.
+     * Неизвестные поля отклоняются (FAIL_ON_UNKNOWN_PROPERTIES, SECURITY §3.2) — защита от mass assignment.
+     */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ApiProblem> unreadable(HttpMessageNotReadableException e) {
         Throwable cause = e;
         while (cause != null) {
             if (cause instanceof BusinessException business) {
                 return business(business);
+            }
+            if (cause instanceof UnrecognizedPropertyException unknown) {
+                var error = new FieldErrorView(unknown.getPropertyName(), ErrorCode.VALIDATION_FORMAT.name(), Map.of());
+                return problems.response(problems.create(ErrorCode.VALIDATION_FORMAT, Map.of(), List.of(error)));
             }
             cause = cause.getCause();
         }
@@ -143,7 +170,7 @@ public class GlobalExceptionHandler {
         }
         String constraint = codes[codes.length - 1];
         return switch (constraint) {
-            case "NotNull", "NotBlank", "NotEmpty" -> ErrorCode.VALIDATION_REQUIRED;
+            case "NotNull", "NotBlank", "NotEmpty", "AssertTrue" -> ErrorCode.VALIDATION_REQUIRED;
             case "Size", "Min", "Max", "DecimalMin", "DecimalMax", "Positive", "PositiveOrZero",
                  "Negative", "NegativeOrZero", "Digits", "Past", "PastOrPresent", "Future", "FutureOrPresent" ->
                     ErrorCode.VALIDATION_RANGE;

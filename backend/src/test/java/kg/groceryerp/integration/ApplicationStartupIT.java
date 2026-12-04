@@ -28,7 +28,7 @@ class ApplicationStartupIT extends PostgresIntegrationTest {
     void migrationsAreAppliedToEmptyDatabase() {
         var applied = flyway.info().applied();
         assertThat(applied).extracting(info -> info.getScript())
-                .contains("V001__baseline.sql", "R__grants.sql");
+                .contains("V001__baseline.sql", "V002__stores_users_auth.sql", "R__grants.sql");
         assertThat(flyway.info().pending()).isEmpty();
     }
 

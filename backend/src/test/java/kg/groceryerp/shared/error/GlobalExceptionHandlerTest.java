@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -20,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,7 +33,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** S0-AC-05: формат ошибок RFC 9457 для бизнес-ошибок, валидации и непредвиденных исключений. */
-@WebMvcTest(controllers = GlobalExceptionHandlerTest.ProbeController.class)
+@WebMvcTest(controllers = GlobalExceptionHandlerTest.ProbeController.class,
+        // Проверки доступа и JWT здесь не нужны: тест про формат ошибок, фильтры отключены
+        excludeFilters = @ComponentScan.Filter(type = FilterType.REGEX, pattern = "kg\\.groceryerp\\.shared\\.security\\..*"))
 @AutoConfigureMockMvc(addFilters = false)
 @Import({GlobalExceptionHandler.class, ProblemFactory.class, ProblemMessages.class, TimeConfig.class,
         GlobalExceptionHandlerTest.ProbeController.class})
@@ -38,6 +43,24 @@ class GlobalExceptionHandlerTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Test
+    void rateLimitedHasRetryAfterHeader() throws Exception {
+        mvc.perform(get("/probe/limited"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "42"))
+                .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
+                .andExpect(jsonPath("$.message").value("Слишком много запросов. Повторите через 42 с."));
+    }
+
+    @Test
+    void fieldBusinessErrorIsListedInErrors() throws Exception {
+        mvc.perform(get("/probe/field"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PASSWORD_TOO_COMMON"))
+                .andExpect(jsonPath("$.errors[0].field").value("newPassword"))
+                .andExpect(jsonPath("$.errors[0].code").value("PASSWORD_TOO_COMMON"));
+    }
 
     @Test
     void businessExceptionBecomesProblemWithCodeAndParams() throws Exception {
@@ -139,6 +162,16 @@ class GlobalExceptionHandlerTest {
 
         @PostMapping("/body")
         void body(@Valid @RequestBody ProbeBody body) {
+        }
+
+        @GetMapping("/limited")
+        void limited() {
+            throw new BusinessException(ErrorCode.RATE_LIMITED, Map.of("retryAfterSeconds", 42L));
+        }
+
+        @GetMapping("/field")
+        void field() {
+            throw BusinessException.forField(ErrorCode.PASSWORD_TOO_COMMON, "newPassword");
         }
 
         @GetMapping("/crash")
