@@ -35,7 +35,7 @@ class RoleMatrixIT extends ApiIntegrationTest {
     static final Rule ANY = new Rule.Authenticated();
     static final Rule OWNER = new Rule.Owner();
 
-    /** API.md §5.1–5.2. */
+    /** API.md §5.1–5.3. */
     static final Map<String, Rule> MATRIX = Map.ofEntries(
             Map.entry("POST /api/v1/auth/login", PUBLIC),
             Map.entry("POST /api/v1/auth/refresh", PUBLIC),
@@ -53,7 +53,22 @@ class RoleMatrixIT extends ApiIntegrationTest {
             Map.entry("POST /api/v1/users/{id}/deactivate", OWNER),
             Map.entry("POST /api/v1/users/{id}/activate", OWNER),
             Map.entry("POST /api/v1/users/{id}/reset-password", OWNER),
-            Map.entry("PUT /api/v1/users/{id}/permissions", OWNER));
+            Map.entry("PUT /api/v1/users/{id}/permissions", OWNER),
+            Map.entry("GET /api/v1/categories", ANY),
+            Map.entry("POST /api/v1/categories", OWNER),
+            Map.entry("PUT /api/v1/categories/{id}", OWNER),
+            Map.entry("POST /api/v1/categories/{id}/archive", OWNER),
+            Map.entry("GET /api/v1/products", ANY),
+            Map.entry("GET /api/v1/products/lookup", ANY),
+            Map.entry("GET /api/v1/products/{id}", ANY),
+            Map.entry("POST /api/v1/products", OWNER),
+            Map.entry("PUT /api/v1/products/{id}", OWNER),
+            Map.entry("POST /api/v1/products/{id}/archive", OWNER),
+            Map.entry("POST /api/v1/products/{id}/restore", OWNER),
+            Map.entry("GET /api/v1/products/{id}/price-history", OWNER),
+            Map.entry("POST /api/v1/products/{id}/barcodes", OWNER),
+            Map.entry("POST /api/v1/products/{id}/barcodes/generate", OWNER),
+            Map.entry("DELETE /api/v1/products/{id}/barcodes/{barcodeId}", OWNER));
 
     /** Поля тела 403: только описание ошибки, никаких бизнес-данных (FR-004). */
     static final Set<String> PROBLEM_FIELDS = Set.of("type", "title", "status", "code", "message", "requestId", "timestamp");
@@ -90,7 +105,7 @@ class RoleMatrixIT extends ApiIntegrationTest {
         for (var entry : new TreeSet<>(MATRIX.keySet())) {
             Rule rule = MATRIX.get(entry);
             String method = entry.substring(0, entry.indexOf(' '));
-            String path = entry.substring(entry.indexOf(' ') + 1).replace("{id}", "999999999");
+            String path = entry.substring(entry.indexOf(' ') + 1).replaceAll("\\{[A-Za-z]+}", "999999999");
 
             // Аноним
             var anonymous = api.send(method, path, null, body(method), Map.of());

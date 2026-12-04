@@ -24,10 +24,11 @@ class TenantIsolationIT extends ApiIntegrationTest {
     /** Корректные тела запросов: иначе валидация (400) сработала бы раньше поиска объекта. */
     static final Map<String, Object> BODIES = Map.of(
             "PUT /api/v1/users/{id}", Map.of("fullName", "Взломщик"),
-            "PUT /api/v1/users/{id}/permissions", Map.of("permissions", List.of("stock.writeoff")));
-
-    /** Чей id подставлять для маршрутов с идентификатором: префикс шаблона → объект магазина B. */
-    static final List<String> USER_ROUTES = List.of("/api/v1/users/{id}");
+            "PUT /api/v1/users/{id}/permissions", Map.of("permissions", List.of("stock.writeoff")),
+            "PUT /api/v1/products/{id}", Map.of("name", "Взлом", "unit", "PCS", "retailPrice", "1.00", "trackExpiry", true,
+                    "version", 0),
+            "PUT /api/v1/categories/{id}", Map.of("name", "Взлом", "version", 0),
+            "POST /api/v1/products/{id}/barcodes", Map.of("barcode", "HACK-1"));
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -42,6 +43,16 @@ class TenantIsolationIT extends ApiIntegrationTest {
         var ownerB = api.registerStore(ApiClient.uniqueLogin("store.b"));
         var staffB = api.createActiveStaff(ownerB, ApiClient.uniqueLogin("staff.b"));
         String nameBefore = jdbc.queryForObject("select full_name from app_user where id = ?", String.class, staffB.userId());
+        long categoryB = api.post("/api/v1/categories", ownerB.accessToken(), Map.of("name", "Напитки")).body()
+                .path("id").asLong();
+        var productB = api.post("/api/v1/products", ownerB.accessToken(), Map.of("name", "Сок", "unit", "PCS",
+                "retailPrice", "80.00", "categoryId", categoryB, "barcodes", List.of("SOK-B"))).body();
+        long barcodeB = productB.path("barcodes").get(0).path("id").asLong();
+        // Чей id подставлять: префикс шаблона → объект магазина B
+        Map<String, Long> ids = Map.of(
+                "/api/v1/users/{id}", staffB.userId(),
+                "/api/v1/products/{id}", productB.path("id").asLong(),
+                "/api/v1/categories/{id}", categoryB);
 
         List<String> routesWithId = RoleMatrixIT.applicationRoutes(mapping).stream()
                 .filter(route -> route.contains("{"))
@@ -50,11 +61,13 @@ class TenantIsolationIT extends ApiIntegrationTest {
         for (String route : new TreeSet<>(routesWithId)) {
             String method = route.substring(0, route.indexOf(' '));
             String pattern = route.substring(route.indexOf(' ') + 1);
-            if (USER_ROUTES.stream().noneMatch(pattern::startsWith)) {
+            var owner = ids.keySet().stream().filter(pattern::startsWith).findFirst();
+            if (owner.isEmpty()) {
                 failures.add(route + ": не описано, id какого объекта магазина B подставлять");
                 continue;
             }
-            String path = pattern.replace("{id}", Long.toString(staffB.userId()));
+            String path = pattern.replace("{id}", Long.toString(ids.get(owner.get())))
+                    .replace("{barcodeId}", Long.toString(barcodeB));
             Object body = BODIES.getOrDefault(route, method.equals("GET") ? null : "{}");
             var response = api.send(method, path, ownerA.accessToken(), body, Map.of());
             if (response.status() != 404 || !"NOT_FOUND".equals(response.code())) {
@@ -71,6 +84,11 @@ class TenantIsolationIT extends ApiIntegrationTest {
         assertThat(jdbc.queryForObject("select count(*) from user_permission where user_id = ?", Long.class,
                 staffB.userId())).isZero();
         assertThat(api.get("/api/v1/auth/me", staffB.accessToken()).status()).isEqualTo(200);
+        var productAfter = api.get("/api/v1/products/" + productB.path("id").asLong(), ownerB.accessToken()).body();
+        assertThat(productAfter.path("name").asString()).isEqualTo("Сок");
+        assertThat(productAfter.path("active").asBoolean()).isTrue();
+        assertThat(productAfter.path("barcodes").size()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select active from category where id = ?", Boolean.class, categoryB)).isTrue();
     }
 
     @Test

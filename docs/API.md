@@ -182,10 +182,10 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 
 | Метод | Путь | Доступ | Описание |
 |---|---|---|---|
-| GET | `/products` | A (разд.) | Список: фильтры `q`, `categoryId` (с подкатегориями, FR-038), `active`, `lowStock`, `trackExpiry`; сортировка `name`, `code`, `retailPrice`, `qtyOnHand` |
+| GET | `/products` | A (разд.) | Список: фильтры `q` (название без учёта регистра и «ё/е», точный код, точный штрихкод), `categoryId` (с подкатегориями, FR-038), `active`, `trackExpiry`; сортировка `name`, `code`, `retailPrice`, иначе 400 `VALIDATION_SORT_FIELD`. `lowStock` и `qtyOnHand` — со Sprint 3 (D-056) |
 | GET | `/products/lookup?barcode=...` | A (разд.) | Касса: точный поиск по штрихкоду или коду (NFR-001) |
-| GET | `/products/{id}` | A (разд.) | Карточка; OWNER видит `avgCost`, `lastPurchasePrice`, `markupPct` (FR-025) |
-| POST | `/products` | O | Создание (FR-021) |
+| GET | `/products/{id}` | A (разд.) | Карточка; OWNER видит `avgCost`, `lastPurchasePrice`, `markupPct` (до первой приёмки `null`) и `unitLocked` (FR-025) |
+| POST | `/products` | O | Создание (FR-021): цена > 0 и ≤ 1 000 000 (`VALIDATION_PRICE`), до 10 штрихкодов (`BARCODE_LIMIT`), код товара — следующий по порядку в магазине |
 | PUT | `/products/{id}` | O | Изменение; смена цены → аудит `PRICE_CHANGED`; смена единицы после движений → 409 `UNIT_LOCKED` |
 | POST | `/products/{id}/archive`, `/restore` | O | FR-023 |
 | GET | `/products/{id}/price-history` | O | FR-029 |

@@ -18,6 +18,13 @@ public final class AuditEventTypes {
     public static final String USER_STATUS_CHANGED = "USER_STATUS_CHANGED";
     public static final String PERMISSION_CHANGED = "PERMISSION_CHANGED";
     public static final String ACCESS_DENIED = "ACCESS_DENIED";
+    public static final String PRODUCT_CREATED = "PRODUCT_CREATED";
+    public static final String PRODUCT_UPDATED = "PRODUCT_UPDATED";
+    public static final String PRODUCT_STATUS_CHANGED = "PRODUCT_STATUS_CHANGED";
+    public static final String PRICE_CHANGED = "PRICE_CHANGED";
+    public static final String BARCODE_ADDED = "BARCODE_ADDED";
+    public static final String BARCODE_REMOVED = "BARCODE_REMOVED";
+    public static final String CATEGORY_CHANGED = "CATEGORY_CHANGED";
 
     private AuditEventTypes() {
     }

@@ -36,6 +36,11 @@ public class BusinessException extends RuntimeException {
         return new BusinessException(code, Map.of(), field);
     }
 
+    /** То же, что {@link #forField(ErrorCode, String)}, с параметрами для текста ошибки. */
+    public static BusinessException forField(ErrorCode code, String field, Map<String, Object> params) {
+        return new BusinessException(code, params, field);
+    }
+
     /** Имя поля запроса или {@code null}, если ошибка относится ко всему запросу. */
     public String field() {
         return field;

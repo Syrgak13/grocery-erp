@@ -47,7 +47,7 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiProblem> business(BusinessException e) {
         List<FieldErrorView> errors = e.field() == null
                 ? List.of()
-                : List.of(new FieldErrorView(e.field(), e.code().name(), Map.of()));
+                : List.of(new FieldErrorView(e.field(), e.code().name(), e.params()));
         ResponseEntity<ApiProblem> response = problems.response(problems.create(e.code(), e.params(), errors));
         Object retryAfter = e.params().get("retryAfterSeconds");
         if (e.code() == ErrorCode.RATE_LIMITED && retryAfter != null) {

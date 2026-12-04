@@ -41,6 +41,14 @@ class DatabaseRolesIT extends PostgresIntegrationTest {
     }
 
     @Test
+    void FR_029_appRoleCannotRewritePriceHistory() {
+        assertThatThrownBy(() -> jdbc.update("update product_price_history set new_price = 1"))
+                .rootCause().hasMessageContaining("permission denied");
+        assertThatThrownBy(() -> jdbc.update("delete from product_price_history"))
+                .rootCause().hasMessageContaining("permission denied");
+    }
+
+    @Test
     void AC_AUD_02_appRoleCannotUpdateOrDeleteAuditLog() {
         jdbc.update("insert into audit_log (event_type, created_at) values ('ROLES_PROBE', now())");
         assertThat(jdbc.queryForObject("select count(*) from audit_log where event_type = 'ROLES_PROBE'", Long.class))
