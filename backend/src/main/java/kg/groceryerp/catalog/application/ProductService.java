@@ -287,6 +287,19 @@ public class ProductService implements ProductCatalog {
 
     @Override
     @Transactional(readOnly = true)
+    public Map<Long, ProductCategory> productCategories(long storeId) {
+        Map<Long, String> names = categoryRepository.listAll(storeId).stream()
+                .collect(Collectors.toMap(c -> c.getId(), c -> c.getName()));
+        Map<Long, ProductCategory> result = new java.util.HashMap<>();
+        for (Object[] row : products.categoryIds(storeId)) {
+            Long categoryId = (Long) row[1];
+            result.put((Long) row[0], new ProductCategory(categoryId, categoryId == null ? null : names.get(categoryId)));
+        }
+        return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Map<Long, ProductSnapshot> snapshots(long storeId, java.util.Collection<Long> productIds) {
         if (productIds.isEmpty()) {
             return Map.of();

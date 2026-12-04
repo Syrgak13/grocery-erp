@@ -1,0 +1,95 @@
+{
+  "title": "Отчёты",
+  "description": "Продажи, прибыль и потери за период. Все суммы считает сервер по зафиксированным в документах значениям.",
+  "export": "Скачать CSV",
+  "tabsLabel": "Отчёты",
+  "tabs": {
+    "sales": "Продажи",
+    "gross-profit": "Прибыль",
+    "pnl": "P&L",
+    "margin": "Маржинальность",
+    "discounts": "Скидки",
+    "write-offs": "Списания"
+  },
+  "from": "С",
+  "to": "По",
+  "groupBy": "Группировка",
+  "groups": {
+    "DAY": "День",
+    "PRODUCT": "Товар",
+    "CATEGORY": "Категория",
+    "CASHIER": "Кассир",
+    "PAYMENT_METHOD": "Способ оплаты",
+    "REASON": "Причина"
+  },
+  "period": "Период: {{from}} – {{to}}",
+  "empty": "За выбранный период данных нет.",
+  "total": "Итого",
+  "noCategory": "Без категории",
+  "paymentMethods": {
+    "CASH": "Наличные",
+    "CARD": "Карта",
+    "TRANSFER": "Перевод / QR"
+  },
+  "reasons": {
+    "EXPIRED": "Истёк срок",
+    "DAMAGED": "Повреждение",
+    "SPOILED": "Порча",
+    "SHORTAGE": "Недостача",
+    "RETURN_TO_SUPPLIER": "Возврат поставщику",
+    "RETURN_DAMAGED": "Брак из возврата",
+    "OTHER": "Другое"
+  },
+  "columns": {
+    "quantity": "Кол-во",
+    "saleCount": "Чеков",
+    "grossSales": "Выручка до скидок",
+    "discounts": "Скидки",
+    "salesRevenue": "Выручка",
+    "returns": "Возвраты",
+    "netRevenue": "Чистая выручка",
+    "averageCheck": "Средний чек",
+    "cost": "Себестоимость",
+    "grossProfit": "Валовая прибыль",
+    "margin": "Маржа",
+    "lineDiscounts": "На строку",
+    "receiptDiscounts": "На чек",
+    "markdown": "Уценка партий",
+    "documents": "Документов"
+  },
+  "pnl": {
+    "grossSales": "Выручка до скидок",
+    "discounts": "Скидки",
+    "salesRevenue": "Выручка",
+    "returns": "Возвраты",
+    "netRevenue": "Чистая выручка",
+    "costOfSales": "Себестоимость продаж",
+    "grossProfit": "Валовая прибыль",
+    "grossMargin": "Валовая маржа",
+    "writeOffs": "Списания",
+    "stockCountNet": "Недостачи минус излишки по инвентаризации",
+    "losses": "Потери",
+    "expenseLine": "Расходы: {{name}}",
+    "expenses": "Расходы",
+    "operatingProfit": "Операционная прибыль",
+    "note": "Операционная прибыль = валовая прибыль − потери − расходы. Возвраты появятся вместе с их оформлением."
+  },
+  "margin": {
+    "topByProfit": "Топ-20 по прибыли",
+    "topByRevenue": "Топ-20 по выручке",
+    "categories": "Категории"
+  },
+  "writeOffNote": "Себестоимость по средней на момент списания. Отменённое списание вычитается в день отмены.",
+  "dashboard": {
+    "title": "Продажи",
+    "revenueToday": "Выручка сегодня",
+    "salesToday": "Чеков сегодня",
+    "profitToday": "Валовая прибыль сегодня",
+    "month": "Выручка с начала месяца",
+    "averageCheck": "Средний чек: {{value}}",
+    "lastWeek": "Неделю назад: {{value}}",
+    "vsLastWeek": "{{change}} % к прошлой неделе ({{value}})",
+    "monthHint": "Чеков: {{count}} · прибыль {{profit}}",
+    "byDay": "Выручка по дням месяца"
+  }
+}

@@ -38,7 +38,10 @@ class TenantIsolationIT extends ApiIntegrationTest {
             Map.entry("POST /api/v1/stock-counts/{id}/post", Map.of("confirmChanged", true)),
             Map.entry("POST /api/v1/batches/{id}/block", Map.of("reason", "Взлом")),
             Map.entry("PUT /api/v1/batches/{id}/markdown", Map.of("price", "1.00")),
-            Map.entry("PUT /api/v1/products/{id}/favorite", Map.of("favorite", true, "sortOrder", 1)));
+            Map.entry("PUT /api/v1/products/{id}/favorite", Map.of("favorite", true, "sortOrder", 1)),
+            Map.entry("PUT /api/v1/expenses/{id}", Map.of("expenseDate", "2026-01-01", "categoryId", 1,
+                    "amount", "1.00", "paymentMethod", "CASH", "version", 0)),
+            Map.entry("PUT /api/v1/expense-categories/{id}", Map.of("name", "Взлом", "version", 0)));
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -84,18 +87,29 @@ class TenantIsolationIT extends ApiIntegrationTest {
                         "clientUnitPrice", "80.00")), "paymentMethod", "CARD", "clientTotal", "80.00"),
                 Map.of("Idempotency-Key", java.util.UUID.randomUUID().toString()));
         assertThat(sale.status()).as(sale.raw()).isEqualTo(201);
-        // Чей id подставлять: префикс шаблона → объект магазина B
-        Map<String, Long> ids = Map.of(
-                "/api/v1/sales/{id}", sale.body().path("id").asLong(),
-                "/api/v1/write-offs/{id}", writeOffB,
-                "/api/v1/stock-counts/{id}", countB,
-                "/api/v1/users/{id}", staffB.userId(),
-                "/api/v1/products/{id}", productB.path("id").asLong(),
-                "/api/v1/categories/{id}", categoryB,
-                "/api/v1/suppliers/{id}", supplierB,
-                "/api/v1/purchases/{id}/cancel", postedB,
-                "/api/v1/purchases/{id}", draftB,
-                "/api/v1/batches/{id}", batchB);
+        long expenseCategoryB = api.post("/api/v1/expense-categories", ownerB.accessToken(), Map.of("name", "Охрана"))
+                .body().path("id").asLong();
+        var expense = api.post("/api/v1/expenses", ownerB.accessToken(), Map.of("expenseDate",
+                java.time.LocalDate.now(clock.withZone(java.time.ZoneId.of("Asia/Bishkek"))).toString(),
+                "categoryId", expenseCategoryB, "amount", "500.00", "paymentMethod", "CASH"));
+        assertThat(expense.status()).as(expense.raw()).isEqualTo(201);
+        long expenseB = expense.body().path("id").asLong();
+        // Чей id подставлять: префикс шаблона → объект магазина B. У экспорта отчёта объекта нет:
+        // неизвестное имя отчёта — тоже 404, а данные берутся только из магазина текущего пользователя.
+        Map<String, Long> ids = Map.ofEntries(
+                Map.entry("/api/v1/expenses/{id}", expenseB),
+                Map.entry("/api/v1/expense-categories/{id}", expenseCategoryB),
+                Map.entry("/api/v1/reports/{name}", 0L),
+                Map.entry("/api/v1/sales/{id}", sale.body().path("id").asLong()),
+                Map.entry("/api/v1/write-offs/{id}", writeOffB),
+                Map.entry("/api/v1/stock-counts/{id}", countB),
+                Map.entry("/api/v1/users/{id}", staffB.userId()),
+                Map.entry("/api/v1/products/{id}", productB.path("id").asLong()),
+                Map.entry("/api/v1/categories/{id}", categoryB),
+                Map.entry("/api/v1/suppliers/{id}", supplierB),
+                Map.entry("/api/v1/purchases/{id}/cancel", postedB),
+                Map.entry("/api/v1/purchases/{id}", draftB),
+                Map.entry("/api/v1/batches/{id}", batchB));
 
 
         List<String> routesWithId = RoleMatrixIT.applicationRoutes(mapping).stream()
@@ -113,7 +127,8 @@ class TenantIsolationIT extends ApiIntegrationTest {
                 continue;
             }
             String path = pattern.replace("{id}", Long.toString(ids.get(owner.get())))
-                    .replace("{barcodeId}", Long.toString(barcodeB));
+                    .replace("{barcodeId}", Long.toString(barcodeB))
+                    .replace("{name}", "unknown-report");
             Object body = BODIES.getOrDefault(route, method.equals("GET") ? null : "{}");
             var response = api.send(method, path, ownerA.accessToken(), body,
                     Map.of("Idempotency-Key", java.util.UUID.randomUUID().toString()));
@@ -150,6 +165,12 @@ class TenantIsolationIT extends ApiIntegrationTest {
                 .isEqualTo("POSTED");
         assertThat(jdbc.queryForObject("select status from stock_count where id = ?", String.class, countB))
                 .isEqualTo("DRAFT");
+        assertThat(jdbc.queryForObject("select deleted_at is null from expense where id = ?", Boolean.class, expenseB))
+                .isTrue();
+        assertThat(jdbc.queryForObject("select amount from expense where id = ?", java.math.BigDecimal.class, expenseB))
+                .isEqualByComparingTo("500.00");
+        assertThat(jdbc.queryForObject("select active from expense_category where id = ?", Boolean.class,
+                expenseCategoryB)).isTrue();
     }
 
     @Test

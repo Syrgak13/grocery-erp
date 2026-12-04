@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import Big from 'big.js'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { api } from '@/shared/api/client'
 import { call, problemOf } from '@/shared/api/call'
 import { problemText } from '@/shared/api/problem'
-import type { ReconciliationIssue, ReconciliationView, StockValueView } from '@/shared/api/types'
+import type { DashboardFigures, OwnerDashboardResponse, ReconciliationIssue, ReconciliationView, StockValueView } from '@/shared/api/types'
 import { useAccess } from '@/shared/auth/useAuth'
-import { formatInstant } from '@/shared/lib/dates'
-import { formatMoney } from '@/shared/lib/money'
+import { formatBusinessDate, formatInstant } from '@/shared/lib/dates'
+import { formatAmount, formatMoney } from '@/shared/lib/money'
 import { Alert } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardHeader } from '@/shared/ui/card'
@@ -16,6 +18,7 @@ import { toast } from '@/shared/ui/toast'
 
 const dashboardKeys = {
   value: ['dashboard', 'stock-value'] as const,
+  owner: ['dashboard', 'owner'] as const,
   reconciliation: ['dashboard', 'reconciliation'] as const,
 }
 
@@ -33,6 +36,7 @@ export function DashboardPage() {
     <div className="flex flex-col gap-4">
       <PageHeader title={t('placeholder.dashboardTitle')} description={t('placeholder.dashboardDescription')} />
       <ReconciliationBanner />
+      <SalesWidgets />
       <div className="grid gap-4 md:grid-cols-2">
         <StockValueCard />
         <Card>
@@ -147,4 +151,102 @@ function ReconciliationBanner() {
 function issueText(issue: ReconciliationIssue, t: (key: 'dashboard.issueBatch' | 'dashboard.issueProduct', params: Record<string, unknown>) => string) {
   const params = { product: issue.productName ?? `#${issue.productId}`, batch: issue.batchNumber, expected: issue.expected, actual: issue.actual }
   return issue.kind === 'BATCH_VS_MOVEMENTS' ? t('dashboard.issueBatch', params) : t('dashboard.issueProduct', params)
+}
+
+/**
+ * Виджеты продаж OWNER (FR-171): сегодня против того же дня прошлой недели и месяц до сегодня. Цифры считает
+ * сервер тем же расчётом, что и отчёт о продажах (AC-DASH-01); на клиенте — только сравнение для подписи.
+ */
+function SalesWidgets() {
+  const { t } = useTranslation('reports')
+  const { t: tc } = useTranslation()
+  const query = useQuery({
+    queryKey: dashboardKeys.owner,
+    queryFn: () => call<OwnerDashboardResponse>(api.GET('/api/v1/dashboard/owner')),
+    // Продажи идут на кассе: при каждом открытии панели цифры перечитываются
+    staleTime: 0,
+  })
+  if (query.isPending) return <p className="text-muted-foreground">{tc('loading')}</p>
+  if (query.isError) return <Alert variant="danger">{problemText(problemOf(query.error))}</Alert>
+  const data = query.data
+  const max = data.monthDays.reduce((top, day) => (new Big(day.salesRevenue).gt(top) ? new Big(day.salesRevenue) : top), new Big(0))
+  return (
+    <section className="flex flex-col gap-3" aria-label={t('dashboard.title')}>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Widget title={t('dashboard.revenueToday')} value={formatMoney(data.today.salesRevenue)} testId="dash-revenue-today">
+          <Compare current={data.today.salesRevenue} previous={data.sameDayLastWeek.salesRevenue} />
+        </Widget>
+        <Widget title={t('dashboard.salesToday')} value={String(data.today.saleCount)}>
+          <p className="text-xs text-muted-foreground">
+            {t('dashboard.averageCheck', { value: data.today.averageCheck ? formatMoney(data.today.averageCheck) : tc('dash') })}
+          </p>
+        </Widget>
+        <Widget title={t('dashboard.profitToday')} value={formatMoney(data.today.grossProfit)}>
+          <Compare current={data.today.grossProfit} previous={data.sameDayLastWeek.grossProfit} />
+        </Widget>
+        <Widget title={t('dashboard.month')} value={formatMoney(data.monthToDate.salesRevenue)}>
+          <MonthHint figures={data.monthToDate} />
+        </Widget>
+      </div>
+      {data.monthDays.length > 0 && (
+        <Card>
+          <CardContent className="flex flex-col gap-1 pt-4">
+            <h2 className="text-sm font-semibold">{t('dashboard.byDay')}</h2>
+            <ul className="flex flex-col gap-1 text-xs">
+              {data.monthDays.map((day) => {
+                const width = max.gt(0) ? new Big(day.salesRevenue).div(max).times(100).toFixed(1) : '0'
+                return (
+                  <li key={day.date} className="grid grid-cols-[5.5rem_1fr_6.5rem] items-center gap-2">
+                    <span className="tabular-nums">{formatBusinessDate(day.date)}</span>
+                    <span className="h-2 rounded bg-primary/70" style={{ width: `${width}%` }} aria-hidden="true" />
+                    <span className="text-right tabular-nums">{formatAmount(day.salesRevenue)}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+      <p className="text-xs text-muted-foreground">{data.disclaimer}</p>
+    </section>
+  )
+}
+
+function Widget({ title, value, testId, children }: { title: string; value: string; testId?: string; children: ReactNode }) {
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-1 pt-4">
+        <p className="text-sm text-muted-foreground">{title}</p>
+        <p className="text-2xl font-semibold tabular-nums" data-testid={testId}>
+          {value}
+        </p>
+        {children}
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Изменение к тому же дню прошлой недели; без продаж неделю назад процент не считается. */
+function Compare({ current, previous }: { current: string; previous: string }) {
+  const { t } = useTranslation('reports')
+  const before = new Big(previous)
+  if (before.eq(0)) {
+    return <p className="text-xs text-muted-foreground">{t('dashboard.lastWeek', { value: formatMoney(previous) })}</p>
+  }
+  const change = new Big(current).minus(before).div(before.abs()).times(100).round(0, Big.roundHalfUp)
+  const sign = change.gt(0) ? '+' : change.lt(0) ? '−' : ''
+  return (
+    <p className={change.lt(0) ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>
+      {t('dashboard.vsLastWeek', { change: `${sign}${change.abs().toString()}`, value: formatMoney(previous) })}
+    </p>
+  )
+}
+
+function MonthHint({ figures }: { figures: DashboardFigures }) {
+  const { t } = useTranslation('reports')
+  return (
+    <p className="text-xs text-muted-foreground">
+      {t('dashboard.monthHint', { count: figures.saleCount, profit: formatMoney(figures.grossProfit) })}
+    </p>
+  )
 }

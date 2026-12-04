@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBusinessDate, formatInstant } from '@/shared/lib/dates'
+import { formatBusinessDate, formatInstant, todayBusinessDate } from '@/shared/lib/dates'
 
 // Примеры LOCALIZATION_GUIDE §6
 describe('formatBusinessDate', () => {
@@ -20,5 +20,12 @@ describe('formatInstant', () => {
 
   it('moves to the next day after 18:00 UTC', () => {
     expect(formatInstant('2026-11-26T18:30:00Z')).toBe('27.11.2026 00:30')
+  })
+})
+
+describe('todayBusinessDate', () => {
+  it('uses Asia/Bishkek: 18:30 UTC is already the next day', () => {
+    expect(todayBusinessDate(new Date('2026-11-26T18:30:00Z'))).toBe('2026-11-27')
+    expect(todayBusinessDate(new Date('2026-11-26T17:59:00Z'))).toBe('2026-11-26')
   })
 })

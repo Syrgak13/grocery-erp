@@ -117,6 +117,24 @@ export const routes: RouteObject[] = [
             ),
             children: [{ index: true, lazy: async () => ({ Component: (await import('@/features/catalog/ImportPage')).ImportPage }) }],
           },
+          {
+            path: '/expenses',
+            element: (
+              <RequireRole role="OWNER">
+                <Outlet />
+              </RequireRole>
+            ),
+            children: [{ index: true, lazy: async () => ({ Component: (await import('@/features/expenses/ExpensesPage')).ExpensesPage }) }],
+          },
+          {
+            path: '/reports',
+            element: (
+              <RequireRole role="OWNER">
+                <Outlet />
+              </RequireRole>
+            ),
+            children: [{ index: true, lazy: async () => ({ Component: (await import('@/features/reports/ReportsPage')).ReportsPage }) }],
+          },
           { path: '/profile', lazy: async () => ({ Component: (await import('@/features/auth/ProfilePage')).ProfilePage }) },
           { path: '/settings', lazy: async () => ({ Component: (await import('@/features/settings/SettingsPage')).SettingsPage }) },
           {

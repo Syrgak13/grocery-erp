@@ -118,7 +118,24 @@ class RoleMatrixIT extends ApiIntegrationTest {
             Map.entry("PUT /api/v1/batches/{id}/markdown", OWNER),
             Map.entry("DELETE /api/v1/batches/{id}/markdown", OWNER),
             Map.entry("GET /api/v1/products/favorites", ANY),
-            Map.entry("PUT /api/v1/products/{id}/favorite", OWNER));
+            Map.entry("PUT /api/v1/products/{id}/favorite", OWNER),
+            // Sprint 6: расходы, отчёты, панель владельца (AC-EXPN-04, AC-REP-04)
+            Map.entry("GET /api/v1/expenses", OWNER),
+            Map.entry("POST /api/v1/expenses", OWNER),
+            Map.entry("PUT /api/v1/expenses/{id}", OWNER),
+            Map.entry("DELETE /api/v1/expenses/{id}", OWNER),
+            Map.entry("GET /api/v1/expense-categories", OWNER),
+            Map.entry("POST /api/v1/expense-categories", OWNER),
+            Map.entry("PUT /api/v1/expense-categories/{id}", OWNER),
+            Map.entry("DELETE /api/v1/expense-categories/{id}", OWNER),
+            Map.entry("GET /api/v1/reports/sales", OWNER),
+            Map.entry("GET /api/v1/reports/gross-profit", OWNER),
+            Map.entry("GET /api/v1/reports/pnl", OWNER),
+            Map.entry("GET /api/v1/reports/margin", OWNER),
+            Map.entry("GET /api/v1/reports/discounts", OWNER),
+            Map.entry("GET /api/v1/reports/write-offs", OWNER),
+            Map.entry("GET /api/v1/reports/{name}/export", OWNER),
+            Map.entry("GET /api/v1/dashboard/owner", OWNER));
 
     /** Поля тела 403: только описание ошибки, никаких бизнес-данных (FR-004). */
     static final Set<String> PROBLEM_FIELDS = Set.of("type", "title", "status", "code", "message", "requestId", "timestamp");

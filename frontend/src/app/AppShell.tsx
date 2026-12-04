@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  ChartColumn,
   ClipboardList,
   CircleUser,
   FolderTree,
@@ -14,6 +15,7 @@ import {
   ShoppingCart,
   Truck,
   Users,
+  Wallet,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router'
@@ -68,6 +70,8 @@ export function AppShell() {
         { to: '/write-offs', label: t('nav.writeOffs'), icon: PackageMinus },
         { to: '/stock-counts', label: t('nav.counts'), icon: ClipboardList },
         { to: '/movements', label: t('nav.movements'), icon: ArrowLeftRight },
+        { to: '/expenses', label: t('nav.expenses'), icon: Wallet },
+        { to: '/reports', label: t('nav.reports'), icon: ChartColumn },
         { to: '/staff', label: t('nav.staff'), icon: Users },
         { to: '/settings', label: t('nav.settings'), icon: Settings },
       ]

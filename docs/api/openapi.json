@@ -448,11 +448,132 @@
         }
       }
     },
+    "/api/v1/expenses/{id}" : {
+      "put" : {
+        "tags" : [ "Расходы" ],
+        "summary" : "Изменить расход; нужна version, в аудит — старое и новое значение (FR-163)",
+        "operationId" : "update_4",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExpenseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Расходы" ],
+        "summary" : "Удалить расход: мягкое удаление с записью в аудит (FR-163)",
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/expense-categories/{id}" : {
+      "put" : {
+        "tags" : [ "Расходы" ],
+        "summary" : "Переименовать или вернуть из архива свою категорию; стандартную — EXPENSE_CATEGORY_SYSTEM",
+        "operationId" : "update_5",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExpenseCategoryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseCategoryView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Расходы" ],
+        "summary" : "Убрать свою категорию в архив; стандартную нельзя (EXPENSE_CATEGORY_SYSTEM)",
+        "operationId" : "archive",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseCategoryView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/categories/{id}" : {
       "put" : {
         "tags" : [ "Каталог" ],
         "summary" : "Переименовать или перенести категорию",
-        "operationId" : "update_4",
+        "operationId" : "update_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -934,7 +1055,7 @@
       "post" : {
         "tags" : [ "Поставщики" ],
         "summary" : "В архив: прошлые приёмки остаются, в новых поставщика выбрать нельзя (FR-042)",
-        "operationId" : "archive",
+        "operationId" : "archive_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1671,7 +1792,7 @@
       "post" : {
         "tags" : [ "Каталог" ],
         "summary" : "В архив: товар пропадает из кассы, штрихкоды освобождаются (FR-023)",
-        "operationId" : "archive_1",
+        "operationId" : "archive_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1738,11 +1859,149 @@
         }
       }
     },
+    "/api/v1/expenses" : {
+      "get" : {
+        "tags" : [ "Расходы" ],
+        "summary" : "Расходы за период (по умолчанию — текущий месяц) и итоги по категориям (FR-164)",
+        "operationId" : "list_7",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "categoryId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Расходы" ],
+        "summary" : "Записать расход (FR-161): сумма > 0 и ≤ 10 000 000,00",
+        "operationId" : "create_5",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExpenseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expense-categories" : {
+      "get" : {
+        "tags" : [ "Расходы" ],
+        "summary" : "Категории: стандартные, затем свои (включая архивные)",
+        "operationId" : "list_8",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExpenseCategoryView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Расходы" ],
+        "summary" : "Своя категория (AC-EXPN-05); название уникально без учёта регистра",
+        "operationId" : "create_6",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExpenseCategoryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseCategoryView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/categories" : {
       "get" : {
         "tags" : [ "Каталог" ],
         "summary" : "Активные категории (плоский список; дерево строит клиент по parentId)",
-        "operationId" : "list_7",
+        "operationId" : "list_9",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1762,7 +2021,7 @@
       "post" : {
         "tags" : [ "Каталог" ],
         "summary" : "Создать категорию или подкатегорию (не глубже двух уровней)",
-        "operationId" : "create_5",
+        "operationId" : "create_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1791,7 +2050,7 @@
       "post" : {
         "tags" : [ "Каталог" ],
         "summary" : "Архивировать пустую категорию (FR-032)",
-        "operationId" : "archive_2",
+        "operationId" : "archive_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2072,7 +2331,7 @@
       "delete" : {
         "tags" : [ "Склад" ],
         "summary" : "Удалить черновик",
-        "operationId" : "delete_1",
+        "operationId" : "delete_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2129,6 +2388,313 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SaleSummaryView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/{name}/export" : {
+      "get" : {
+        "tags" : [ "Отчёты" ],
+        "summary" : "Экспорт отчёта в CSV (FR-155): UTF-8 с BOM, «;», первая строка — пометка FR-157",
+        "operationId" : "export",
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "format",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "csv"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "groupBy",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/write-offs" : {
+      "get" : {
+        "tags" : [ "Отчёты" ],
+        "summary" : "Списания по причинам, товарам или категориям (FR-126); отмены вычитаются",
+        "operationId" : "writeOffs",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "groupBy",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "REASON", "PRODUCT", "CATEGORY" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WriteOffReportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/sales" : {
+      "get" : {
+        "tags" : [ "Отчёты" ],
+        "summary" : "Отчёт о продажах (FR-151): выручка до и после скидок, чеки, средний чек",
+        "operationId" : "sales",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "groupBy",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DAY", "PRODUCT", "CATEGORY", "CASHIER", "PAYMENT_METHOD" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SalesReportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/pnl" : {
+      "get" : {
+        "tags" : [ "Отчёты" ],
+        "summary" : "Управленческий P&L (FR-153): валовая прибыль − потери − расходы",
+        "operationId" : "pnl",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PnlResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/margin" : {
+      "get" : {
+        "tags" : [ "Отчёты" ],
+        "summary" : "Маржинальность товаров и категорий, топ-20 по прибыли и по выручке (FR-154)",
+        "operationId" : "margin",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MarginReportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/gross-profit" : {
+      "get" : {
+        "tags" : [ "Отчёты" ],
+        "summary" : "Валовая прибыль (FR-152): чистая выручка − себестоимость из строк продаж",
+        "operationId" : "grossProfit",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "groupBy",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DAY", "PRODUCT", "CATEGORY", "CASHIER", "PAYMENT_METHOD" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SalesReportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/discounts" : {
+      "get" : {
+        "tags" : [ "Отчёты" ],
+        "summary" : "Скидки по дням или кассирам (FR-107): на строку, на чек, уценка партий",
+        "operationId" : "discounts",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "groupBy",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DAY", "PRODUCT", "CATEGORY", "CASHIER", "PAYMENT_METHOD" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SalesReportResponse"
                 }
               }
             }
@@ -2322,6 +2888,25 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PageResponseMovementView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/owner" : {
+      "get" : {
+        "tags" : [ "Отчёты" ],
+        "summary" : "Продажи сегодня, в тот же день прошлой недели и с начала месяца (FR-171)",
+        "operationId" : "owner",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnerDashboardResponse"
                 }
               }
             }
@@ -3305,6 +3890,106 @@
           "sortOrder" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "ExpenseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "expenseDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "amount" : {
+            "type" : "string",
+            "example" : "5000.00"
+          },
+          "paymentMethod" : {
+            "type" : "string",
+            "enum" : [ "CASH", "CARD", "TRANSFER", "OTHER" ]
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "ExpenseView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "expenseDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "string",
+            "example" : "5000.00"
+          },
+          "paymentMethod" : {
+            "type" : "string",
+            "enum" : [ "CASH", "CARD", "TRANSFER", "OTHER" ]
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "ExpenseCategoryRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "ExpenseCategoryView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "system" : {
+            "type" : "boolean"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -4987,6 +5672,278 @@
           }
         }
       },
+      "WriteOffReportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "groupBy" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WriteOffReportRow"
+            }
+          },
+          "totalCost" : {
+            "type" : "string"
+          },
+          "disclaimer" : {
+            "type" : "string"
+          }
+        }
+      },
+      "WriteOffReportRow" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "documents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "quantity" : {
+            "type" : [ "string", "null" ]
+          },
+          "cost" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SalesReportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "groupBy" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalesReportRow"
+            }
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/SalesReportRow"
+          },
+          "disclaimer" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SalesReportRow" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "saleCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "quantity" : {
+            "type" : "string"
+          },
+          "grossSales" : {
+            "type" : "string"
+          },
+          "markdown" : {
+            "type" : "string"
+          },
+          "lineDiscounts" : {
+            "type" : "string"
+          },
+          "receiptDiscounts" : {
+            "type" : "string"
+          },
+          "discounts" : {
+            "type" : "string"
+          },
+          "salesRevenue" : {
+            "type" : "string"
+          },
+          "returns" : {
+            "type" : "string"
+          },
+          "netRevenue" : {
+            "type" : "string"
+          },
+          "averageCheck" : {
+            "type" : [ "string", "null" ]
+          },
+          "costOfSales" : {
+            "type" : "string"
+          },
+          "grossProfit" : {
+            "type" : "string"
+          },
+          "grossMarginPct" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "PnlExpenseCategory" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PnlExpenses" : {
+        "type" : "object",
+        "properties" : {
+          "total" : {
+            "type" : "string"
+          },
+          "byCategory" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PnlExpenseCategory"
+            }
+          }
+        }
+      },
+      "PnlLosses" : {
+        "type" : "object",
+        "properties" : {
+          "writeOffs" : {
+            "type" : "string"
+          },
+          "stockCountNet" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PnlResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "grossSales" : {
+            "type" : "string"
+          },
+          "discounts" : {
+            "type" : "string"
+          },
+          "salesRevenue" : {
+            "type" : "string"
+          },
+          "returns" : {
+            "type" : "string"
+          },
+          "netRevenue" : {
+            "type" : "string"
+          },
+          "costOfSales" : {
+            "type" : "string"
+          },
+          "grossProfit" : {
+            "type" : "string"
+          },
+          "grossMarginPct" : {
+            "type" : [ "string", "null" ]
+          },
+          "losses" : {
+            "$ref" : "#/components/schemas/PnlLosses"
+          },
+          "expenses" : {
+            "$ref" : "#/components/schemas/PnlExpenses"
+          },
+          "operatingProfit" : {
+            "type" : "string"
+          },
+          "disclaimer" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MarginReportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "products" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalesReportRow"
+            }
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalesReportRow"
+            }
+          },
+          "topByProfit" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalesReportRow"
+            }
+          },
+          "topByRevenue" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalesReportRow"
+            }
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/SalesReportRow"
+          },
+          "disclaimer" : {
+            "type" : "string"
+          }
+        }
+      },
       "PageResponsePurchaseListItem" : {
         "type" : "object",
         "properties" : {
@@ -5320,6 +6277,139 @@
           "totalPages" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "ExpenseCategoryTotal" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "string",
+            "example" : "5000.00"
+          }
+        }
+      },
+      "ExpenseListResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExpenseView"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "string",
+            "example" : "8000.00"
+          },
+          "byCategory" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExpenseCategoryTotal"
+            }
+          }
+        }
+      },
+      "DashboardDay" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "saleCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "salesRevenue" : {
+            "type" : "string"
+          },
+          "grossProfit" : {
+            "type" : "string"
+          }
+        }
+      },
+      "DashboardFigures" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "saleCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "salesRevenue" : {
+            "type" : "string"
+          },
+          "averageCheck" : {
+            "type" : [ "string", "null" ]
+          },
+          "grossProfit" : {
+            "type" : "string"
+          }
+        }
+      },
+      "OwnerDashboardResponse" : {
+        "type" : "object",
+        "properties" : {
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "today" : {
+            "$ref" : "#/components/schemas/DashboardFigures"
+          },
+          "sameDayLastWeek" : {
+            "$ref" : "#/components/schemas/DashboardFigures"
+          },
+          "monthToDate" : {
+            "$ref" : "#/components/schemas/DashboardFigures"
+          },
+          "monthDays" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DashboardDay"
+            }
+          },
+          "disclaimer" : {
+            "type" : "string"
           }
         }
       }

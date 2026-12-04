@@ -46,3 +46,15 @@ export function formatTime(isoInstant: string): string {
   const parts = Object.fromEntries(timeParts.formatToParts(new Date(isoInstant)).map((part) => [part.type, part.value]))
   return `${parts.hour}:${parts.minute}`
 }
+
+const isoDateFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: BUSINESS_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+/** Сегодня по Бишкеку в виде «2026-11-26» — для полей даты по умолчанию; «сегодня» для учёта задаёт сервер. */
+export function todayBusinessDate(now: Date = new Date()): string {
+  return isoDateFormat.format(now)
+}

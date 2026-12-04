@@ -11,11 +11,13 @@ import kg.groceryerp.shared.error.ErrorCode;
 import kg.groceryerp.shared.security.CurrentUser;
 import kg.groceryerp.shared.time.BusinessClock;
 import kg.groceryerp.stores.api.StoreDirectory;
+import kg.groceryerp.stores.api.StoreRegistered;
 import kg.groceryerp.stores.domain.Store;
 import kg.groceryerp.stores.domain.StoreSettings;
 import kg.groceryerp.stores.domain.StoreSettingsValues;
 import kg.groceryerp.stores.persistence.StoreRepository;
 import kg.groceryerp.stores.persistence.StoreSettingsRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,12 +29,15 @@ public class StoreService implements StoreDirectory {
     private final StoreSettingsRepository settings;
     private final AuditLog audit;
     private final BusinessClock clock;
+    private final ApplicationEventPublisher events;
 
-    public StoreService(StoreRepository stores, StoreSettingsRepository settings, AuditLog audit, BusinessClock clock) {
+    public StoreService(StoreRepository stores, StoreSettingsRepository settings, AuditLog audit, BusinessClock clock,
+                        ApplicationEventPublisher events) {
         this.stores = stores;
         this.settings = settings;
         this.audit = audit;
         this.clock = clock;
+        this.events = events;
     }
 
     @Override
@@ -40,6 +45,7 @@ public class StoreService implements StoreDirectory {
     public long createStore(String name, String address) {
         Store store = stores.save(Store.register(name.strip(), address, clock.now()));
         settings.save(StoreSettings.defaultsFor(store.getId(), clock.now()));
+        events.publishEvent(new StoreRegistered(store.getId()));
         return store.getId();
     }
 

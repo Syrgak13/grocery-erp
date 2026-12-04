@@ -19,4 +19,11 @@ public interface ProductCatalog {
      * найдена — NOT_FOUND, архивная — CATEGORY_ARCHIVED у поля {@code categoryId}.
      */
     java.util.List<Long> activeProductIds(long storeId, Long categoryId);
+
+    /** Категория товара для отчётов; {@code categoryId} и {@code name} — {@code null}, если категории нет. */
+    record ProductCategory(Long categoryId, String name) {
+    }
+
+    /** Текущие категории всех товаров магазина (отчёт о продажах по категориям, FR-151). */
+    Map<Long, ProductCategory> productCategories(long storeId);
 }

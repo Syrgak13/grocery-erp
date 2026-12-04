@@ -382,27 +382,34 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 
 | Метод | Путь | Доступ | Описание |
 |---|---|---|---|
-| GET | `/expenses` | O | `from`, `to`, `categoryId`; итоги по категориям в ответе (FR-164) |
-| POST | `/expenses` | O | `{ expenseDate, categoryId, amount, paymentMethod, comment }`; сумма > 0 и ≤ 10 000 000 |
-| PUT | `/expenses/{id}` | O | С `version`; аудит старого и нового значения (FR-163) |
-| DELETE | `/expenses/{id}` | O | Мягкое удаление + аудит |
-| GET, POST, PUT | `/expense-categories` | O | Пользовательские категории; системные не удаляются |
-| GET, POST, PUT, DELETE | `/recurring-expenses` | O | Шаблоны (FR-166) |
+| GET | `/expenses` | O | `from`, `to` (по умолчанию текущий месяц), `categoryId`, `page`, `size`; в ответе `items`, `total` и `byCategory` по всему фильтру (FR-164) |
+| POST | `/expenses` | O | `{ expenseDate, categoryId, amount, paymentMethod: CASH|CARD|TRANSFER|OTHER, comment }`; сумма > 0 и ≤ 10 000 000 (`VALIDATION_AMOUNT`), дата не позже сегодня |
+| PUT | `/expenses/{id}` | O | Те же поля и `version`; аудит старого и нового значения (FR-163) |
+| DELETE | `/expenses/{id}` | O | Мягкое удаление + аудит; 204 |
+| GET | `/expense-categories` | O | Стандартные (`system: true`), затем свои, включая архивные |
+| POST | `/expense-categories` | O | `{ name }`; повтор без учёта регистра — `CATEGORY_NAME_TAKEN` |
+| PUT | `/expense-categories/{id}` | O | `{ name?, active?, version }`; стандартную — 409 `EXPENSE_CATEGORY_SYSTEM` |
+| DELETE | `/expense-categories/{id}` | O | Своя — в архив; стандартную — 409 `EXPENSE_CATEGORY_SYSTEM` |
+| GET, POST, PUT, DELETE | `/recurring-expenses` | O | Шаблоны (FR-166) — Sprint 10 |
 
 ### 5.12. Отчёты, финансы, панель (`reporting`, `finance`)
 
+Период у всех отчётов: `from`, `to` включительно по дню продажи Asia/Bishkek; без них — текущий месяц до сегодня; длиннее 366 дней — 400 `REPORT_PERIOD_TOO_LONG` (D-060).
+
 | Метод | Путь | Доступ | Описание |
 |---|---|---|---|
-| GET | `/reports/sales` | O | `from`, `to`, `groupBy=DAY|PRODUCT|CATEGORY|CASHIER|PAYMENT_METHOD` (FR-151) |
-| GET | `/reports/gross-profit` | O | Валовая прибыль по тем же группировкам (FR-152) |
+| GET | `/reports/sales` | O | `groupBy=DAY|PRODUCT|CATEGORY|CASHIER|PAYMENT_METHOD` (по умолчанию `DAY`); `SalesReportResponse` (FR-151) |
+| GET | `/reports/gross-profit` | O | Те же группировки и ответ: чистая выручка, себестоимость, прибыль, маржа (FR-152) |
 | GET | `/reports/pnl` | O | Управленческий P&L (FR-153) |
-| GET | `/reports/margin` | O | Маржинальность, топ-20 (FR-154) |
-| GET | `/reports/discounts` | O | FR-107 |
-| GET | `/reports/write-offs` | O | FR-126 |
-| GET | `/reports/{name}/export?format=csv|xlsx` | O | Экспорт (FR-155); те же параметры |
-| GET | `/dashboard/owner` | O | FR-171, FR-172 |
-| GET | `/dashboard/staff` | A | FR-173, без денег, кроме своих чеков |
+| GET | `/reports/margin` | O | Товары и категории по прибыли, `topByProfit` и `topByRevenue` по 20 (FR-154) |
+| GET | `/reports/discounts` | O | `groupBy=DAY|CASHIER`; скидки на строку, на чек, уценка (FR-107) |
+| GET | `/reports/write-offs` | O | `groupBy=REASON|PRODUCT|CATEGORY`; отмены вычитаются (FR-126) |
+| GET | `/reports/{name}/export?format=csv` | O | Экспорт (FR-155): те же параметры; UTF-8 с BOM, «;», десятичная запятая. XLSX — после R1 |
+| GET | `/dashboard/owner` | O | Сегодня, тот же день прошлой недели, месяц до сегодня, выручка по дням (FR-171) |
+| GET | `/dashboard/staff` | A | FR-173, без денег, кроме своих чеков — Sprint 10 |
 | GET | `/audit-log` | O | Фильтры `from`, `to`, `userId`, `eventType`; курсорная пагинация (FR-212) |
+
+`SalesReportRow`: `key` (дата, id товара, категории — `"0"` без категории, кассира или способ оплаты), `label`, `unit`, `saleCount`, `quantity` (только для товара), `grossSales`, `markdown`, `lineDiscounts`, `receiptDiscounts`, `discounts`, `salesRevenue`, `returns`, `netRevenue`, `averageCheck` (`null` без чеков), `costOfSales`, `grossProfit`, `grossMarginPct` (`null` при чистой выручке 0). `SalesReportResponse`: `from`, `to`, `groupBy`, `rows`, `totals`, `disclaimer`.
 
 Каждый ответ отчёта содержит поле `disclaimer`: «Управленческий отчёт. Не является бухгалтерской или налоговой отчётностью» (FR-157); экспорт — ту же строку в первой строке файла.
 
