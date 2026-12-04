@@ -328,3 +328,119 @@ export interface ImportRowError {
   field: string
   code: string
 }
+
+// ---------------------------------------------------------------- Sprint 5: касса и продажи
+
+export type PaymentMethod = 'CASH' | 'CARD' | 'TRANSFER'
+export const PAYMENT_METHODS: readonly PaymentMethod[] = ['CASH', 'CARD', 'TRANSFER']
+export type DiscountType = 'PERCENT' | 'AMOUNT'
+export type SaleRequest = Schemas['SaleRequest']
+export type SaleRequestLine = Schemas['SaleRequestLine']
+
+export interface SaleQuotePart {
+  batchId: number
+  batchNumber: number | null
+  expiryDate: string | null
+  quantity: string
+  unitPrice: string
+  manual: boolean
+}
+export interface SaleQuoteLine {
+  line: number
+  productId: number
+  productName: string
+  unit: Unit
+  quantity: string
+  basePrice: string
+  grossAmount: string
+  markdownAmount: string
+  lineDiscountAmount: string
+  receiptDiscountAmount: string
+  totalAmount: string
+  parts: SaleQuotePart[]
+}
+/** EXPIRES_SOON — всем; BELOW_COST — только OWNER (BR-085). `line` — индекс строки запроса с 0. */
+export interface SaleQuoteWarning {
+  line: number
+  code: 'EXPIRES_SOON' | 'BELOW_COST'
+}
+export interface SaleQuote {
+  lines: SaleQuoteLine[]
+  grossAmount: string
+  discountAmount: string
+  totalAmount: string
+  warnings: SaleQuoteWarning[]
+}
+
+export interface SaleAllocationView {
+  batchId: number
+  batchNumber: number | null
+  quantity: string
+  unitPrice: string
+  manual: boolean
+}
+export interface SaleStaffLine {
+  lineNo: number
+  productId: number
+  productName: string
+  unit: Unit
+  quantity: string
+  basePrice: string
+  grossAmount: string
+  markdownAmount: string
+  lineDiscountType: DiscountType | null
+  lineDiscountValue: string | null
+  lineDiscountAmount: string
+  receiptDiscountAmount: string
+  totalAmount: string
+  allocations: SaleAllocationView[]
+}
+export interface SaleOwnerLine extends SaleStaffLine {
+  unitCost: string
+  costAmount: string
+  belowCost: boolean
+}
+export interface SaleStaffView {
+  id: number
+  number: number
+  postedAt: string
+  businessDate: string
+  cashier: { id: number; fullName: string | null }
+  paymentMethod: PaymentMethod
+  grossAmount: string
+  discountAmount: string
+  totalAmount: string
+  receiptDiscountPct: string | null
+  cashReceived: string | null
+  changeAmount: string | null
+  lines: SaleStaffLine[]
+}
+export interface SaleOwnerView extends Omit<SaleStaffView, 'lines'> {
+  lines: SaleOwnerLine[]
+  costAmount: string
+  grossProfit: string
+}
+export type SaleView = SaleStaffView | SaleOwnerView
+
+/** Себестоимость и прибыль продажи видит только OWNER (правило 7). */
+export function isOwnerSaleView(view: SaleView): view is SaleOwnerView {
+  return 'costAmount' in view
+}
+
+export interface SaleListItem {
+  id: number
+  number: number
+  postedAt: string
+  businessDate: string
+  cashier: { id: number; fullName: string | null }
+  paymentMethod: PaymentMethod
+  lineCount: number
+  totalAmount: string
+  discountAmount: string
+  grossProfit?: string
+}
+export type SalePage = { items: SaleListItem[]; page: number; size: number; totalItems: number; totalPages: number }
+export interface SaleSummary {
+  count: number
+  totalAmount: string
+}

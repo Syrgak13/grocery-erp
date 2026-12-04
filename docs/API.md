@@ -302,34 +302,39 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 
 | Метод | Путь | Доступ | Описание |
 |---|---|---|---|
-| POST | `/sales/quote` | A | Расчёт корзины без проведения: цены, распределение, скидки, предупреждения (истекает сегодня/завтра, FR-145). Ничего не блокирует и не записывает |
+| POST | `/sales/quote` | A | Расчёт корзины без проведения: цены, распределение по партиям, скидки, уценка, предупреждения `EXPIRES_SOON` (истекает сегодня/завтра, FR-145) и `BELOW_COST` (только OWNER). Ничего не блокирует и не записывает |
 | POST | `/sales` | A | **Проведение продажи**, `Idempotency-Key` |
 | GET | `/sales` | A (разд.) | STAFF — только свои за сегодня (FR-099); OWNER — фильтры `from`, `to`, `cashierId`, `paymentMethod`, `number` |
-| GET | `/sales/{id}` | A (разд.) | Детали с распределением по партиям (FR-137) |
-| GET | `/sales/{id}/receipt` | A | Данные нефискального чека для печати (FR-098) |
+| GET | `/sales/{id}` | A (разд.) | Детали с распределением по партиям; STAFF — только свой чек за сегодня, иначе 404 |
 | GET | `/sales/my-summary` | A | Число и сумма своих чеков за сегодня (FR-158) |
+| PUT | `/batches/{id}/markdown` | O | Уценка партии `{ price }`, строго ниже розничной (FR-064) |
+| DELETE | `/batches/{id}/markdown` | O | Снять уценку |
+| GET | `/products/favorites` | A | Товары-кнопки избранного кассы по порядку (D-046) |
+| PUT | `/products/{id}/favorite` | O | `{ favorite, sortOrder? }`, до 24 товаров |
 
-`CreateSaleRequest`:
+Чека для печати отдельным маршрутом нет: клиент строит его из `GET /sales/{id}` и `GET /store` (D-059 п. 3).
+
+`SaleRequest`:
 
 | Поле | Тип | Валидация |
 |---|---|---|
 | `lines` | array | 1–100 |
 | `lines[].productId` | integer | активный товар магазина |
-| `lines[].quantity` | quantity | > 0; PCS — целое; KG/L — ≥ 0,001; ≤ 9 999 |
-| `lines[].manualBatchId` | integer? | ручной выбор партии (FR-135) |
-| `lines[].discount` | `{ type: PERCENT|AMOUNT, value }`? | PERCENT 0–100; AMOUNT ≥ 0 |
+| `lines[].quantity` | quantity | > 0; PCS — целое; KG/L — до 0,001; ≤ 9 999 |
+| `lines[].manualBatchId` | integer? | ручной выбор партии (BR-033); остаток строки — по FEFO |
+| `lines[].discount` | `{ type: PERCENT|AMOUNT, value }`? | PERCENT 0–100; AMOUNT ≤ суммы строки |
 | `lines[].clientUnitPrice` | money | цена, которую видел кассир; сверяется с сервером |
 | `receiptDiscountPct` | percent? | 0–100 |
-| `paymentMethod` | `CASH`/`CARD`/`TRANSFER` | обязательно |
+| `paymentMethod` | `CASH`/`CARD`/`TRANSFER` | обязательно (не нужно для quote) |
 | `cashReceived` | money? | обязательно для CASH, ≥ итога |
 | `clientTotal` | money | итог на экране кассира; расхождение → 409 `PRICE_CHANGED` |
 
-`SaleResponse` (общая часть): `id`, `number`, `postedAt`, `businessDate`, `cashier {id, fullName}`, `paymentMethod`, `grossAmount`, `discountAmount`, `totalAmount`, `cashReceived`, `changeAmount`, `lines[] { lineNo, productId, productName, unit, quantity, basePrice, grossAmount, lineDiscountAmount, receiptDiscountAmount, totalAmount, allocations[] { batchId, batchNumber, expiryDate, quantity, unitPrice } }`.
-`SaleOwnerResponse` добавляет: `costAmount`, `grossProfit`, `lines[].unitCost`, `lines[].costAmount`, `warnings[]` (`BELOW_COST`).
+Ответ (`SaleStaffView`): `id`, `number`, `postedAt`, `businessDate`, `cashier {id, fullName}`, `paymentMethod`, `grossAmount`, `discountAmount`, `totalAmount`, `receiptDiscountPct`, `cashReceived`, `changeAmount`, `lines[] { lineNo, productId, productName, unit, quantity, basePrice, grossAmount, markdownAmount, lineDiscountType, lineDiscountValue, lineDiscountAmount, receiptDiscountAmount, totalAmount, allocations[] { batchId, batchNumber, quantity, unitPrice, manual } }`.
+`SaleOwnerView` добавляет `costAmount`, `grossProfit`, `lines[].unitCost`, `lines[].costAmount`, `lines[].belowCost`.
 
-Коды ответа: 201 — продажа проведена; 200 — идемпотентный повтор; 409 `STOCK_INSUFFICIENT` / `EXPIRED_ONLY` / `PRICE_CHANGED` / `CONCURRENCY_RETRY`; 422 `DISCOUNT_LIMIT_EXCEEDED` / `DISCOUNT_EXCEEDS_AMOUNT` / `ZERO_TOTAL_NOT_ALLOWED`.
+Коды ответа: 201 — продажа проведена; 201 с `Idempotent-Replayed: true` — повтор; 409 `STOCK_INSUFFICIENT` (`params.available`) / `EXPIRED_ONLY` / `PRICE_CHANGED` / `CONCURRENCY_RETRY` / `REQUEST_IN_PROGRESS` / `IDEMPOTENCY_CONFLICT`; 422 `DISCOUNT_LIMIT_EXCEEDED` / `DISCOUNT_EXCEEDS_AMOUNT` / `ZERO_TOTAL_NOT_ALLOWED` / `CASH_INSUFFICIENT` / `BATCH_BLOCKED` / `EXPIRED_BATCH` / `MARKDOWN_NOT_LOWER` / `FAVORITES_LIMIT`.
 
-Пример ответа 409 `PRICE_CHANGED`: `params.lines = [{ "lineNo": 1, "unitPrice": "85.00" }]`, `params.total = "425.00"`. Клиент обновляет корзину, показывает изменение и повторяет с **тем же** ключом (цены клиента не входят в хеш, ALGORITHMS 8.2).
+Пример 409 `PRICE_CHANGED`: `params.lines = [{ "line": 1, "productId": 101, "price": "85.00" }]`, `params.total = "425.00"`. Клиент обновляет корзину, показывает изменение и просит подтвердить оплату ещё раз (D-059 п. 2).
 
 ### 5.8. Возвраты (`returns`)
 

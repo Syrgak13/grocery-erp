@@ -36,7 +36,9 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <HomeRedirect /> },
           { path: '/dashboard', lazy: async () => ({ Component: (await import('@/features/dashboard/DashboardPage')).DashboardPage }) },
-          { path: '/pos', lazy: async () => ({ Component: (await import('@/features/system/PlaceholderPages')).PosPlaceholder }) },
+          { path: '/pos', lazy: async () => ({ Component: (await import('@/features/sales/PosPage')).PosPage }) },
+          { path: '/sales', lazy: async () => ({ Component: (await import('@/features/sales/SalesListPage')).SalesListPage }) },
+          { path: '/sales/:id', lazy: async () => ({ Component: (await import('@/features/sales/SaleDetailPage')).SaleDetailPage }) },
           { path: '/catalog/products', lazy: async () => ({ Component: (await import('@/features/catalog/ProductListPage')).ProductListPage }) },
           {
             path: '/catalog/products/new',

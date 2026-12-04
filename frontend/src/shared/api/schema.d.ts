@@ -129,6 +129,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{id}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Отметить товар кнопкой избранного на кассе (до 24, D-046) */
+        put: operations["setFavorite"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories/{id}": {
         parameters: {
             query?: never;
@@ -141,6 +158,24 @@ export interface paths {
         put: operations["update_4"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches/{id}/markdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Уценить партию: цена ниже розничной, применяется на кассе автоматически (FR-064, FR-105) */
+        put: operations["markDown"];
+        post?: never;
+        /** Снять уценку партии */
+        delete: operations["clearMarkdown"];
         options?: never;
         head?: never;
         patch?: never;
@@ -422,6 +457,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** История продаж: STAFF — свои за сегодня, OWNER — все с фильтрами (FR-099) */
+        get: operations["list_4"];
+        put?: never;
+        /** Провести продажу: FEFO, движения SALE, себестоимость по средней; заголовок Idempotency-Key (FR-095, FR-096) */
+        post: operations["post_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Расчёт чека без проведения: цены, партии по FEFO, скидки, предупреждения (FR-093, FR-145) */
+        post: operations["quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchases": {
         parameters: {
             query?: never;
@@ -430,7 +500,7 @@ export interface paths {
             cookie?: never;
         };
         /** Приёмки, новые сверху; STAFF — только свои (FR-056) */
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         /** Создать черновик приёмки (FR-051) */
         post: operations["create_3"];
@@ -450,7 +520,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Провести: партии, движения RECEIPT, средняя себестоимость; заголовок Idempotency-Key (FR-052) */
-        post: operations["post_2"];
+        post: operations["post_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -482,7 +552,7 @@ export interface paths {
             cookie?: never;
         };
         /** Список и поиск: название, код или штрихкод; категория с подкатегориями (FR-024, FR-038) */
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         /** Создать товар (FR-021) */
         post: operations["create_4"];
@@ -585,7 +655,7 @@ export interface paths {
             cookie?: never;
         };
         /** Активные категории (плоский список; дерево строит клиент по parentId) */
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         /** Создать категорию или подкатегорию (не глубже двух уровней) */
         post: operations["create_5"];
@@ -800,6 +870,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Продажа с распределением по партиям; STAFF — только свой чек за сегодня (AC-POS-08) */
+        get: operations["get_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/my-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Число и сумма своих чеков за сегодня (FR-158) */
+        get: operations["mySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{id}/price-history": {
         parameters: {
             query?: never;
@@ -860,6 +964,23 @@ export interface paths {
         };
         /** Шаблон CSV для импорта */
         get: operations["template"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Касса: товары-кнопки избранного по порядку (FR-091, D-046) */
+        get: operations["favorites"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1288,6 +1409,13 @@ export interface components {
              */
             available?: string;
             active?: boolean;
+            /** @description Кнопка избранного на кассе (D-046) */
+            posFavorite?: boolean;
+            /**
+             * Format: int32
+             * @description Место кнопки 1–24
+             */
+            posSortOrder?: number | null;
             /** Format: int64 */
             version?: number;
             /** @description Единицу нельзя изменить: по товару уже есть движения (FR-030) */
@@ -1298,6 +1426,11 @@ export interface components {
             lastPurchasePrice?: string | null;
             /** @example 33.33 */
             markupPct?: string | null;
+        };
+        FavoriteRequest: {
+            favorite?: boolean;
+            /** Format: int32 */
+            sortOrder?: number;
         };
         UpdateCategoryRequest: {
             /** Format: int64 */
@@ -1315,6 +1448,63 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        MarkdownRequest: {
+            /** @example 30.00 */
+            price?: string;
+        };
+        BatchOwnerView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: int64 */
+            productId?: number;
+            sourceType?: string;
+            /** Format: int64 */
+            sourceId?: number;
+            /** Format: date-time */
+            receivedAt?: string;
+            /** Format: date */
+            expiryDate?: string;
+            /** Format: date */
+            productionDate?: string;
+            /** @example 24.000 */
+            initialQty?: string;
+            /** @example 20.000 */
+            qtyOnHand?: string;
+            status?: string;
+            expired?: boolean;
+            /** @example 30.00 */
+            markdownPrice?: string | null;
+            /** @example 38.5000 */
+            unitCost?: string;
+        };
+        BatchStaffView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: int64 */
+            productId?: number;
+            sourceType?: string;
+            /** Format: int64 */
+            sourceId?: number;
+            /** Format: date-time */
+            receivedAt?: string;
+            /** Format: date */
+            expiryDate?: string;
+            /** Format: date */
+            productionDate?: string;
+            /** @example 24.000 */
+            initialQty?: string;
+            /** @example 20.000 */
+            qtyOnHand?: string;
+            status?: string;
+            expired?: boolean;
+            /** @example 30.00 */
+            markdownPrice?: string | null;
+        };
+        BatchView: components["schemas"]["BatchOwnerView"] | components["schemas"]["BatchStaffView"];
         WriteOffRequest: {
             lines?: components["schemas"]["WriteOffRequestLine"][];
         };
@@ -1523,6 +1713,223 @@ export interface components {
             /** @example 40.0000 */
             unitCost?: string | null;
         };
+        SaleLineDiscount: {
+            /** @enum {string} */
+            type?: "PERCENT" | "AMOUNT";
+            /** @example 10 */
+            value?: string;
+        };
+        SaleRequest: {
+            lines?: components["schemas"]["SaleRequestLine"][];
+            /** @example 5 */
+            receiptDiscountPct?: string | null;
+            /** @enum {string} */
+            paymentMethod?: "CASH" | "CARD" | "TRANSFER";
+            /** @example 1000.00 */
+            cashReceived?: string | null;
+            /**
+             * @description Итог на экране кассира
+             * @example 735.50
+             */
+            clientTotal?: string;
+        };
+        SaleRequestLine: {
+            /** Format: int64 */
+            productId?: number;
+            /** @example 2 */
+            quantity?: string;
+            /**
+             * Format: int64
+             * @description Партия, выбранная кассиром (BR-033)
+             */
+            manualBatchId?: number | null;
+            discount?: components["schemas"]["SaleLineDiscount"];
+            /**
+             * @description Цена, которую видел кассир
+             * @example 55.00
+             */
+            clientUnitPrice?: string;
+        };
+        SaleAllocationView: {
+            /** Format: int64 */
+            batchId?: number;
+            /** Format: int64 */
+            batchNumber?: number;
+            /** @example 2.000 */
+            quantity?: string;
+            /** @example 55.00 */
+            unitPrice?: string;
+            manual?: boolean;
+        };
+        SaleCashier: {
+            /** Format: int64 */
+            id?: number;
+            fullName?: string;
+        };
+        SaleOwnerLine: {
+            /** Format: int32 */
+            lineNo?: number;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            /** @example 2.000 */
+            quantity?: string;
+            /** @example 55.00 */
+            basePrice?: string;
+            /** @example 110.00 */
+            grossAmount?: string;
+            /** @example 0.00 */
+            markdownAmount?: string;
+            lineDiscountType?: string | null;
+            /** @example 10.00 */
+            lineDiscountValue?: string | null;
+            /** @example 11.00 */
+            lineDiscountAmount?: string;
+            /** @example 0.00 */
+            receiptDiscountAmount?: string;
+            /** @example 99.00 */
+            totalAmount?: string;
+            allocations?: components["schemas"]["SaleAllocationView"][];
+            /** @example 38.5000 */
+            unitCost?: string;
+            /** @example 77.00 */
+            costAmount?: string;
+            /** @description Итог строки ниже себестоимости (BR-085) */
+            belowCost?: boolean;
+        };
+        SaleOwnerView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: date */
+            businessDate?: string;
+            cashier?: components["schemas"]["SaleCashier"];
+            paymentMethod?: string;
+            /** @example 110.00 */
+            grossAmount?: string;
+            /** @example 11.00 */
+            discountAmount?: string;
+            /** @example 99.00 */
+            totalAmount?: string;
+            /** @example 5.00 */
+            receiptDiscountPct?: string | null;
+            /** @example 100.00 */
+            cashReceived?: string | null;
+            /** @example 1.00 */
+            changeAmount?: string | null;
+            lines?: components["schemas"]["SaleOwnerLine"][];
+            /** @example 77.00 */
+            costAmount?: string;
+            /** @example 22.00 */
+            grossProfit?: string;
+        };
+        SaleStaffLine: {
+            /** Format: int32 */
+            lineNo?: number;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            /** @example 2.000 */
+            quantity?: string;
+            /** @example 55.00 */
+            basePrice?: string;
+            /** @example 110.00 */
+            grossAmount?: string;
+            /** @example 0.00 */
+            markdownAmount?: string;
+            lineDiscountType?: string | null;
+            /** @example 10.00 */
+            lineDiscountValue?: string | null;
+            /** @example 11.00 */
+            lineDiscountAmount?: string;
+            /** @example 0.00 */
+            receiptDiscountAmount?: string;
+            /** @example 99.00 */
+            totalAmount?: string;
+            allocations?: components["schemas"]["SaleAllocationView"][];
+        };
+        SaleStaffView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: date */
+            businessDate?: string;
+            cashier?: components["schemas"]["SaleCashier"];
+            paymentMethod?: string;
+            /** @example 110.00 */
+            grossAmount?: string;
+            /** @example 11.00 */
+            discountAmount?: string;
+            /** @example 99.00 */
+            totalAmount?: string;
+            /** @example 5.00 */
+            receiptDiscountPct?: string | null;
+            /** @example 100.00 */
+            cashReceived?: string | null;
+            /** @example 1.00 */
+            changeAmount?: string | null;
+            lines?: components["schemas"]["SaleStaffLine"][];
+        };
+        SaleView: components["schemas"]["SaleOwnerView"] | components["schemas"]["SaleStaffView"];
+        SaleQuoteLine: {
+            /** Format: int32 */
+            line?: number;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            /** @example 2.000 */
+            quantity?: string;
+            /** @example 55.00 */
+            basePrice?: string;
+            /** @example 110.00 */
+            grossAmount?: string;
+            /** @example 0.00 */
+            markdownAmount?: string;
+            /** @example 11.00 */
+            lineDiscountAmount?: string;
+            /** @example 0.00 */
+            receiptDiscountAmount?: string;
+            /** @example 99.00 */
+            totalAmount?: string;
+            parts?: components["schemas"]["SaleQuotePart"][];
+        };
+        SaleQuotePart: {
+            /** Format: int64 */
+            batchId?: number;
+            /** Format: int64 */
+            batchNumber?: number;
+            /** Format: date */
+            expiryDate?: string;
+            /** @example 2.000 */
+            quantity?: string;
+            /** @example 55.00 */
+            unitPrice?: string;
+            manual?: boolean;
+        };
+        SaleQuoteView: {
+            lines?: components["schemas"]["SaleQuoteLine"][];
+            /** @example 110.00 */
+            grossAmount?: string;
+            /** @example 11.00 */
+            discountAmount?: string;
+            /** @example 99.00 */
+            totalAmount?: string;
+            warnings?: components["schemas"]["SaleQuoteWarning"][];
+        };
+        SaleQuoteWarning: {
+            /** Format: int32 */
+            line?: number;
+            code?: string;
+        };
         PostPurchaseRequest: {
             confirmZeroCost?: boolean;
             confirmSuspiciousExpiry?: boolean;
@@ -1559,55 +1966,6 @@ export interface components {
             parentId?: number;
             name: string;
         };
-        BatchOwnerView: {
-            /** Format: int64 */
-            id?: number;
-            /** Format: int64 */
-            number?: number;
-            /** Format: int64 */
-            productId?: number;
-            sourceType?: string;
-            /** Format: int64 */
-            sourceId?: number;
-            /** Format: date-time */
-            receivedAt?: string;
-            /** Format: date */
-            expiryDate?: string;
-            /** Format: date */
-            productionDate?: string;
-            /** @example 24.000 */
-            initialQty?: string;
-            /** @example 20.000 */
-            qtyOnHand?: string;
-            status?: string;
-            expired?: boolean;
-            /** @example 38.5000 */
-            unitCost?: string;
-        };
-        BatchStaffView: {
-            /** Format: int64 */
-            id?: number;
-            /** Format: int64 */
-            number?: number;
-            /** Format: int64 */
-            productId?: number;
-            sourceType?: string;
-            /** Format: int64 */
-            sourceId?: number;
-            /** Format: date-time */
-            receivedAt?: string;
-            /** Format: date */
-            expiryDate?: string;
-            /** Format: date */
-            productionDate?: string;
-            /** @example 24.000 */
-            initialQty?: string;
-            /** @example 20.000 */
-            qtyOnHand?: string;
-            status?: string;
-            expired?: boolean;
-        };
-        BatchView: components["schemas"]["BatchOwnerView"] | components["schemas"]["BatchStaffView"];
         BlockBatchRequest: {
             reason?: string;
         };
@@ -1716,6 +2074,62 @@ export interface components {
             shortageCost?: string | null;
             surplusCost?: string | null;
         };
+        PageResponseSaleListItem: {
+            items?: components["schemas"]["SaleListItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        SaleListItem: components["schemas"]["SaleOwnerListItem"] | components["schemas"]["SaleStaffListItem"];
+        SaleOwnerListItem: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: date */
+            businessDate?: string;
+            cashier?: components["schemas"]["SaleCashier"];
+            paymentMethod?: string;
+            /** Format: int32 */
+            lineCount?: number;
+            /** @example 99.00 */
+            totalAmount?: string;
+            /** @example 11.00 */
+            discountAmount?: string;
+            /** @example 22.00 */
+            grossProfit?: string;
+        };
+        SaleStaffListItem: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: date */
+            businessDate?: string;
+            cashier?: components["schemas"]["SaleCashier"];
+            paymentMethod?: string;
+            /** Format: int32 */
+            lineCount?: number;
+            /** @example 99.00 */
+            totalAmount?: string;
+            /** @example 11.00 */
+            discountAmount?: string;
+        };
+        SaleSummaryView: {
+            /** Format: int64 */
+            count?: number;
+            /** @example 1250.00 */
+            totalAmount?: string;
+        };
         PageResponsePurchaseListItem: {
             items?: components["schemas"]["PurchaseListItem"][];
             /** Format: int32 */
@@ -1783,6 +2197,13 @@ export interface components {
              */
             available?: string;
             active?: boolean;
+            /** @description Кнопка избранного на кассе (D-046) */
+            posFavorite?: boolean;
+            /**
+             * Format: int32
+             * @description Место кнопки 1–24
+             */
+            posSortOrder?: number | null;
             /** Format: int64 */
             version?: number;
         };
@@ -2178,6 +2599,32 @@ export interface operations {
             };
         };
     };
+    setFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FavoriteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductOwnerView"];
+                };
+            };
+        };
+    };
     update_4: {
         parameters: {
             query?: never;
@@ -2200,6 +2647,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CategoryView"];
+                };
+            };
+        };
+    };
+    markDown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkdownRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BatchView"];
+                };
+            };
+        };
+    };
+    clearMarkdown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BatchView"];
                 };
             };
         };
@@ -2673,6 +3168,84 @@ export interface operations {
     list_4: {
         parameters: {
             query?: {
+                from?: string;
+                to?: string;
+                cashierId?: number;
+                paymentMethod?: "CASH" | "CARD" | "TRANSFER";
+                number?: number;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseSaleListItem"];
+                };
+            };
+        };
+    };
+    post_2: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaleView"];
+                };
+            };
+        };
+    };
+    quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaleQuoteView"];
+                };
+            };
+        };
+    };
+    list_5: {
+        parameters: {
+            query?: {
                 status?: "DRAFT" | "POSTED" | "CANCELLED";
                 page?: number;
                 size?: number;
@@ -2718,7 +3291,7 @@ export interface operations {
             };
         };
     };
-    post_2: {
+    post_3: {
         parameters: {
             query?: never;
             header?: {
@@ -2770,7 +3343,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: {
                 q?: string;
@@ -2944,7 +3517,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3264,6 +3837,48 @@ export interface operations {
             };
         };
     };
+    get_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaleView"];
+                };
+            };
+        };
+    };
+    mySummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaleSummaryView"];
+                };
+            };
+        };
+    };
     priceHistory: {
         parameters: {
             query?: never;
@@ -3348,6 +3963,26 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+        };
+    };
+    favorites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductView"][];
                 };
             };
         };

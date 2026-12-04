@@ -110,3 +110,22 @@
     @apply bg-background text-foreground font-sans antialiased;
   }
 }
+
+/* Печать нефискального чека (FR-098): только #print-receipt, ширина ленты 80 мм */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #print-receipt,
+  #print-receipt * {
+    visibility: visible;
+  }
+  #print-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    max-width: 80mm;
+    border: none;
+  }
+}

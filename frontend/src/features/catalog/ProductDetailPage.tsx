@@ -224,10 +224,54 @@ function Overview({ product, canEdit }: { product: ProductView; canEdit: boolean
             <Row label={t('detail.shelfLife')}>
               {product.shelfLifeDays !== null ? t('detail.shelfLifeDays', { count: product.shelfLifeDays }) : tc('dash')}
             </Row>
+            <Row label={t('detail.posFavorite')}>
+              {product.posFavorite
+                ? t('detail.posFavoriteOn', { order: product.posSortOrder ?? tc('dash') })
+                : t('products.no')}
+            </Row>
           </dl>
+          {canEdit && <FavoriteEditor product={product} />}
         </CardContent>
       </Card>
       <Barcodes product={product} canEdit={canEdit} />
+    </div>
+  )
+}
+
+/** Кнопка избранного на кассе (D-046): до 24 товаров, порядок 1–24 задаёт OWNER. */
+function FavoriteEditor({ product }: { product: ProductView }) {
+  const { t } = useTranslation('catalog')
+  const inputId = useId()
+  const [order, setOrder] = useState(product.posSortOrder ? String(product.posSortOrder) : '')
+  const apply = useProductUpdate(product.id)
+  const save = useMutation({
+    mutationFn: (favorite: boolean) =>
+      call<ProductView>(
+        api.PUT('/api/v1/products/{id}/favorite', {
+          params: { path: { id: product.id } },
+          body: { favorite, ...(favorite && order.trim() ? { sortOrder: Number(order.trim()) } : {}) },
+        }),
+      ),
+    onSuccess: (updated, favorite) => {
+      apply(updated)
+      toast.success(favorite ? t('detail.favoriteSaved') : t('detail.favoriteRemoved'))
+    },
+    onError: (error) => toast.error(problemText(problemOf(error))),
+  })
+  return (
+    <div className="mt-4 flex flex-wrap items-end gap-2 border-t pt-4">
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={inputId}>{t('detail.posSortOrder')}</Label>
+        <Input id={inputId} inputMode="numeric" className="w-24" value={order} onChange={(event) => setOrder(event.target.value)} />
+      </div>
+      <Button variant="outline" disabled={save.isPending} onClick={() => save.mutate(true)}>
+        {product.posFavorite ? t('detail.favoriteUpdate') : t('detail.favoriteAdd')}
+      </Button>
+      {product.posFavorite && (
+        <Button variant="ghost" disabled={save.isPending} onClick={() => save.mutate(false)}>
+          {t('detail.favoriteRemove')}
+        </Button>
+      )}
     </div>
   )
 }
