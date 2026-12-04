@@ -511,6 +511,10 @@ export interface SalesReportRow {
   costOfSales: string
   grossProfit: string
   grossMarginPct: string | null
+  returnCount: number
+  /** Скидки возвращённых позиций (AC-DISC-08). */
+  returnedDiscounts: string
+  netDiscounts: string
 }
 
 export interface SalesReportResponse {
@@ -575,6 +579,9 @@ export interface DashboardFigures {
   salesRevenue: string
   averageCheck: string | null
   grossProfit: string
+  returnCount: number
+  returns: string
+  netRevenue: string
 }
 
 export interface OwnerDashboardResponse {
@@ -582,6 +589,114 @@ export interface OwnerDashboardResponse {
   today: DashboardFigures
   sameDayLastWeek: DashboardFigures
   monthToDate: DashboardFigures
-  monthDays: { date: string; saleCount: number; salesRevenue: string; grossProfit: string }[]
+  monthDays: { date: string; saleCount: number; salesRevenue: string; grossProfit: string; returns: string; netRevenue: string }[]
   disclaimer: string
 }
+
+// ---------------------------------------------------------------- Sprint 7: возвраты (API.md §5.8)
+
+export type ReturnCondition = 'SALEABLE' | 'DAMAGED'
+
+export interface ReturnableLine {
+  saleItemId: number
+  lineNo: number
+  productId: number
+  productName: string
+  unit: Unit
+  soldQty: string
+  returnedQty: string
+  returnableQty: string
+  /** Сколько примут годным; остальное в истёкших партиях станет браком (FR-117). */
+  saleableLimit: string
+  lineTotal: string
+  returnedAmount: string
+}
+
+export interface ReturnableSale {
+  saleId: number
+  saleNumber: number
+  saleDate: string
+  postedAt: string
+  paymentMethod: PaymentMethod
+  saleTotal: string
+  windowDays: number
+  lastReturnDay: string
+  windowExpired: boolean
+  lines: ReturnableLine[]
+  previousReturns: { id: number; number: number; businessDate: string; refundAmount: string }[]
+}
+
+export interface CreateReturnRequest {
+  saleId: number
+  reasonComment?: string
+  lines: { saleItemId: number; quantity: string; condition: ReturnCondition }[]
+}
+
+export interface ReturnPart {
+  batchId: number
+  batchNumber: number | null
+  quantity: string
+  damaged: boolean
+}
+
+export interface ReturnStaffLine {
+  lineNo: number
+  saleItemId: number
+  productId: number
+  productName: string
+  unit: Unit
+  quantity: string
+  condition: ReturnCondition
+  forcedDamaged: boolean
+  refundAmount: string
+  parts: ReturnPart[]
+}
+
+export interface ReturnOwnerLine extends ReturnStaffLine {
+  unitCost: string
+  costAmount: string
+}
+
+export interface ReturnStaffView {
+  id: number
+  number: number
+  saleId: number
+  saleNumber: number
+  saleDate: string
+  postedAt: string
+  businessDate: string
+  postedBy: { id: number; fullName: string | null }
+  refundMethod: PaymentMethod
+  refundAmount: string
+  reasonComment: string | null
+  damagedWriteOff: { id: number; number: number } | null
+  lines: ReturnStaffLine[]
+}
+
+export interface ReturnOwnerView extends Omit<ReturnStaffView, 'lines'> {
+  lines: ReturnOwnerLine[]
+  costAmount: string
+}
+
+export type ReturnView = ReturnStaffView | ReturnOwnerView
+
+export function isOwnerReturnView(view: ReturnView): view is ReturnOwnerView {
+  return 'costAmount' in view
+}
+
+export interface ReturnListItem {
+  id: number
+  number: number
+  saleId: number
+  saleNumber: number | null
+  postedAt: string
+  businessDate: string
+  postedBy: { id: number; fullName: string | null }
+  refundMethod: PaymentMethod
+  lineCount: number
+  hasDamaged: boolean
+  refundAmount: string
+  costAmount?: string
+}
+
+export type ReturnPage = { items: ReturnListItem[]; page: number; size: number; totalItems: number; totalPages: number }

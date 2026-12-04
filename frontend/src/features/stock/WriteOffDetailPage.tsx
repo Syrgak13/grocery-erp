@@ -71,7 +71,7 @@ export function WriteOffDetailPage() {
             <Button asChild variant="outline">
               <Link to="/write-offs">{t('writeOffs.back')}</Link>
             </Button>
-            {isOwner && doc.status === 'POSTED' && doc.kind !== 'REVERSAL' && (
+            {isOwner && doc.status === 'POSTED' && doc.kind !== 'REVERSAL' && doc.kind !== 'RETURN_DAMAGED' && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="outline">{t('writeOffs.reverse')}</Button>

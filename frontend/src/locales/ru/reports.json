@@ -55,7 +55,9 @@
     "lineDiscounts": "На строку",
     "receiptDiscounts": "На чек",
     "markdown": "Уценка партий",
-    "documents": "Документов"
+    "documents": "Документов",
+    "returnedDiscounts": "Скидки возвращённых",
+    "netDiscounts": "Скидки за вычетом возвратов"
   },
   "pnl": {
     "grossSales": "Выручка до скидок",
@@ -90,6 +92,7 @@
     "lastWeek": "Неделю назад: {{value}}",
     "vsLastWeek": "{{change}} % к прошлой неделе ({{value}})",
     "monthHint": "Чеков: {{count}} · прибыль {{profit}}",
-    "byDay": "Выручка по дням месяца"
+    "byDay": "Выручка по дням месяца",
+    "returnsToday": "Возвраты {{value}} · чистая выручка {{net}}"
   }
 }

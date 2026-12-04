@@ -52,7 +52,8 @@
     "purchase": "Приёмка",
     "prev": "Назад",
     "next": "Вперёд",
-    "pageOf": "Страница {{page}} из {{pages}}"
+    "pageOf": "Страница {{page}} из {{pages}}",
+    "return": "Возврат"
   },
   "stock": {
     "onHand": "Остаток",

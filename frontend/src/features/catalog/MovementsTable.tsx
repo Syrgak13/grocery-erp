@@ -114,5 +114,12 @@ function DocumentLink({ movement }: { movement: MovementView }) {
       </Link>
     )
   }
+  if (movement.docType === 'RETURN') {
+    return (
+      <Link className="text-primary underline-offset-4 hover:underline" to={`/returns/${movement.docId}`}>
+        {t('movements.return')}
+      </Link>
+    )
+  }
   return <span className="text-muted-foreground">{movement.docType === 'PURCHASE' ? t('movements.purchase') : movement.docType}</span>
 }

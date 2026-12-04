@@ -7,7 +7,7 @@ import { problemOf } from '@/shared/api/call'
 import { problemText } from '@/shared/api/problem'
 import { isOwnerSaleView, type SaleOwnerLine, type SaleStaffLine } from '@/shared/api/types'
 import { useAuth } from '@/shared/auth/useAuth'
-import { formatInstant } from '@/shared/lib/dates'
+import { formatInstant, todayBusinessDate } from '@/shared/lib/dates'
 import { formatAmount, formatMoney } from '@/shared/lib/money'
 import { formatQuantityNumber } from '@/shared/lib/quantity'
 import { Alert } from '@/shared/ui/alert'
@@ -39,6 +39,11 @@ export function SaleDetailPage() {
             {sale && (
               <Button variant="outline" onClick={() => setReceipt(!receipt)}>
                 {t('detail.print')}
+              </Button>
+            )}
+            {sale && (owner || sale.businessDate === todayBusinessDate()) && (
+              <Button asChild variant="outline">
+                <Link to={`/returns/new?saleId=${sale.id}`}>{t('detail.return')}</Link>
               </Button>
             )}
             <Button asChild variant="outline">

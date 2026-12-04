@@ -528,6 +528,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** История возвратов: STAFF — свои за сегодня, OWNER — все с фильтрами */
+        get: operations["list_5"];
+        put?: never;
+        /** Провести возврат: приход в исходные партии, брак — сразу в списание; заголовок Idempotency-Key (FR-111–FR-117) */
+        post: operations["post_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchases": {
         parameters: {
             query?: never;
@@ -536,7 +554,7 @@ export interface paths {
             cookie?: never;
         };
         /** Приёмки, новые сверху; STAFF — только свои (FR-056) */
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         /** Создать черновик приёмки (FR-051) */
         post: operations["create_3"];
@@ -556,7 +574,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Провести: партии, движения RECEIPT, средняя себестоимость; заголовок Idempotency-Key (FR-052) */
-        post: operations["post_3"];
+        post: operations["post_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -588,7 +606,7 @@ export interface paths {
             cookie?: never;
         };
         /** Список и поиск: название, код или штрихкод; категория с подкатегориями (FR-024, FR-038) */
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         /** Создать товар (FR-021) */
         post: operations["create_4"];
@@ -691,7 +709,7 @@ export interface paths {
             cookie?: never;
         };
         /** Расходы за период (по умолчанию — текущий месяц) и итоги по категориям (FR-164) */
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         /** Записать расход (FR-161): сумма > 0 и ≤ 10 000 000,00 */
         post: operations["create_5"];
@@ -709,7 +727,7 @@ export interface paths {
             cookie?: never;
         };
         /** Категории: стандартные, затем свои (включая архивные) */
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         /** Своя категория (AC-EXPN-05); название уникально без учёта регистра */
         post: operations["create_6"];
@@ -727,7 +745,7 @@ export interface paths {
             cookie?: never;
         };
         /** Активные категории (плоский список; дерево строит клиент по parentId) */
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         /** Создать категорию или подкатегорию (не глубже двух уровней) */
         post: operations["create_7"];
@@ -959,6 +977,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/{id}/returnable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Что можно вернуть по чеку: проданное, возвращённое, окно, истёкшие партии (FR-111, FR-117) */
+        get: operations["returnable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/returnable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Поиск чека для возврата по номеру (FR-111) */
+        get: operations["returnableByNumber"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/my-summary": {
         parameters: {
             query?: never;
@@ -968,6 +1020,23 @@ export interface paths {
         };
         /** Число и сумма своих чеков за сегодня (FR-158) */
         get: operations["mySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/returns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Возврат со строками и партиями; STAFF — только свой за сегодня */
+        get: operations["get_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2182,6 +2251,129 @@ export interface components {
             line?: number;
             code?: string;
         };
+        CreateReturnLine: {
+            /** Format: int64 */
+            saleItemId?: number;
+            /** @example 1 */
+            quantity?: string;
+            /** @enum {string} */
+            condition?: "SALEABLE" | "DAMAGED";
+        };
+        CreateReturnRequest: {
+            /** Format: int64 */
+            saleId?: number;
+            reasonComment?: string | null;
+            lines?: components["schemas"]["CreateReturnLine"][];
+        };
+        ReturnAllocationView: {
+            /** Format: int64 */
+            batchId?: number;
+            /** Format: int64 */
+            batchNumber?: number;
+            /** @example 1.000 */
+            quantity?: string;
+            /** @description Сразу списан как брак (BR-094) */
+            damaged?: boolean;
+        };
+        ReturnDamagedWriteOff: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+        };
+        ReturnOwnerLine: {
+            /** Format: int32 */
+            lineNo?: number;
+            /** Format: int64 */
+            saleItemId?: number;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            /** @example 1.000 */
+            quantity?: string;
+            condition?: string;
+            forcedDamaged?: boolean;
+            /** @example 33.33 */
+            refundAmount?: string;
+            parts?: components["schemas"]["ReturnAllocationView"][];
+            /** @example 20.0000 */
+            unitCost?: string;
+            /** @example 20.00 */
+            costAmount?: string;
+        };
+        ReturnOwnerView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: int64 */
+            saleId?: number;
+            /** Format: int64 */
+            saleNumber?: number;
+            /** Format: date */
+            saleDate?: string;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: date */
+            businessDate?: string;
+            postedBy?: components["schemas"]["ReturnPostedBy"];
+            refundMethod?: string;
+            /** @example 33.33 */
+            refundAmount?: string;
+            reasonComment?: string;
+            damagedWriteOff?: components["schemas"]["ReturnDamagedWriteOff"];
+            lines?: components["schemas"]["ReturnOwnerLine"][];
+            /** @example 20.00 */
+            costAmount?: string;
+        };
+        ReturnPostedBy: {
+            /** Format: int64 */
+            id?: number;
+            fullName?: string;
+        };
+        ReturnStaffLine: {
+            /** Format: int32 */
+            lineNo?: number;
+            /** Format: int64 */
+            saleItemId?: number;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            /** @example 1.000 */
+            quantity?: string;
+            condition?: string;
+            /** @description Партия истекла — принят как брак, хотя выбран «годен» (FR-117) */
+            forcedDamaged?: boolean;
+            /** @example 33.33 */
+            refundAmount?: string;
+            parts?: components["schemas"]["ReturnAllocationView"][];
+        };
+        ReturnStaffView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: int64 */
+            saleId?: number;
+            /** Format: int64 */
+            saleNumber?: number;
+            /** Format: date */
+            saleDate?: string;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: date */
+            businessDate?: string;
+            postedBy?: components["schemas"]["ReturnPostedBy"];
+            refundMethod?: string;
+            /** @example 33.33 */
+            refundAmount?: string;
+            reasonComment?: string;
+            damagedWriteOff?: components["schemas"]["ReturnDamagedWriteOff"];
+            lines?: components["schemas"]["ReturnStaffLine"][];
+        };
+        ReturnView: components["schemas"]["ReturnOwnerView"] | components["schemas"]["ReturnStaffView"];
         PostPurchaseRequest: {
             confirmZeroCost?: boolean;
             confirmSuspiciousExpiry?: boolean;
@@ -2376,11 +2568,124 @@ export interface components {
             /** @example 11.00 */
             discountAmount?: string;
         };
+        ReturnableLine: {
+            /** Format: int64 */
+            saleItemId?: number;
+            /** Format: int32 */
+            lineNo?: number;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            /** @example 3.000 */
+            soldQty?: string;
+            /** @example 1.000 */
+            returnedQty?: string;
+            /** @example 2.000 */
+            returnableQty?: string;
+            /** @example 2.000 */
+            saleableLimit?: string;
+            /**
+             * @description Итог строки после всех скидок
+             * @example 100.00
+             */
+            lineTotal?: string;
+            /** @example 33.33 */
+            returnedAmount?: string;
+        };
+        ReturnableSale: {
+            /** Format: int64 */
+            saleId?: number;
+            /** Format: int64 */
+            saleNumber?: number;
+            /** Format: date */
+            saleDate?: string;
+            /** Format: date-time */
+            postedAt?: string;
+            paymentMethod?: string;
+            /** @example 450.00 */
+            saleTotal?: string;
+            /** Format: int32 */
+            windowDays?: number;
+            /** Format: date */
+            lastReturnDay?: string;
+            /** @description Окно возврата истекло (BR-092): оформить нельзя */
+            windowExpired?: boolean;
+            lines?: components["schemas"]["ReturnableLine"][];
+            previousReturns?: components["schemas"]["ReturnableSalePreviousReturn"][];
+        };
+        ReturnableSalePreviousReturn: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: date */
+            businessDate?: string;
+            /** @example 33.33 */
+            refundAmount?: string;
+        };
         SaleSummaryView: {
             /** Format: int64 */
             count?: number;
             /** @example 1250.00 */
             totalAmount?: string;
+        };
+        PageResponseReturnListItem: {
+            items?: components["schemas"]["ReturnListItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        ReturnListItem: components["schemas"]["ReturnOwnerListItem"] | components["schemas"]["ReturnStaffListItem"];
+        ReturnOwnerListItem: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: int64 */
+            saleId?: number;
+            /** Format: int64 */
+            saleNumber?: number;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: date */
+            businessDate?: string;
+            postedBy?: components["schemas"]["ReturnPostedBy"];
+            refundMethod?: string;
+            /** Format: int32 */
+            lineCount?: number;
+            hasDamaged?: boolean;
+            /** @example 33.33 */
+            refundAmount?: string;
+            /** @example 20.00 */
+            costAmount?: string;
+        };
+        ReturnStaffListItem: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: int64 */
+            saleId?: number;
+            /** Format: int64 */
+            saleNumber?: number;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: date */
+            businessDate?: string;
+            postedBy?: components["schemas"]["ReturnPostedBy"];
+            refundMethod?: string;
+            /** Format: int32 */
+            lineCount?: number;
+            /** @description Есть строки, принятые как брак */
+            hasDamaged?: boolean;
+            /** @example 33.33 */
+            refundAmount?: string;
         };
         WriteOffReportResponse: {
             /** Format: date */
@@ -2430,6 +2735,12 @@ export interface components {
             costOfSales?: string;
             grossProfit?: string;
             grossMarginPct?: string | null;
+            /** Format: int64 */
+            returnCount?: number;
+            /** @description Скидки возвращённых позиций (AC-DISC-08) */
+            returnedDiscounts?: string;
+            /** @description Скидки за вычетом скидок возвращённых позиций */
+            netDiscounts?: string;
         };
         PnlExpenseCategory: {
             /** Format: int64 */
@@ -2660,6 +2971,8 @@ export interface components {
             saleCount?: number;
             salesRevenue?: string;
             grossProfit?: string;
+            returns?: string;
+            netRevenue?: string;
         };
         DashboardFigures: {
             /** Format: date */
@@ -2671,6 +2984,10 @@ export interface components {
             salesRevenue?: string;
             averageCheck?: string | null;
             grossProfit?: string;
+            /** Format: int64 */
+            returnCount?: number;
+            returns?: string;
+            netRevenue?: string;
         };
         OwnerDashboardResponse: {
             /** Format: date */
@@ -3739,6 +4056,58 @@ export interface operations {
     list_5: {
         parameters: {
             query?: {
+                from?: string;
+                to?: string;
+                saleId?: number;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseReturnListItem"];
+                };
+            };
+        };
+    };
+    post_3: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReturnView"];
+                };
+            };
+        };
+    };
+    list_6: {
+        parameters: {
+            query?: {
                 status?: "DRAFT" | "POSTED" | "CANCELLED";
                 page?: number;
                 size?: number;
@@ -3784,7 +4153,7 @@ export interface operations {
             };
         };
     };
-    post_3: {
+    post_4: {
         parameters: {
             query?: never;
             header?: {
@@ -3836,7 +4205,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query?: {
                 q?: string;
@@ -4010,7 +4379,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: {
                 from?: string;
@@ -4060,7 +4429,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -4104,7 +4473,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -4446,6 +4815,50 @@ export interface operations {
             };
         };
     };
+    returnable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReturnableSale"];
+                };
+            };
+        };
+    };
+    returnableByNumber: {
+        parameters: {
+            query?: {
+                number?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReturnableSale"];
+                };
+            };
+        };
+    };
     mySummary: {
         parameters: {
             query?: never;
@@ -4462,6 +4875,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SaleSummaryView"];
+                };
+            };
+        };
+    };
+    get_8: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReturnView"];
                 };
             };
         };

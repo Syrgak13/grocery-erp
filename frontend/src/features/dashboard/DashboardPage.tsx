@@ -16,6 +16,8 @@ import { Card, CardContent, CardHeader } from '@/shared/ui/card'
 import { PageHeader } from '@/shared/ui/page-header'
 import { toast } from '@/shared/ui/toast'
 
+export const DASH_RETURNS_TEST_ID = 'dash-returns-today'
+
 const dashboardKeys = {
   value: ['dashboard', 'stock-value'] as const,
   owner: ['dashboard', 'owner'] as const,
@@ -175,6 +177,11 @@ function SalesWidgets() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Widget title={t('dashboard.revenueToday')} value={formatMoney(data.today.salesRevenue)} testId="dash-revenue-today">
           <Compare current={data.today.salesRevenue} previous={data.sameDayLastWeek.salesRevenue} />
+          {new Big(data.today.returns).gt(0) && (
+            <p className="text-xs text-muted-foreground" data-testid={DASH_RETURNS_TEST_ID}>
+              {t('dashboard.returnsToday', { value: formatMoney(data.today.returns), net: formatMoney(data.today.netRevenue) })}
+            </p>
+          )}
         </Widget>
         <Widget title={t('dashboard.salesToday')} value={String(data.today.saleCount)}>
           <p className="text-xs text-muted-foreground">

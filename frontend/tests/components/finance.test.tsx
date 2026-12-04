@@ -68,6 +68,9 @@ function row(overrides: Partial<SalesReportRow> = {}): SalesReportRow {
     netRevenue: '892.00',
     averageCheck: '89.20',
     costOfSales: '580.12',
+    returnCount: 0,
+    returnedDiscounts: '0.00',
+    netDiscounts: '28.00',
     grossProfit: '311.88',
     grossMarginPct: '34.96',
     ...overrides,
@@ -217,10 +220,40 @@ describe('Owner dashboard sales widgets', () => {
   it('FR-171: today, comparison with the same day last week and month to date', async () => {
     const dashboard: OwnerDashboardResponse = {
       businessDate: '2026-12-04',
-      today: { from: '2026-12-04', to: '2026-12-04', saleCount: 10, salesRevenue: '892.00', averageCheck: '89.20', grossProfit: '311.88' },
-      sameDayLastWeek: { from: '2026-11-27', to: '2026-11-27', saleCount: 8, salesRevenue: '800.00', averageCheck: '100.00', grossProfit: '300.00' },
-      monthToDate: { from: '2026-12-01', to: '2026-12-04', saleCount: 30, salesRevenue: '2500.00', averageCheck: '83.33', grossProfit: '900.00' },
-      monthDays: [{ date: '2026-12-04', saleCount: 10, salesRevenue: '892.00', grossProfit: '311.88' }],
+      today: {
+        from: '2026-12-04',
+        to: '2026-12-04',
+        saleCount: 10,
+        salesRevenue: '892.00',
+        averageCheck: '89.20',
+        grossProfit: '311.88',
+        returnCount: 1,
+        returns: '72.00',
+        netRevenue: '820.00',
+      },
+      sameDayLastWeek: {
+        from: '2026-11-27',
+        to: '2026-11-27',
+        saleCount: 8,
+        salesRevenue: '800.00',
+        averageCheck: '100.00',
+        grossProfit: '300.00',
+        returnCount: 0,
+        returns: '0.00',
+        netRevenue: '800.00',
+      },
+      monthToDate: {
+        from: '2026-12-01',
+        to: '2026-12-04',
+        saleCount: 30,
+        salesRevenue: '2500.00',
+        averageCheck: '83.33',
+        grossProfit: '900.00',
+        returnCount: 1,
+        returns: '72.00',
+        netRevenue: '2428.00',
+      },
+      monthDays: [{ date: '2026-12-04', saleCount: 10, salesRevenue: '892.00', grossProfit: '311.88', returns: '72.00', netRevenue: '820.00' }],
       disclaimer: DISCLAIMER,
     }
     server.use(
@@ -234,5 +267,7 @@ describe('Owner dashboard sales widgets', () => {
     expect(await screen.findByTestId('dash-revenue-today')).toHaveTextContent(/892,00/)
     expect(screen.getByText(/\+12 % к прошлой неделе/)).toBeInTheDocument()
     expect(screen.getByText(/Чеков: 30/)).toBeInTheDocument()
+    // FR-118: возвраты дня видны рядом с выручкой
+    expect(screen.getByTestId('dash-returns-today')).toHaveTextContent(/72,00.*820,00/)
   })
 })

@@ -118,7 +118,7 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 - `errors[]` — ошибки полей (валидация Bean Validation и бизнес-ошибки конкретной строки).
 - В `params` никогда нет данных, скрытых от роли: для STAFF ошибка `BELOW_COST` не возникает (BR-085), а `STOCK_INSUFFICIENT` не содержит себестоимости.
 
-**Справочник кодов** (основные): `VALIDATION_REQUIRED`, `VALIDATION_RANGE`, `VALIDATION_PATTERN`, `VALIDATION_QUANTITY_SCALE`, `VALIDATION_AMOUNT`, `AUTH_INVALID_CREDENTIALS`, `AUTH_LOCKED`, `AUTH_USER_INACTIVE`, `AUTH_REFRESH_INVALID`, `AUTH_REFRESH_REUSED`, `AUTH_PASSWORD_CHANGE_REQUIRED`, `CSRF_REJECTED`, `UNAUTHENTICATED`, `VALIDATION_PASSWORD_LENGTH`, `PASSWORD_TOO_COMMON`, `PASSWORD_EQUALS_LOGIN`, `PASSWORD_SAME_AS_CURRENT`, `PASSWORD_CURRENT_INVALID`, `USERNAME_TAKEN`, `INVITE_CODE_INVALID`, `USER_NOT_STAFF`, `FIELD_NOT_EDITABLE`, `VALIDATION_THRESHOLD_ORDER`, `ACCESS_DENIED`, `NOT_FOUND`, `VERSION_CONFLICT`, `STOCK_INSUFFICIENT`, `EXPIRED_ONLY`, `EXPIRED_BATCH`, `BATCH_BLOCKED`, `EXPIRED_ON_RECEIPT`, `PRICE_CHANGED`, `DISCOUNT_LIMIT_EXCEEDED`, `DISCOUNT_EXCEEDS_AMOUNT`, `ZERO_TOTAL_NOT_ALLOWED`, `RETURN_QTY_EXCEEDED`, `RETURN_WINDOW_EXPIRED`, `RETURN_STAFF_TODAY_ONLY`, `COMMENT_REQUIRED`, `REASON_EXPIRED_NOT_EXPIRED`, `DOCUMENT_NOT_DRAFT`, `BATCH_ALREADY_USED`, `BATCH_SET_CHANGED`, `COUNT_STALE`, `COST_REQUIRED`, `UNIT_LOCKED`, `BARCODE_DUPLICATE`, `BARCODE_CHECKSUM`, `CATEGORY_NOT_EMPTY`, `CATEGORY_DEPTH`, `USER_LIMIT_REACHED`, `LAST_OWNER`, `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_CONFLICT`, `REQUEST_IN_PROGRESS`, `CONCURRENCY_RETRY`, `RATE_LIMITED` (с заголовком `Retry-After` и `params.retryAfterSeconds`). Коды фундамента и входа — D-049, D-053; `AUTH_TOKEN_EXPIRED` не используется (истёкший токен — `UNAUTHENTICATED`).
+**Справочник кодов** (основные): `VALIDATION_REQUIRED`, `VALIDATION_RANGE`, `VALIDATION_PATTERN`, `VALIDATION_QUANTITY_SCALE`, `VALIDATION_AMOUNT`, `AUTH_INVALID_CREDENTIALS`, `AUTH_LOCKED`, `AUTH_USER_INACTIVE`, `AUTH_REFRESH_INVALID`, `AUTH_REFRESH_REUSED`, `AUTH_PASSWORD_CHANGE_REQUIRED`, `CSRF_REJECTED`, `UNAUTHENTICATED`, `VALIDATION_PASSWORD_LENGTH`, `PASSWORD_TOO_COMMON`, `PASSWORD_EQUALS_LOGIN`, `PASSWORD_SAME_AS_CURRENT`, `PASSWORD_CURRENT_INVALID`, `USERNAME_TAKEN`, `INVITE_CODE_INVALID`, `USER_NOT_STAFF`, `FIELD_NOT_EDITABLE`, `VALIDATION_THRESHOLD_ORDER`, `ACCESS_DENIED`, `NOT_FOUND`, `VERSION_CONFLICT`, `STOCK_INSUFFICIENT`, `EXPIRED_ONLY`, `EXPIRED_BATCH`, `BATCH_BLOCKED`, `EXPIRED_ON_RECEIPT`, `PRICE_CHANGED`, `DISCOUNT_LIMIT_EXCEEDED`, `DISCOUNT_EXCEEDS_AMOUNT`, `ZERO_TOTAL_NOT_ALLOWED`, `RETURN_QTY_EXCEEDED`, `RETURN_WINDOW_EXPIRED`, `RETURN_REQUIRES_OWNER`, `COMMENT_REQUIRED`, `REASON_EXPIRED_NOT_EXPIRED`, `DOCUMENT_NOT_DRAFT`, `BATCH_ALREADY_USED`, `BATCH_SET_CHANGED`, `COUNT_STALE`, `COST_REQUIRED`, `UNIT_LOCKED`, `BARCODE_DUPLICATE`, `BARCODE_CHECKSUM`, `CATEGORY_NOT_EMPTY`, `CATEGORY_DEPTH`, `USER_LIMIT_REACHED`, `LAST_OWNER`, `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_CONFLICT`, `REQUEST_IN_PROGRESS`, `CONCURRENCY_RETRY`, `RATE_LIMITED` (с заголовком `Retry-After` и `params.retryAfterSeconds`). Коды фундамента и входа — D-049, D-053; `AUTH_TOKEN_EXPIRED` не используется (истёкший токен — `UNAUTHENTICATED`).
 
 ---
 
@@ -340,10 +340,11 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 
 | Метод | Путь | Доступ | Описание |
 |---|---|---|---|
-| GET | `/sales/{id}/returnable` | A | Что можно вернуть: строки, проданное, возвращённое, окно, признак истёкших партий |
+| GET | `/sales/{id}/returnable` | A | Что можно вернуть: строки, проданное, возвращённое, доступное, лимит годного (`saleableLimit`), окно (`windowDays`, `lastReturnDay`, `windowExpired`), прошлые возвраты |
+| GET | `/sales/returnable?number=` | A | То же по номеру чека (D-061 п. 7) |
 | POST | `/returns` | A | **Проведение возврата**, `Idempotency-Key`; STAFF — только продажи сегодняшнего дня |
-| GET | `/returns` | A (разд.) | STAFF — только свои за сегодня |
-| GET | `/returns/{id}` | A (разд.) | |
+| GET | `/returns` | A (разд.) | Страница `ReturnPage`; фильтры `from`, `to`, `saleId`; STAFF — только свои за сегодня |
+| GET | `/returns/{id}` | A (разд.) | `ReturnOwnerView` / `ReturnStaffView` |
 
 `CreateReturnRequest`:
 
@@ -352,7 +353,7 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
   "lines": [ { "saleItemId": 7731, "quantity": "1", "condition": "SALEABLE" } ] }
 ```
 
-Валидация: `quantity ≤ sold − returned` (422 `RETURN_QTY_EXCEEDED`); окно (422 `RETURN_WINDOW_EXPIRED`); STAFF и не сегодняшняя продажа → 403 `RETURN_STAFF_TODAY_ONLY`. Ответ содержит `refundAmount`, строки с `forcedDamaged`; OWNER — дополнительно себестоимость.
+Валидация: `quantity ≤ sold − returned` (422 `RETURN_QTY_EXCEEDED`, `params.available`); окно (422 `RETURN_WINDOW_EXPIRED`, `params.windowDays`, `params.lastDay`); STAFF и не сегодняшняя продажа → 403 `RETURN_REQUIRES_OWNER` (D-061 п. 5). Ответ 201 содержит `number`, `refundMethod` (= способ оплаты чека), `refundAmount`, `damagedWriteOff` (если был брак), строки с `forcedDamaged` и партиями; OWNER — дополнительно `unitCost`, `costAmount`. Повтор с тем же ключом — тот же ответ с заголовком `Idempotent-Replayed: true`.
 
 ### 5.9. Сроки годности и риск (`expiration`)
 
