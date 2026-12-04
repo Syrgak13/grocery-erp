@@ -9,7 +9,8 @@ import { problemText } from '@/shared/api/problem'
 import { isOwnerProductView, type ProductView } from '@/shared/api/types'
 import { useAccess } from '@/shared/auth/useAuth'
 import { formatInstant } from '@/shared/lib/dates'
-import { formatMoney } from '@/shared/lib/money'
+import { formatMoney, formatPercent } from '@/shared/lib/money'
+import { formatQuantityNumber } from '@/shared/lib/quantity'
 import { cn } from '@/shared/lib/cn'
 import { Alert } from '@/shared/ui/alert'
 import {
@@ -29,9 +30,11 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { toast } from '@/shared/ui/toast'
+import { BatchesTable } from './BatchesTable'
 import { catalogKeys, priceHistoryQuery, productQuery } from './catalogApi'
+import { MovementsTable } from './MovementsTable'
 
-type Tab = 'overview' | 'prices'
+type Tab = 'overview' | 'batches' | 'movements' | 'prices'
 
 /** P03a. Карточка товара (FR-025): показатели, штрихкоды, история цен (только OWNER, FR-029). */
 export function ProductDetailPage() {
@@ -42,7 +45,9 @@ export function ProductDetailPage() {
   const valid = Number.isSafeInteger(id) && id > 0
   const query = useQuery({ ...productQuery(id), enabled: valid })
   const [params, setParams] = useSearchParams()
-  const tab: Tab = isOwner && params.get('tab') === 'prices' ? 'prices' : 'overview'
+  const requested = params.get('tab')
+  const tab: Tab =
+    requested === 'batches' || requested === 'movements' ? requested : isOwner && requested === 'prices' ? 'prices' : 'overview'
 
   const back = (
     <Link to="/catalog/products" className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline">
@@ -72,6 +77,8 @@ export function ProductDetailPage() {
   const product = query.data
   const tabs: { key: Tab; label: string }[] = [
     { key: 'overview', label: t('detail.tabs.overview') },
+    { key: 'batches', label: t('detail.tabs.batches') },
+    { key: 'movements', label: t('detail.tabs.movements') },
     ...(isOwner ? [{ key: 'prices' as const, label: t('detail.tabs.prices') }] : []),
   ]
 
@@ -90,8 +97,10 @@ export function ProductDetailPage() {
         {isOwner && <OwnerActions product={product} />}
       </header>
 
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Metric label={t('detail.price')} value={formatMoney(product.retailPrice)} />
+        <Metric label={t('detail.onHand')} value={`${formatQuantityNumber(product.qtyOnHand, product.unit)} ${tc(`units.${product.unit}`)}`} />
+        <Metric label={t('detail.available')} value={`${formatQuantityNumber(product.available, product.unit)} ${tc(`units.${product.unit}`)}`} />
         {isOwnerProductView(product) && (
           <>
             <Metric label={t('detail.avgCost')} value={product.avgCost ? formatMoney(product.avgCost) : null} />
@@ -99,13 +108,12 @@ export function ProductDetailPage() {
               label={t('detail.lastPurchasePrice')}
               value={product.lastPurchasePrice ? formatMoney(product.lastPurchasePrice) : null}
             />
-            <Metric label={t('detail.markup')} value={product.markupPct ? `${product.markupPct} %` : null} />
+            <Metric label={t('detail.markup')} value={product.markupPct ? formatPercent(product.markupPct) : null} />
           </>
         )}
       </dl>
 
-      {tabs.length > 1 && (
-        <div role="tablist" aria-label={t('detail.tabs.label')} className="flex gap-1 overflow-x-auto border-b">
+      <div role="tablist" aria-label={t('detail.tabs.label')} className="flex gap-1 overflow-x-auto border-b">
           {tabs.map((item) => (
             <button
               key={item.key}
@@ -122,8 +130,10 @@ export function ProductDetailPage() {
             </button>
           ))}
         </div>
-      )}
-      {tab === 'overview' ? <Overview product={product} canEdit={isOwner && product.active} /> : <PriceHistory id={product.id} />}
+      {tab === 'overview' && <Overview product={product} canEdit={isOwner && product.active} />}
+      {tab === 'batches' && <BatchesTable productId={product.id} unit={product.unit} />}
+      {tab === 'movements' && <MovementsTable productId={product.id} />}
+      {tab === 'prices' && <PriceHistory id={product.id} />}
     </div>
   )
 }

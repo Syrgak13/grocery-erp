@@ -1,4 +1,17 @@
-import { CircleUser, FolderTree, LayoutDashboard, Package, LogOut, MonitorSmartphone, Settings, ShoppingCart, Users } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  CircleUser,
+  FolderTree,
+  LayoutDashboard,
+  LogOut,
+  MonitorSmartphone,
+  Package,
+  PackagePlus,
+  Settings,
+  ShoppingCart,
+  Truck,
+  Users,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router'
 import { useAccess, useAuth } from '@/shared/auth/useAuth'
@@ -37,7 +50,7 @@ interface NavItem {
 export function AppShell() {
   const { t } = useTranslation()
   const { user, logout } = useAuth()
-  const { isOwner } = useAccess()
+  const { isOwner, can } = useAccess()
   if (!user) return null
 
   const items: NavItem[] = isOwner
@@ -46,6 +59,9 @@ export function AppShell() {
         { to: '/pos', label: t('nav.pos'), icon: ShoppingCart },
         { to: '/catalog/products', label: t('nav.products'), icon: Package },
         { to: '/catalog/categories', label: t('nav.categories'), icon: FolderTree },
+        { to: '/purchases', label: t('nav.purchases'), icon: PackagePlus },
+        { to: '/suppliers', label: t('nav.suppliers'), icon: Truck },
+        { to: '/movements', label: t('nav.movements'), icon: ArrowLeftRight },
         { to: '/staff', label: t('nav.staff'), icon: Users },
         { to: '/settings', label: t('nav.settings'), icon: Settings },
       ]
@@ -53,6 +69,8 @@ export function AppShell() {
         { to: '/pos', label: t('nav.pos'), icon: ShoppingCart },
         { to: '/dashboard', label: t('nav.today'), icon: MonitorSmartphone },
         { to: '/catalog/products', label: t('nav.products'), icon: Package },
+        ...(can('purchase.receive') ? [{ to: '/purchases', label: t('nav.purchases'), icon: PackagePlus }] : []),
+        { to: '/movements', label: t('nav.movements'), icon: ArrowLeftRight },
         { to: '/settings', label: t('nav.settings'), icon: Settings },
       ]
 

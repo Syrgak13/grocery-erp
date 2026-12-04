@@ -66,3 +66,62 @@ export type CategoryView = Present<Omit<Schemas['CategoryView'], 'parentId'>> & 
 export type PriceChangeView = Present<Omit<Schemas['PriceChangeView'], 'oldPrice'>> & { oldPrice: string | null }
 export type ProductRequest = Schemas['ProductRequest']
 export type UpdateProductRequest = Schemas['UpdateProductRequest']
+
+type Nullable<T, K extends keyof T> = Present<Omit<T, K>> & { [P in K]-?: Exclude<T[P], undefined> | null }
+
+export type SupplierOwnerView = Nullable<Schemas['SupplierOwnerView'], 'contactPerson' | 'phone' | 'note' | 'leadTimeDays' | 'orderCycleDays'>
+export type SupplierStaffView = Present<Schemas['SupplierStaffView']>
+export type SupplierView = SupplierOwnerView | SupplierStaffView
+export type SupplierSaveResponse = { supplier: SupplierOwnerView; duplicateName: boolean }
+export type SupplierRequest = Schemas['SupplierRequest']
+
+/** Контакты и сроки поставщика видит только OWNER (FR-047, AC-SUP-04). */
+export function isOwnerSupplierView(view: SupplierView): view is SupplierOwnerView {
+  return 'active' in view
+}
+
+export type PurchaseStatus = 'DRAFT' | 'POSTED' | 'CANCELLED'
+export type PurchaseLineView = Nullable<
+  Schemas['PurchaseLineView'],
+  'expiryDate' | 'productionDate' | 'batchId' | 'batchNumber'
+> & { unit: Unit }
+export type PurchaseView = Omit<
+  Nullable<Schemas['PurchaseView'], 'number' | 'supplier' | 'invoiceNumber' | 'invoiceDate' | 'businessDate' | 'postedAt' | 'cancelledAt'>,
+  'status' | 'lines' | 'supplier'
+> & { status: PurchaseStatus; lines: PurchaseLineView[]; supplier: { id: number; name: string } | null }
+export type PurchaseListItem = Omit<
+  Nullable<Schemas['PurchaseListItem'], 'number' | 'supplierName' | 'invoiceNumber' | 'invoiceDate' | 'postedAt'>,
+  'status'
+> & { status: PurchaseStatus }
+export type PurchasePage = { items: PurchaseListItem[]; page: number; size: number; totalItems: number; totalPages: number }
+export type PurchaseRequest = Schemas['PurchaseRequest']
+export type PostPurchaseRequest = Schemas['PostPurchaseRequest']
+
+export type BatchStatus = 'ACTIVE' | 'DEPLETED' | 'BLOCKED'
+export type BatchStaffView = Omit<Nullable<Schemas['BatchStaffView'], 'expiryDate' | 'productionDate'>, 'status'> & { status: BatchStatus }
+export type BatchOwnerView = Omit<Nullable<Schemas['BatchOwnerView'], 'expiryDate' | 'productionDate'>, 'status'> & { status: BatchStatus }
+export type BatchView = BatchStaffView | BatchOwnerView
+
+/** Закупочную цену партии видит только OWNER (AC-BATCH-06). */
+export function isOwnerBatchView(view: BatchView): view is BatchOwnerView {
+  return 'unitCost' in view
+}
+
+export type MovementType =
+  | 'RECEIPT'
+  | 'RECEIPT_REVERSAL'
+  | 'SALE'
+  | 'CUSTOMER_RETURN'
+  | 'WRITE_OFF'
+  | 'WRITE_OFF_REVERSAL'
+  | 'ADJUSTMENT_PLUS'
+  | 'ADJUSTMENT_MINUS'
+export type MovementStaffView = Omit<Nullable<Schemas['MovementStaffView'], 'batchNumber'>, 'type'> & { type: MovementType }
+export type MovementOwnerView = Omit<Nullable<Schemas['MovementOwnerView'], 'batchNumber'>, 'type'> & { type: MovementType }
+export type MovementView = MovementStaffView | MovementOwnerView
+export type MovementPage = { items: MovementView[]; page: number; size: number; totalItems: number; totalPages: number }
+
+/** Стоимость движения видит только OWNER (FR-074, AC-INV-03). */
+export function isOwnerMovementView(view: MovementView): view is MovementOwnerView {
+  return 'costAmount' in view
+}

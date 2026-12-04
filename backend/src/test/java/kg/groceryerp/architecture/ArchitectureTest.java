@@ -168,4 +168,28 @@ class ArchitectureTest {
         };
     }
 
+
+    /**
+     * springdoc называет схему по простому имени класса: два DTO с одним именем (например, вложенные
+     * {@code Line}) тихо сливаются в одну схему и ломают типы клиента. Повторяющиеся имена — только с {@code @Schema(name)}.
+     */
+    @ArchTest
+    static final ArchRule webDtoSchemaNamesAreUnique = classes()
+            .that().resideInAPackage("..web..").and().areRecords()
+            .should(new ArchCondition<JavaClass>("have a unique OpenAPI schema name") {
+                private final java.util.Map<String, String> seen = new java.util.HashMap<>();
+
+                @Override
+                public void check(JavaClass item, ConditionEvents events) {
+                    String name = item.tryGetAnnotationOfType(io.swagger.v3.oas.annotations.media.Schema.class)
+                            .map(io.swagger.v3.oas.annotations.media.Schema::name)
+                            .filter(value -> !value.isEmpty())
+                            .orElse(item.getSimpleName());
+                    String other = seen.putIfAbsent(name, item.getName());
+                    if (other != null && !other.equals(item.getName())) {
+                        events.add(SimpleConditionEvent.violated(item,
+                                "Schema name " + name + " is used by " + other + " and " + item.getName()));
+                    }
+                }
+            });
 }

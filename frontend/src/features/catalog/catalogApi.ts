@@ -8,6 +8,7 @@ export interface ProductFilters {
   categoryId: number | null
   trackExpiry: boolean
   archived: boolean
+  lowStock: boolean
   page: number
 }
 
@@ -32,6 +33,7 @@ export function productsQuery(filters: ProductFilters) {
               ...(filters.q.trim() ? { q: filters.q.trim() } : {}),
               ...(filters.categoryId !== null ? { categoryId: filters.categoryId } : {}),
               ...(filters.trackExpiry ? { trackExpiry: true } : {}),
+              ...(filters.lowStock ? { lowStock: true } : {}),
               active: !filters.archived,
               page: filters.page,
               size: PAGE_SIZE,

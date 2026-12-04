@@ -10,6 +10,7 @@ import kg.groceryerp.purchases.application.PurchaseDraft;
 public record PurchaseRequest(Long supplierId, String invoiceNumber, LocalDate invoiceDate, List<Line> lines,
                               @Min(0) Long version) {
 
+    @Schema(name = "PurchaseRequestLine")
     public record Line(Long productId,
                        @Schema(type = "string", example = "24") String quantity,
                        @Schema(type = "string", example = "38.50") String unitCost,

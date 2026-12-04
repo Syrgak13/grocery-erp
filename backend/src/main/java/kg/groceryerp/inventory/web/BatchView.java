@@ -9,6 +9,7 @@ import kg.groceryerp.inventory.domain.Batch;
 @Schema(oneOf = {BatchView.Owner.class, BatchView.Staff.class})
 public sealed interface BatchView {
 
+    @Schema(name = "BatchStaffView")
     record Staff(long id, long number, long productId, String sourceType, long sourceId, Instant receivedAt,
                  LocalDate expiryDate, LocalDate productionDate,
                  @Schema(type = "string", example = "24.000") String initialQty,
@@ -16,6 +17,7 @@ public sealed interface BatchView {
                  String status, boolean expired) implements BatchView {
     }
 
+    @Schema(name = "BatchOwnerView")
     record Owner(long id, long number, long productId, String sourceType, long sourceId, Instant receivedAt,
                  LocalDate expiryDate, LocalDate productionDate,
                  @Schema(type = "string", example = "24.000") String initialQty,

@@ -17,9 +17,11 @@ public record PurchaseView(long id, Long number, String status, SupplierRef supp
                            @Schema(type = "string", example = "924.00") String totalAmount,
                            List<Line> lines, Instant createdAt, Instant postedAt, Instant cancelledAt, long version) {
 
+    @Schema(name = "PurchaseSupplierRef")
     public record SupplierRef(long id, String name) {
     }
 
+    @Schema(name = "PurchaseLineView")
     public record Line(long id, int lineNo, long productId, String productName, String unit,
                        @Schema(type = "string", example = "24.000") String quantity,
                        @Schema(type = "string", example = "38.5000") String unitCost,

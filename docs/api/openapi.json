@@ -1778,7 +1778,34 @@
           }
         }
       },
-      "Line" : {
+      "PurchaseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "supplierId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "invoiceDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseRequestLine"
+            }
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          }
+        }
+      },
+      "PurchaseRequestLine" : {
         "type" : "object",
         "properties" : {
           "productId" : {
@@ -1803,30 +1830,66 @@
           }
         }
       },
-      "PurchaseRequest" : {
+      "PurchaseLineView" : {
         "type" : "object",
         "properties" : {
-          "supplierId" : {
+          "id" : {
             "type" : "integer",
             "format" : "int64"
           },
-          "invoiceNumber" : {
+          "lineNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productName" : {
             "type" : "string"
           },
-          "invoiceDate" : {
+          "unit" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string",
+            "example" : "24.000"
+          },
+          "unitCost" : {
+            "type" : "string",
+            "example" : "38.5000"
+          },
+          "lineAmount" : {
+            "type" : "string",
+            "example" : "924.00"
+          },
+          "expiryDate" : {
             "type" : "string",
             "format" : "date"
           },
-          "lines" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/Line"
-            }
+          "productionDate" : {
+            "type" : "string",
+            "format" : "date"
           },
-          "version" : {
+          "batchId" : {
             "type" : "integer",
-            "format" : "int64",
-            "minimum" : 0
+            "format" : "int64"
+          },
+          "batchNumber" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "PurchaseSupplierRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
           }
         }
       },
@@ -1845,7 +1908,7 @@
             "type" : "string"
           },
           "supplier" : {
-            "$ref" : "#/components/schemas/SupplierRef"
+            "$ref" : "#/components/schemas/PurchaseSupplierRef"
           },
           "invoiceNumber" : {
             "type" : "string"
@@ -1865,7 +1928,7 @@
           "lines" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/Line"
+              "$ref" : "#/components/schemas/PurchaseLineView"
             }
           },
           "createdAt" : {
@@ -1883,18 +1946,6 @@
           "version" : {
             "type" : "integer",
             "format" : "int64"
-          }
-        }
-      },
-      "SupplierRef" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "name" : {
-            "type" : "string"
           }
         }
       },
@@ -2563,14 +2614,7 @@
           }
         }
       },
-      "BatchView" : {
-        "oneOf" : [ {
-          "$ref" : "#/components/schemas/Owner"
-        }, {
-          "$ref" : "#/components/schemas/Staff"
-        } ]
-      },
-      "Owner" : {
+      "BatchOwnerView" : {
         "type" : "object",
         "properties" : {
           "id" : {
@@ -2624,7 +2668,7 @@
           }
         }
       },
-      "Staff" : {
+      "BatchStaffView" : {
         "type" : "object",
         "properties" : {
           "id" : {
@@ -2674,11 +2718,130 @@
           }
         }
       },
+      "BatchView" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/BatchOwnerView"
+        }, {
+          "$ref" : "#/components/schemas/BatchStaffView"
+        } ]
+      },
+      "MovementOwnerView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "batchId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "batchNumber" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "qtyDelta" : {
+            "type" : "string",
+            "example" : "-3.000"
+          },
+          "qtyAfterProduct" : {
+            "type" : "string",
+            "example" : "21.000"
+          },
+          "docType" : {
+            "type" : "string"
+          },
+          "docId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unitCost" : {
+            "type" : "string",
+            "example" : "57.5000"
+          },
+          "costAmount" : {
+            "type" : "string",
+            "example" : "-172.50"
+          },
+          "avgCostAfter" : {
+            "type" : "string",
+            "example" : "57.5000"
+          }
+        }
+      },
+      "MovementStaffView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "batchId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "batchNumber" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "qtyDelta" : {
+            "type" : "string",
+            "example" : "-3.000"
+          },
+          "qtyAfterProduct" : {
+            "type" : "string",
+            "example" : "21.000"
+          },
+          "docType" : {
+            "type" : "string"
+          },
+          "docId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "MovementView" : {
         "oneOf" : [ {
-          "$ref" : "#/components/schemas/Owner"
+          "$ref" : "#/components/schemas/MovementOwnerView"
         }, {
-          "$ref" : "#/components/schemas/Staff"
+          "$ref" : "#/components/schemas/MovementStaffView"
         } ]
       },
       "PageResponseMovementView" : {

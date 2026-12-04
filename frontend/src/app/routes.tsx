@@ -1,6 +1,6 @@
 import { Outlet, type RouteObject } from 'react-router'
 import { NotFoundPage } from '@/features/system/NotFoundPage'
-import { RequireAuth, RequireRole } from '@/shared/auth/guards'
+import { RequireAuth, RequirePermission, RequireRole } from '@/shared/auth/guards'
 import { AppShell } from './AppShell'
 import { RootErrorBoundary } from './RootErrorBoundary'
 import { HomeRedirect, RootLayout } from './RootLayout'
@@ -58,6 +58,29 @@ export const routes: RouteObject[] = [
             children: [{ index: true, lazy: async () => ({ Component: (await import('@/features/catalog/ProductFormPage')).ProductFormPage }) }],
           },
           { path: '/catalog/categories', lazy: async () => ({ Component: (await import('@/features/catalog/CategoriesPage')).CategoriesPage }) },
+          { path: '/movements', lazy: async () => ({ Component: (await import('@/features/catalog/MovementsPage')).MovementsPage }) },
+          {
+            path: '/suppliers',
+            element: (
+              <RequireRole role="OWNER">
+                <Outlet />
+              </RequireRole>
+            ),
+            children: [{ index: true, lazy: async () => ({ Component: (await import('@/features/suppliers/SuppliersPage')).SuppliersPage }) }],
+          },
+          {
+            path: '/purchases',
+            element: (
+              <RequirePermission permission="purchase.receive">
+                <Outlet />
+              </RequirePermission>
+            ),
+            children: [
+              { index: true, lazy: async () => ({ Component: (await import('@/features/purchases/PurchaseListPage')).PurchaseListPage }) },
+              { path: 'new', lazy: async () => ({ Component: (await import('@/features/purchases/PurchasePage')).PurchasePage }) },
+              { path: ':id', lazy: async () => ({ Component: (await import('@/features/purchases/PurchasePage')).PurchasePage }) },
+            ],
+          },
           { path: '/profile', lazy: async () => ({ Component: (await import('@/features/auth/ProfilePage')).ProfilePage }) },
           { path: '/settings', lazy: async () => ({ Component: (await import('@/features/settings/SettingsPage')).SettingsPage }) },
           {

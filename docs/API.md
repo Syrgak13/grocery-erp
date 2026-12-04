@@ -182,7 +182,7 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 
 | Метод | Путь | Доступ | Описание |
 |---|---|---|---|
-| GET | `/products` | A (разд.) | Список: фильтры `q` (название без учёта регистра и «ё/е», точный код, точный штрихкод), `categoryId` (с подкатегориями, FR-038), `active`, `trackExpiry`; сортировка `name`, `code`, `retailPrice`, иначе 400 `VALIDATION_SORT_FIELD`. `lowStock` и `qtyOnHand` — со Sprint 3 (D-056) |
+| GET | `/products` | A (разд.) | Список: фильтры `q` (название без учёта регистра и «ё/е», точный код, точный штрихкод), `categoryId` (с подкатегориями, FR-038), `active`, `trackExpiry`; сортировка `name`, `code`, `retailPrice`, иначе 400 `VALIDATION_SORT_FIELD`. `lowStock=true` — товары без доступного остатка (AC-INV-07, R1; D-057) |
 | GET | `/products/lookup?barcode=...` | A (разд.) | Касса: точный поиск по штрихкоду или коду (NFR-001) |
 | GET | `/products/{id}` | A (разд.) | Карточка; OWNER видит `avgCost`, `lastPurchasePrice`, `markupPct` (до первой приёмки `null`) и `unitLocked` (FR-025) |
 | POST | `/products` | O | Создание (FR-021): цена > 0 и ≤ 1 000 000 (`VALIDATION_PRICE`), до 10 штрихкодов (`BARCODE_LIMIT`), код товара — следующий по порядку в магазине |
@@ -214,19 +214,19 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 
 `ProductOwnerResponse` = `ProductStaffResponse` + `avgCost`, `lastPurchasePrice`, `markupPct`, `stockValue`, `preferredSupplier`, `orderMultiple`, `minOrderQty`, `safetyDays`.
 
-`ProductStaffResponse`: `id`, `code`, `name`, `category {id, name}`, `unit`, `retailPrice`, `trackExpiry`, `shelfLifeDays`, `barcodes[]`, `qtyOnHand`, `qtyAvailable`, `active`, `version`.
+`ProductStaffResponse`: `id`, `code`, `name`, `category {id, name}`, `unit`, `retailPrice`, `trackExpiry`, `shelfLifeDays`, `barcodes[]`, `qtyOnHand`, `available` (без истёкших и заблокированных партий, FR-072), `active`, `version`. Архив товара с остатком → 409 `PRODUCT_HAS_STOCK` (`params.qty`).
 
 ### 5.4. Поставщики (`suppliers`)
 
 | Метод | Путь | Доступ | Описание |
 |---|---|---|---|
-| GET | `/suppliers` | A (разд.) | STAFF — только `id`, `name` (FR-047) |
+| GET | `/suppliers` | A (разд.) | Действующие; `includeArchived=true` — только OWNER. STAFF — только `id`, `name` (FR-047) |
 | GET | `/suppliers/{id}` | O | Контакты, сроки |
-| POST, PUT | `/suppliers`, `/suppliers/{id}` | O | `name`, `contactPerson`, `phone`, `note`, `leadTimeDays` (0–60), `orderCycleDays` (1–30) |
-| POST | `/suppliers/{id}/archive` | O | |
-| GET | `/suppliers/{id}/products` | O | Связи товар–поставщик |
-| PUT | `/suppliers/{id}/products/{productId}` | O | `leadTimeDays` (переопределение) |
-| GET | `/suppliers/{id}/purchases` | O | История и суммы, неоплаченное (FR-045, FR-046) |
+| POST, PUT | `/suppliers`, `/suppliers/{id}` | O | `name` (1–120), `contactPerson`, `phone`, `note`, `leadTimeDays` (0–60), `orderCycleDays` (1–30); PUT с `version`. Ответ `{ supplier, duplicateName }`: повторное название — предупреждение, не ошибка (AC-SUP-01) |
+| POST | `/suppliers/{id}/archive`, `/restore` | O | Архивного нельзя выбрать в приёмке: 422 `SUPPLIER_ARCHIVED` |
+| GET | `/suppliers/{id}/products` | O | Связи товар–поставщик (после спринта пополнения, D-057) |
+| PUT | `/suppliers/{id}/products/{productId}` | O | `leadTimeDays` (переопределение; после спринта пополнения) |
+| GET | `/suppliers/{id}/purchases` | O | История и суммы, неоплаченное (FR-045, FR-046; после спринта пополнения) |
 
 ### 5.5. Закупки (`purchases`)
 
@@ -259,23 +259,23 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 }
 ```
 
-Валидация строки: `quantity > 0`, по правилам единицы (BR-062); `unitCost` 0–1 000 000 с 4 знаками; `expiryDate` обязательна при `trackExpiry`, запрещена без него; `productionDate ≤ expiryDate`. Проверка `expiryDate ≥ сегодня` и подозрительно долгого срока выполняется при проведении.
+Валидация строки (при сохранении черновика): `quantity > 0` и ≤ 999 999, целое для PCS, до 3 знаков для KG/L (BR-062); `unitCost` 0–1 000 000 с 4 знаками; `expiryDate` обязательна при `trackExpiry` (`EXPIRY_REQUIRED`), запрещена без него (`EXPIRY_NOT_ALLOWED`); `productionDate ≤ expiryDate`; товар активен (`PRODUCT_ARCHIVED`); до 200 строк. Ошибки — у полей `lines[i].quantity` и т. п. Проверка `expiryDate ≥ сегодня` (422 `EXPIRED_ON_RECEIPT`) и предупреждения выполняются при проведении. `purchaseOrderId` — после заказов поставщику (D-057).
 
-`PostPurchaseRequest`: `{ "confirmZeroCost": false, "confirmSuspiciousExpiry": false }`. Ответ 200 — документ со статусом POSTED, номером и созданными партиями `[{ lineNo, batchId, batchNumber }]`. Предупреждения без подтверждения → 422 `CONFIRMATION_REQUIRED` с `params.warnings`.
+`PostPurchaseRequest`: `{ "confirmZeroCost": false, "confirmSuspiciousExpiry": false }`, заголовок `Idempotency-Key` (UUID) обязателен (`IDEMPOTENCY_KEY_REQUIRED`). Ответ 200 — `PurchaseView` со статусом POSTED, номером, `businessDate` и партией у каждой строки (`batchId`, `batchNumber`). Повтор с тем же ключом и телом возвращает тот же документ с заголовком `Idempotent-Replayed: true`; тот же ключ с другим телом — 409 `IDEMPOTENCY_CONFLICT`. Предупреждения без подтверждения → 422 `CONFIRMATION_REQUIRED` с `params.warnings: [{ "line": 0, "code": "EXPIRY_SUSPICIOUS" | "ZERO_COST" }]` (D-057). Отмена `POST /purchases/{id}/cancel` тоже требует `Idempotency-Key`; не проведённый документ → 409 `DOCUMENT_NOT_POSTED`.
 
 ### 5.6. Склад (`inventory`)
 
 | Метод | Путь | Доступ | Описание |
 |---|---|---|---|
-| GET | `/stock` | A (разд.) | Остатки: `categoryId`, `filter=LOW|EXPIRING|EXPIRED`, `q` (FR-073) |
+| GET | `/stock` | A (разд.) | Остатки: `categoryId`, `filter=LOW|EXPIRING|EXPIRED`, `q` (FR-073). В R1 — `GET /products?lowStock=true` и поля `qtyOnHand`, `available` товара (D-057) |
 | GET | `/stock/value` | O | Стоимость склада по средней (FR-076) |
 | GET | `/stock/as-of?date=` | O | Остатки на дату (FR-077) |
-| GET | `/products/{id}/batches` | A (разд.) | Партии товара по возрастанию срока (FR-062); `unitCost` только OWNER |
+| GET | `/products/{id}/batches` | A (разд.) | Партии товара по возрастанию срока, без срока — в конце (FR-062); по умолчанию только с остатком, `all=true` — все; `unitCost` только OWNER; `expired` — срок истёк на бизнес-дату |
 | GET | `/batches/{id}` | A (разд.) | |
 | POST | `/batches/{id}/block`, `/unblock` | O | FR-063 |
 | PUT | `/batches/{id}/markdown` | O | `{ "price": "45.00" }` < розничной (BR-084) |
 | DELETE | `/batches/{id}/markdown` | O | Снять уценку |
-| GET | `/movements` | A (разд.) | `productId`, `batchId`, `type`, `from`, `to`; курсорная пагинация; STAFF — без стоимостей (FR-074) |
+| GET | `/movements` | A (разд.) | `productId`, `batchId`, `page`, `size` (≤ 100), новые сверху; STAFF — без `unitCost`, `costAmount`, `avgCostAfter` (FR-074). `type`, `from`, `to` и курсор — позже (D-057) |
 | GET | `/write-offs` | P:stock.writeoff (разд.) | |
 | POST | `/write-offs` | P:stock.writeoff | Проведение списания, `Idempotency-Key` |
 | POST | `/write-offs/bulk-expired/preview` | O | Список истёкших партий и сумма |

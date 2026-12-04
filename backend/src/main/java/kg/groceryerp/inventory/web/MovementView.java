@@ -9,12 +9,14 @@ import kg.groceryerp.inventory.domain.StockMovement;
 @Schema(oneOf = {MovementView.Owner.class, MovementView.Staff.class})
 public sealed interface MovementView {
 
+    @Schema(name = "MovementStaffView")
     record Staff(long id, Instant createdAt, LocalDate businessDate, String type, long productId, String productName,
                  long batchId, Long batchNumber, @Schema(type = "string", example = "-3.000") String qtyDelta,
                  @Schema(type = "string", example = "21.000") String qtyAfterProduct, String docType, long docId)
             implements MovementView {
     }
 
+    @Schema(name = "MovementOwnerView")
     record Owner(long id, Instant createdAt, LocalDate businessDate, String type, long productId, String productName,
                  long batchId, Long batchNumber, @Schema(type = "string", example = "-3.000") String qtyDelta,
                  @Schema(type = "string", example = "21.000") String qtyAfterProduct, String docType, long docId,

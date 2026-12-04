@@ -1,4 +1,5 @@
 import type {
+  BatchOwnerView,
   CategoryView,
   LoginResponse,
   Me,
@@ -6,8 +7,11 @@ import type {
   ProductPage,
   ProductStaffView,
   ProductView,
+  PurchaseLineView,
+  PurchaseView,
   StaffList,
   StaffView,
+  SupplierOwnerView,
 } from '@/shared/api/types'
 
 export const API = `${window.location.origin}/api/v1`
@@ -66,6 +70,8 @@ export function product(overrides: Partial<ProductOwnerView> = {}): ProductOwner
     barcodes: [{ id: 501, barcode: '4870001234560' }],
     active: true,
     version: 0,
+    qtyOnHand: '0.000',
+    available: '0.000',
     unitLocked: false,
     avgCost: null,
     lastPurchasePrice: null,
@@ -90,4 +96,75 @@ export function productPage(items: ProductView[]): ProductPage {
 
 export function category(overrides: Partial<CategoryView> = {}): CategoryView {
   return { id: 5, parentId: null, name: 'Молочные', version: 0, ...overrides }
+}
+
+export function supplier(overrides: Partial<SupplierOwnerView> = {}): SupplierOwnerView {
+  return {
+    id: 301,
+    name: 'ОсОО «Шоро»',
+    contactPerson: 'Айбек',
+    phone: '+996555000111',
+    note: null,
+    leadTimeDays: 2,
+    orderCycleDays: 7,
+    active: true,
+    version: 0,
+    ...overrides,
+  }
+}
+
+export function purchase(overrides: Partial<PurchaseView> = {}): PurchaseView {
+  return {
+    id: 401,
+    number: null,
+    status: 'DRAFT',
+    supplier: { id: 301, name: 'ОсОО «Шоро»' },
+    invoiceNumber: null,
+    invoiceDate: null,
+    businessDate: null,
+    totalAmount: '0.00',
+    lines: [],
+    createdAt: '2026-12-04T04:00:00Z',
+    postedAt: null,
+    cancelledAt: null,
+    version: 0,
+    ...overrides,
+  }
+}
+
+export function purchaseLine(overrides: Partial<PurchaseLineView> = {}): PurchaseLineView {
+  return {
+    id: 501,
+    lineNo: 1,
+    productId: 101,
+    productName: 'Кефир 1 л',
+    unit: 'PCS',
+    quantity: '24.000',
+    unitCost: '38.5000',
+    lineAmount: '924.00',
+    expiryDate: '2026-12-14',
+    productionDate: null,
+    batchId: null,
+    batchNumber: null,
+    ...overrides,
+  }
+}
+
+export function batch(overrides: Partial<BatchOwnerView> = {}): BatchOwnerView {
+  return {
+    id: 601,
+    number: 7,
+    productId: 101,
+    sourceType: 'PURCHASE',
+    sourceId: 401,
+    receivedAt: '2026-12-04T04:00:00Z',
+    expiryDate: '2026-12-14',
+    productionDate: null,
+    initialQty: '24.000',
+    qtyOnHand: '20.000',
+    status: 'ACTIVE',
+    expired: false,
+    unitCost: '38.5000',
+    ...overrides,
+  }
 }

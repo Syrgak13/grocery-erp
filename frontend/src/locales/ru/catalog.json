@@ -17,7 +17,8 @@
       "avgCost": "Себестоимость",
       "markup": "Наценка",
       "trackExpiry": "Учёт сроков",
-      "status": "Статус"
+      "status": "Статус",
+      "stock": "Остаток"
     },
     "code": "Код {{code}}",
     "yes": "Да",
@@ -30,7 +31,9 @@
     "loadFailed": "Не удалось загрузить товары.",
     "prev": "Назад",
     "next": "Вперёд",
-    "pageOf": "Страница {{page}} из {{pages}}"
+    "pageOf": "Страница {{page}} из {{pages}}",
+    "lowStockOnly": "Нет в наличии",
+    "stockShort": "Остаток: {{qty}}"
   },
   "detail": {
     "back": "К товарам",
@@ -50,7 +53,9 @@
     "tabs": {
       "label": "Разделы карточки",
       "overview": "Обзор",
-      "prices": "История цен"
+      "prices": "История цен",
+      "batches": "Партии",
+      "movements": "Движения"
     },
     "unit": "Единица",
     "trackExpiry": "Учёт сроков",
@@ -71,7 +76,9 @@
     "changedAt": "Когда",
     "oldPrice": "Было",
     "newPrice": "Стало",
-    "initialPrice": "Начальная цена"
+    "initialPrice": "Начальная цена",
+    "onHand": "Остаток",
+    "available": "Доступно к продаже"
   },
   "form": {
     "createTitle": "Новый товар",

@@ -45,3 +45,8 @@ export function formatAmount(value: MoneyValue): string {
 export function sumMoney(values: readonly MoneyValue[]): Big {
   return values.reduce<Big>((total, value) => total.plus(value), new Big(0))
 }
+
+/** Процент из строки API («42.86») → «42,86 %». */
+export function formatPercent(value: MoneyValue): string {
+  return `${formatAmount(value)} %`
+}

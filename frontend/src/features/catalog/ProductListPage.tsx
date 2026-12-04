@@ -7,7 +7,8 @@ import { problemOf } from '@/shared/api/call'
 import { problemText } from '@/shared/api/problem'
 import { isOwnerProductView, type ProductView } from '@/shared/api/types'
 import { useAccess } from '@/shared/auth/useAuth'
-import { formatMoney } from '@/shared/lib/money'
+import { formatMoney, formatPercent } from '@/shared/lib/money'
+import { formatQuantityNumber } from '@/shared/lib/quantity'
 import { Alert } from '@/shared/ui/alert'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -29,6 +30,7 @@ function readFilters(params: URLSearchParams): ProductFilters {
     categoryId: Number.isSafeInteger(categoryId) && categoryId > 0 ? categoryId : null,
     trackExpiry: params.get('trackExpiry') === 'true',
     archived: params.get('archived') === 'true',
+    lowStock: params.get('lowStock') === 'true',
     page: Number.isSafeInteger(page) && page > 0 ? page : 0,
   }
 }
@@ -38,7 +40,7 @@ export function ProductListPage() {
   const { t } = useTranslation('catalog')
   const { t: tc } = useTranslation()
   const { isOwner } = useAccess()
-  const ids = { search: useId(), category: useId(), expiry: useId(), archived: useId() }
+  const ids = { search: useId(), category: useId(), expiry: useId(), archived: useId(), lowStock: useId() }
   const [params, setParams] = useSearchParams()
   const filters = readFilters(params)
   const deferred = useDeferredValue(filters)
@@ -52,10 +54,11 @@ export function ProductListPage() {
     if (next.categoryId !== null) search.set('categoryId', String(next.categoryId))
     if (next.trackExpiry) search.set('trackExpiry', 'true')
     if (next.archived) search.set('archived', 'true')
+    if (next.lowStock) search.set('lowStock', 'true')
     if (next.page > 0) search.set('page', String(next.page))
     setParams(search, { replace: true })
   }
-  const filtered = filters.q !== '' || filters.categoryId !== null || filters.trackExpiry || filters.archived
+  const filtered = filters.q !== '' || filters.categoryId !== null || filters.trackExpiry || filters.archived || filters.lowStock
 
   const data = list.data
   return (
@@ -75,7 +78,7 @@ export function ProductListPage() {
         }
       />
       <Card>
-        <CardContent className="grid gap-3 pt-4 md:grid-cols-[2fr_1fr_auto_auto] md:items-end">
+        <CardContent className="grid gap-3 pt-4 md:grid-cols-[2fr_1fr_auto_auto_auto] md:items-end">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={ids.search}>{t('products.searchLabel')}</Label>
             <Input
@@ -105,6 +108,10 @@ export function ProductListPage() {
           <div className="flex items-center gap-2">
             <Switch id={ids.expiry} checked={filters.trackExpiry} onCheckedChange={(value) => update({ trackExpiry: value })} />
             <Label htmlFor={ids.expiry}>{t('products.trackExpiryOnly')}</Label>
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch id={ids.lowStock} checked={filters.lowStock} onCheckedChange={(value) => update({ lowStock: value })} />
+            <Label htmlFor={ids.lowStock}>{t('products.lowStockOnly')}</Label>
           </div>
           <div className="flex items-center gap-2">
             <Switch id={ids.archived} checked={filters.archived} onCheckedChange={(value) => update({ archived: value })} />
@@ -137,7 +144,7 @@ export function ProductListPage() {
                   <TableHead>{t('products.columns.name')}</TableHead>
                   <TableHead>{t('products.columns.category')}</TableHead>
                   <TableHead className="text-right">{t('products.columns.price')}</TableHead>
-                  <TableHead>{t('products.columns.unit')}</TableHead>
+                  <TableHead className="text-right">{t('products.columns.stock')}</TableHead>
                   {isOwner && <TableHead className="text-right">{t('products.columns.avgCost')}</TableHead>}
                   {isOwner && <TableHead className="text-right">{t('products.columns.markup')}</TableHead>}
                   <TableHead>{t('products.columns.trackExpiry')}</TableHead>
@@ -153,14 +160,16 @@ export function ProductListPage() {
                     </TableCell>
                     <TableCell>{product.category?.name ?? tc('dash')}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatMoney(product.retailPrice)}</TableCell>
-                    <TableCell>{tc(`units.${product.unit}`)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatQuantityNumber(product.qtyOnHand, product.unit)} {tc(`units.${product.unit}`)}
+                    </TableCell>
                     {isOwnerProductView(product) && (
                       <TableCell className="text-right tabular-nums">
                         {product.avgCost ? formatMoney(product.avgCost) : tc('dash')}
                       </TableCell>
                     )}
                     {isOwnerProductView(product) && (
-                      <TableCell className="text-right tabular-nums">{product.markupPct ? `${product.markupPct} %` : tc('dash')}</TableCell>
+                      <TableCell className="text-right tabular-nums">{product.markupPct ? formatPercent(product.markupPct) : tc('dash')}</TableCell>
                     )}
                     <TableCell>{product.trackExpiry ? t('products.yes') : t('products.no')}</TableCell>
                     <TableCell>{!product.active && <Badge>{t('products.archivedBadge')}</Badge>}</TableCell>
@@ -176,7 +185,8 @@ export function ProductListPage() {
                   <CardContent className="flex flex-col gap-1 pt-4">
                     <ProductLink product={product} />
                     <span className="text-sm tabular-nums">
-                      {formatMoney(product.retailPrice)} · {tc(`units.${product.unit}`)}
+                      {formatMoney(product.retailPrice)} ·{' '}
+                      {t('products.stockShort', { qty: `${formatQuantityNumber(product.qtyOnHand, product.unit)} ${tc(`units.${product.unit}`)}` })}
                     </span>
                     {!product.active && <Badge className="self-start">{t('products.archivedBadge')}</Badge>}
                   </CardContent>

@@ -4,8 +4,11 @@ import auth from '@/locales/ru/auth.json'
 import catalog from '@/locales/ru/catalog.json'
 import common from '@/locales/ru/common.json'
 import errors from '@/locales/ru/errors.json'
+import inventory from '@/locales/ru/inventory.json'
+import purchases from '@/locales/ru/purchases.json'
 import settings from '@/locales/ru/settings.json'
 import staff from '@/locales/ru/staff.json'
+import suppliers from '@/locales/ru/suppliers.json'
 import validation from '@/locales/ru/validation.json'
 
 /**
@@ -14,7 +17,7 @@ import validation from '@/locales/ru/validation.json'
  * загружаются сразу; разделение по маршрутам — когда это заметно скажется на размере сборки.
  */
 export const resources = {
-  ru: { common, errors, validation, auth, staff, settings, catalog },
+  ru: { common, errors, validation, auth, staff, settings, catalog, suppliers, purchases, inventory },
 } as const
 
 export const defaultNS = 'common'
@@ -23,7 +26,7 @@ void i18n.use(initReactI18next).init({
   lng: 'ru',
   fallbackLng: 'ru',
   supportedLngs: ['ru'],
-  ns: ['common', 'errors', 'validation', 'auth', 'staff', 'settings', 'catalog'],
+  ns: ['common', 'errors', 'validation', 'auth', 'staff', 'settings', 'catalog', 'suppliers', 'purchases', 'inventory'],
   defaultNS,
   resources,
   interpolation: { escapeValue: false },

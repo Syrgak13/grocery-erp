@@ -72,7 +72,10 @@
     "staff": "Сотрудники",
     "settings": "Настройки",
     "products": "Товары",
-    "categories": "Категории"
+    "categories": "Категории",
+    "purchases": "Приёмка",
+    "suppliers": "Поставщики",
+    "movements": "Движения"
   },
   "shell": {
     "skipToContent": "Перейти к содержимому",

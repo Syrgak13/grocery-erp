@@ -759,7 +759,17 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
-        Line: {
+        PurchaseRequest: {
+            /** Format: int64 */
+            supplierId?: number;
+            invoiceNumber?: string;
+            /** Format: date */
+            invoiceDate?: string;
+            lines?: components["schemas"]["PurchaseRequestLine"][];
+            /** Format: int64 */
+            version?: number;
+        };
+        PurchaseRequestLine: {
             /** Format: int64 */
             productId?: number;
             /** @example 24 */
@@ -771,15 +781,34 @@ export interface components {
             /** Format: date */
             productionDate?: string;
         };
-        PurchaseRequest: {
+        PurchaseLineView: {
             /** Format: int64 */
-            supplierId?: number;
-            invoiceNumber?: string;
+            id?: number;
+            /** Format: int32 */
+            lineNo?: number;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            /** @example 24.000 */
+            quantity?: string;
+            /** @example 38.5000 */
+            unitCost?: string;
+            /** @example 924.00 */
+            lineAmount?: string;
             /** Format: date */
-            invoiceDate?: string;
-            lines?: components["schemas"]["Line"][];
+            expiryDate?: string;
+            /** Format: date */
+            productionDate?: string;
             /** Format: int64 */
-            version?: number;
+            batchId?: number;
+            /** Format: int64 */
+            batchNumber?: number;
+        };
+        PurchaseSupplierRef: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
         };
         PurchaseView: {
             /** Format: int64 */
@@ -787,7 +816,7 @@ export interface components {
             /** Format: int64 */
             number?: number;
             status?: string;
-            supplier?: components["schemas"]["SupplierRef"];
+            supplier?: components["schemas"]["PurchaseSupplierRef"];
             invoiceNumber?: string;
             /** Format: date */
             invoiceDate?: string;
@@ -795,7 +824,7 @@ export interface components {
             businessDate?: string;
             /** @example 924.00 */
             totalAmount?: string;
-            lines?: components["schemas"]["Line"][];
+            lines?: components["schemas"]["PurchaseLineView"][];
             /** Format: date-time */
             createdAt?: string;
             /** Format: date-time */
@@ -804,11 +833,6 @@ export interface components {
             cancelledAt?: string;
             /** Format: int64 */
             version?: number;
-        };
-        SupplierRef: {
-            /** Format: int64 */
-            id?: number;
-            name?: string;
         };
         UpdateProductRequest: {
             name?: string;
@@ -1073,8 +1097,7 @@ export interface components {
             /** Format: date-time */
             changedAt?: string;
         };
-        BatchView: components["schemas"]["Owner"] | components["schemas"]["Staff"];
-        Owner: {
+        BatchOwnerView: {
             /** Format: int64 */
             id?: number;
             /** Format: int64 */
@@ -1099,7 +1122,7 @@ export interface components {
             /** @example 38.5000 */
             unitCost?: string;
         };
-        Staff: {
+        BatchStaffView: {
             /** Format: int64 */
             id?: number;
             /** Format: int64 */
@@ -1122,7 +1145,60 @@ export interface components {
             status?: string;
             expired?: boolean;
         };
-        MovementView: components["schemas"]["Owner"] | components["schemas"]["Staff"];
+        BatchView: components["schemas"]["BatchOwnerView"] | components["schemas"]["BatchStaffView"];
+        MovementOwnerView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date */
+            businessDate?: string;
+            type?: string;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            /** Format: int64 */
+            batchId?: number;
+            /** Format: int64 */
+            batchNumber?: number;
+            /** @example -3.000 */
+            qtyDelta?: string;
+            /** @example 21.000 */
+            qtyAfterProduct?: string;
+            docType?: string;
+            /** Format: int64 */
+            docId?: number;
+            /** @example 57.5000 */
+            unitCost?: string;
+            /** @example -172.50 */
+            costAmount?: string;
+            /** @example 57.5000 */
+            avgCostAfter?: string;
+        };
+        MovementStaffView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date */
+            businessDate?: string;
+            type?: string;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            /** Format: int64 */
+            batchId?: number;
+            /** Format: int64 */
+            batchNumber?: number;
+            /** @example -3.000 */
+            qtyDelta?: string;
+            /** @example 21.000 */
+            qtyAfterProduct?: string;
+            docType?: string;
+            /** Format: int64 */
+            docId?: number;
+        };
+        MovementView: components["schemas"]["MovementOwnerView"] | components["schemas"]["MovementStaffView"];
         PageResponseMovementView: {
             items?: components["schemas"]["MovementView"][];
             /** Format: int32 */
