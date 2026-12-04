@@ -146,6 +146,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Изменить расход; нужна version, в аудит — старое и новое значение (FR-163) */
+        put: operations["update_4"];
+        post?: never;
+        /** Удалить расход: мягкое удаление с записью в аудит (FR-163) */
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expense-categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Переименовать или вернуть из архива свою категорию; стандартную — EXPENSE_CATEGORY_SYSTEM */
+        put: operations["update_5"];
+        post?: never;
+        /** Убрать свою категорию в архив; стандартную нельзя (EXPENSE_CATEGORY_SYSTEM) */
+        delete: operations["archive"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories/{id}": {
         parameters: {
             query?: never;
@@ -155,7 +191,7 @@ export interface paths {
         };
         get?: never;
         /** Переименовать или перенести категорию */
-        put: operations["update_4"];
+        put: operations["update_6"];
         post?: never;
         delete?: never;
         options?: never;
@@ -364,7 +400,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** В архив: прошлые приёмки остаются, в новых поставщика выбрать нельзя (FR-042) */
-        post: operations["archive"];
+        post: operations["archive_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -623,7 +659,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** В архив: товар пропадает из кассы, штрихкоды освобождаются (FR-023) */
-        post: operations["archive_1"];
+        post: operations["archive_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -647,6 +683,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Расходы за период (по умолчанию — текущий месяц) и итоги по категориям (FR-164) */
+        get: operations["list_7"];
+        put?: never;
+        /** Записать расход (FR-161): сумма > 0 и ≤ 10 000 000,00 */
+        post: operations["create_5"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expense-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Категории: стандартные, затем свои (включая архивные) */
+        get: operations["list_8"];
+        put?: never;
+        /** Своя категория (AC-EXPN-05); название уникально без учёта регистра */
+        post: operations["create_6"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -655,10 +727,10 @@ export interface paths {
             cookie?: never;
         };
         /** Активные категории (плоский список; дерево строит клиент по parentId) */
-        get: operations["list_7"];
+        get: operations["list_9"];
         put?: never;
         /** Создать категорию или подкатегорию (не глубже двух уровней) */
-        post: operations["create_5"];
+        post: operations["create_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -675,7 +747,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Архивировать пустую категорию (FR-032) */
-        post: operations["archive_2"];
+        post: operations["archive_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -864,7 +936,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** Удалить черновик */
-        delete: operations["delete_1"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -896,6 +968,125 @@ export interface paths {
         };
         /** Число и сумма своих чеков за сегодня (FR-158) */
         get: operations["mySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{name}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Экспорт отчёта в CSV (FR-155): UTF-8 с BOM, «;», первая строка — пометка FR-157 */
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/write-offs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Списания по причинам, товарам или категориям (FR-126); отмены вычитаются */
+        get: operations["writeOffs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Отчёт о продажах (FR-151): выручка до и после скидок, чеки, средний чек */
+        get: operations["sales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/pnl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Управленческий P&L (FR-153): валовая прибыль − потери − расходы */
+        get: operations["pnl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/margin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Маржинальность товаров и категорий, топ-20 по прибыли и по выручке (FR-154) */
+        get: operations["margin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/gross-profit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Валовая прибыль (FR-152): чистая выручка − себестоимость из строк продаж */
+        get: operations["grossProfit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/discounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Скидки по дням или кассирам (FR-107): на строку, на чек, уценка партий */
+        get: operations["discounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -998,6 +1189,23 @@ export interface paths {
         };
         /** Журнал движений, новые сверху; STAFF — без стоимостей (FR-071, FR-074) */
         get: operations["movements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Продажи сегодня, в тот же день прошлой недели и с начала месяца (FR-171) */
+        get: operations["owner"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1431,6 +1639,50 @@ export interface components {
             favorite?: boolean;
             /** Format: int32 */
             sortOrder?: number;
+        };
+        ExpenseRequest: {
+            /** Format: date */
+            expenseDate?: string;
+            /** Format: int64 */
+            categoryId?: number;
+            /** @example 5000.00 */
+            amount?: string;
+            /** @enum {string} */
+            paymentMethod?: "CASH" | "CARD" | "TRANSFER" | "OTHER";
+            comment?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        ExpenseView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: date */
+            expenseDate?: string;
+            /** Format: int64 */
+            categoryId?: number;
+            categoryName?: string;
+            /** @example 5000.00 */
+            amount?: string;
+            /** @enum {string} */
+            paymentMethod?: "CASH" | "CARD" | "TRANSFER" | "OTHER";
+            comment?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        ExpenseCategoryRequest: {
+            name?: string;
+            active?: boolean;
+            /** Format: int64 */
+            version?: number;
+        };
+        ExpenseCategoryView: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            system?: boolean;
+            active?: boolean;
+            /** Format: int64 */
+            version?: number;
         };
         UpdateCategoryRequest: {
             /** Format: int64 */
@@ -2130,6 +2382,100 @@ export interface components {
             /** @example 1250.00 */
             totalAmount?: string;
         };
+        WriteOffReportResponse: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            groupBy?: string;
+            rows?: components["schemas"]["WriteOffReportRow"][];
+            totalCost?: string;
+            disclaimer?: string;
+        };
+        WriteOffReportRow: {
+            key?: string;
+            label?: string;
+            unit?: string;
+            /** Format: int64 */
+            documents?: number;
+            quantity?: string | null;
+            cost?: string;
+        };
+        SalesReportResponse: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            groupBy?: string;
+            rows?: components["schemas"]["SalesReportRow"][];
+            totals?: components["schemas"]["SalesReportRow"];
+            disclaimer?: string;
+        };
+        SalesReportRow: {
+            key?: string;
+            label?: string;
+            unit?: string;
+            /** Format: int64 */
+            saleCount?: number;
+            quantity?: string;
+            grossSales?: string;
+            markdown?: string;
+            lineDiscounts?: string;
+            receiptDiscounts?: string;
+            discounts?: string;
+            salesRevenue?: string;
+            returns?: string;
+            netRevenue?: string;
+            averageCheck?: string | null;
+            costOfSales?: string;
+            grossProfit?: string;
+            grossMarginPct?: string | null;
+        };
+        PnlExpenseCategory: {
+            /** Format: int64 */
+            categoryId?: number;
+            name?: string;
+            amount?: string;
+        };
+        PnlExpenses: {
+            total?: string;
+            byCategory?: components["schemas"]["PnlExpenseCategory"][];
+        };
+        PnlLosses: {
+            writeOffs?: string;
+            stockCountNet?: string;
+            total?: string;
+        };
+        PnlResponse: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            grossSales?: string;
+            discounts?: string;
+            salesRevenue?: string;
+            returns?: string;
+            netRevenue?: string;
+            costOfSales?: string;
+            grossProfit?: string;
+            grossMarginPct?: string | null;
+            losses?: components["schemas"]["PnlLosses"];
+            expenses?: components["schemas"]["PnlExpenses"];
+            operatingProfit?: string;
+            disclaimer?: string;
+        };
+        MarginReportResponse: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            products?: components["schemas"]["SalesReportRow"][];
+            categories?: components["schemas"]["SalesReportRow"][];
+            topByProfit?: components["schemas"]["SalesReportRow"][];
+            topByRevenue?: components["schemas"]["SalesReportRow"][];
+            totals?: components["schemas"]["SalesReportRow"];
+            disclaimer?: string;
+        };
         PageResponsePurchaseListItem: {
             items?: components["schemas"]["PurchaseListItem"][];
             /** Format: int32 */
@@ -2281,6 +2627,59 @@ export interface components {
             totalItems?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        ExpenseCategoryTotal: {
+            /** Format: int64 */
+            categoryId?: number;
+            name?: string;
+            /** @example 5000.00 */
+            amount?: string;
+        };
+        ExpenseListResponse: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            items?: components["schemas"]["ExpenseView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int32 */
+            totalPages?: number;
+            /** @example 8000.00 */
+            total?: string;
+            byCategory?: components["schemas"]["ExpenseCategoryTotal"][];
+        };
+        DashboardDay: {
+            /** Format: date */
+            date?: string;
+            /** Format: int64 */
+            saleCount?: number;
+            salesRevenue?: string;
+            grossProfit?: string;
+        };
+        DashboardFigures: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            /** Format: int64 */
+            saleCount?: number;
+            salesRevenue?: string;
+            averageCheck?: string | null;
+            grossProfit?: string;
+        };
+        OwnerDashboardResponse: {
+            /** Format: date */
+            businessDate?: string;
+            today?: components["schemas"]["DashboardFigures"];
+            sameDayLastWeek?: components["schemas"]["DashboardFigures"];
+            monthToDate?: components["schemas"]["DashboardFigures"];
+            monthDays?: components["schemas"]["DashboardDay"][];
+            disclaimer?: string;
         };
     };
     responses: never;
@@ -2626,6 +3025,100 @@ export interface operations {
         };
     };
     update_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseView"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseCategoryView"];
+                };
+            };
+        };
+    };
+    archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseCategoryView"];
+                };
+            };
+        };
+    };
+    update_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -2996,7 +3489,7 @@ export interface operations {
             };
         };
     };
-    archive: {
+    archive_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3466,7 +3959,7 @@ export interface operations {
             };
         };
     };
-    archive_1: {
+    archive_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -3519,6 +4012,100 @@ export interface operations {
     };
     list_7: {
         parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                categoryId?: number;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseListResponse"];
+                };
+            };
+        };
+    };
+    create_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseView"];
+                };
+            };
+        };
+    };
+    list_8: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseCategoryView"][];
+                };
+            };
+        };
+    };
+    create_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseCategoryView"];
+                };
+            };
+        };
+    };
+    list_9: {
+        parameters: {
             query?: never;
             header?: never;
             path?: never;
@@ -3537,7 +4124,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3561,7 +4148,7 @@ export interface operations {
             };
         };
     };
-    archive_2: {
+    archive_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -3817,7 +4404,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -3875,6 +4462,175 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SaleSummaryView"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: {
+                format?: string;
+                from?: string;
+                to?: string;
+                groupBy?: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    writeOffs: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                groupBy?: "REASON" | "PRODUCT" | "CATEGORY";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WriteOffReportResponse"];
+                };
+            };
+        };
+    };
+    sales: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                groupBy?: "DAY" | "PRODUCT" | "CATEGORY" | "CASHIER" | "PAYMENT_METHOD";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalesReportResponse"];
+                };
+            };
+        };
+    };
+    pnl: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PnlResponse"];
+                };
+            };
+        };
+    };
+    margin: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MarginReportResponse"];
+                };
+            };
+        };
+    };
+    grossProfit: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                groupBy?: "DAY" | "PRODUCT" | "CATEGORY" | "CASHIER" | "PAYMENT_METHOD";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalesReportResponse"];
+                };
+            };
+        };
+    };
+    discounts: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                groupBy?: "DAY" | "PRODUCT" | "CATEGORY" | "CASHIER" | "PAYMENT_METHOD";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalesReportResponse"];
                 };
             };
         };
@@ -4008,6 +4764,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseMovementView"];
+                };
+            };
+        };
+    };
+    owner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OwnerDashboardResponse"];
                 };
             };
         };

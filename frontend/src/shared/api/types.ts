@@ -444,3 +444,144 @@ export interface SaleSummary {
   count: number
   totalAmount: string
 }
+
+// Sprint 6: расходы, отчёты, панель владельца (API.md §5.11–5.12, D-060)
+export type ExpensePaymentMethod = 'CASH' | 'CARD' | 'TRANSFER' | 'OTHER'
+export const EXPENSE_PAYMENT_METHODS: readonly ExpensePaymentMethod[] = ['CASH', 'CARD', 'TRANSFER', 'OTHER']
+export type ExpenseRequest = Schemas['ExpenseRequest']
+
+export interface ExpenseCategoryView {
+  id: number
+  name: string
+  system: boolean
+  active: boolean
+  version: number
+}
+
+export interface ExpenseView {
+  id: number
+  expenseDate: string
+  categoryId: number
+  categoryName: string
+  amount: string
+  paymentMethod: ExpensePaymentMethod
+  comment: string | null
+  version: number
+}
+
+export interface ExpenseCategoryTotal {
+  categoryId: number
+  name: string
+  amount: string
+}
+
+export interface ExpenseListResponse {
+  from: string
+  to: string
+  items: ExpenseView[]
+  page: number
+  size: number
+  totalItems: number
+  totalPages: number
+  total: string
+  byCategory: ExpenseCategoryTotal[]
+}
+
+export type SalesGrouping = 'DAY' | 'PRODUCT' | 'CATEGORY' | 'CASHIER' | 'PAYMENT_METHOD'
+export const SALES_GROUPINGS: readonly SalesGrouping[] = ['DAY', 'PRODUCT', 'CATEGORY', 'CASHIER', 'PAYMENT_METHOD']
+export type LossGrouping = 'REASON' | 'PRODUCT' | 'CATEGORY'
+export const LOSS_GROUPINGS: readonly LossGrouping[] = ['REASON', 'PRODUCT', 'CATEGORY']
+
+/** Строка отчёта о продажах, прибыли, маржинальности и скидках; key = "0" у «без категории». */
+export interface SalesReportRow {
+  key: string
+  label: string | null
+  unit: Unit | null
+  saleCount: number
+  quantity: string | null
+  grossSales: string
+  markdown: string
+  lineDiscounts: string
+  receiptDiscounts: string
+  discounts: string
+  salesRevenue: string
+  returns: string
+  netRevenue: string
+  averageCheck: string | null
+  costOfSales: string
+  grossProfit: string
+  grossMarginPct: string | null
+}
+
+export interface SalesReportResponse {
+  from: string
+  to: string
+  groupBy: SalesGrouping
+  rows: SalesReportRow[]
+  totals: SalesReportRow
+  disclaimer: string
+}
+
+export interface MarginReportResponse {
+  from: string
+  to: string
+  products: SalesReportRow[]
+  categories: SalesReportRow[]
+  topByProfit: SalesReportRow[]
+  topByRevenue: SalesReportRow[]
+  totals: SalesReportRow
+  disclaimer: string
+}
+
+export interface PnlResponse {
+  from: string
+  to: string
+  grossSales: string
+  discounts: string
+  salesRevenue: string
+  returns: string
+  netRevenue: string
+  costOfSales: string
+  grossProfit: string
+  grossMarginPct: string | null
+  losses: { writeOffs: string; stockCountNet: string; total: string }
+  expenses: { total: string; byCategory: ExpenseCategoryTotal[] }
+  operatingProfit: string
+  disclaimer: string
+}
+
+export interface WriteOffReportRow {
+  key: string
+  label: string | null
+  unit: Unit | null
+  documents: number
+  quantity: string | null
+  cost: string
+}
+
+export interface WriteOffReportResponse {
+  from: string
+  to: string
+  groupBy: LossGrouping
+  rows: WriteOffReportRow[]
+  totalCost: string
+  disclaimer: string
+}
+
+export interface DashboardFigures {
+  from: string
+  to: string
+  saleCount: number
+  salesRevenue: string
+  averageCheck: string | null
+  grossProfit: string
+}
+
+export interface OwnerDashboardResponse {
+  businessDate: string
+  today: DashboardFigures
+  sameDayLastWeek: DashboardFigures
+  monthToDate: DashboardFigures
+  monthDays: { date: string; saleCount: number; salesRevenue: string; grossProfit: string }[]
+  disclaimer: string
+}
