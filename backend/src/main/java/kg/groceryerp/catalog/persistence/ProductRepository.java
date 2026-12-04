@@ -55,4 +55,8 @@ public interface ProductRepository extends Repository<Product, Long> {
     @Query("update Product p set p.posFavorite = :favorite, p.posSortOrder = :sortOrder where p.storeId = :storeId and p.id = :id")
     int setFavorite(@Param("storeId") long storeId, @Param("id") long id, @Param("favorite") boolean favorite,
                     @Param("sortOrder") Short sortOrder);
+
+    /** Пары (id товара, id категории) для отчётов; категория может быть {@code null}. */
+    @Query("select p.id, p.categoryId from Product p where p.storeId = :storeId")
+    List<Object[]> categoryIds(@Param("storeId") long storeId);
 }
