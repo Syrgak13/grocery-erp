@@ -38,3 +38,31 @@ export function isOwnerStoreView(view: StoreView): view is StoreOwnerView {
 export type UpdateStoreRequest = Schemas['UpdateStoreRequest']
 export type RegisterStoreRequest = Schemas['RegisterStoreRequest']
 export type CreateStaffRequest = Schemas['CreateStaffRequest']
+
+export type Unit = NonNullable<Schemas['ProductStaffView']['unit']>
+export const UNITS: readonly Unit[] = ['PCS', 'KG', 'L']
+export type CategoryRef = Present<Schemas['CategoryRef']>
+export type BarcodeView = Present<Schemas['BarcodeView']>
+type ProductBase<T> = Present<Omit<T, 'category' | 'shelfLifeDays' | 'barcodes'>> & {
+  category: CategoryRef | null
+  shelfLifeDays: number | null
+  barcodes: BarcodeView[]
+}
+export type ProductStaffView = ProductBase<Schemas['ProductStaffView']>
+export type ProductOwnerView = Omit<ProductBase<Schemas['ProductOwnerView']>, 'avgCost' | 'lastPurchasePrice' | 'markupPct'> & {
+  avgCost: string | null
+  lastPurchasePrice: string | null
+  markupPct: string | null
+}
+export type ProductView = ProductStaffView | ProductOwnerView
+export type ProductPage = { items: ProductView[]; page: number; size: number; totalItems: number; totalPages: number }
+
+/** Себестоимость и наценку сервер присылает только владельцу (FR-025): отдельный DTO, а не скрытие. */
+export function isOwnerProductView(view: ProductView): view is ProductOwnerView {
+  return 'unitLocked' in view
+}
+
+export type CategoryView = Present<Omit<Schemas['CategoryView'], 'parentId'>> & { parentId: number | null }
+export type PriceChangeView = Present<Omit<Schemas['PriceChangeView'], 'oldPrice'>> & { oldPrice: string | null }
+export type ProductRequest = Schemas['ProductRequest']
+export type UpdateProductRequest = Schemas['UpdateProductRequest']

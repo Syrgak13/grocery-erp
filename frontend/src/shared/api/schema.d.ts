@@ -57,6 +57,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Карточка товара */
+        get: operations["get_2"];
+        /** Изменить товар; смена цены попадает в историю цен (FR-022, FR-029) */
+        put: operations["update_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Переименовать или перенести категорию */
+        put: operations["update_2"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -137,6 +172,127 @@ export interface paths {
         put?: never;
         /** Зарегистрировать магазин и первого владельца; ответ — как у входа */
         post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список и поиск: название, код или штрихкод; категория с подкатегориями (FR-024, FR-038) */
+        get: operations["list_1"];
+        put?: never;
+        /** Создать товар (FR-021) */
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Восстановить из архива */
+        post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/barcodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Добавить штрихкод (FR-033–FR-035) */
+        post: operations["addBarcode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/barcodes/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Сгенерировать внутренний EAN-13 (FR-036) */
+        post: operations["generateBarcode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** В архив: товар пропадает из кассы, штрихкоды освобождаются (FR-023) */
+        post: operations["archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Активные категории (плоский список; дерево строит клиент по parentId) */
+        get: operations["list_2"];
+        put?: never;
+        /** Создать категорию или подкатегорию (не глубже двух уровней) */
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/categories/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Архивировать пустую категорию (FR-032) */
+        post: operations["archive_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -228,6 +384,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{id}/price-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** История розничных цен (FR-029) */
+        get: operations["priceHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Касса: активный товар по штрихкоду или внутреннему коду; 404, если не найден */
+        get: operations["lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/me": {
         parameters: {
             query?: never;
@@ -240,6 +430,23 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/barcodes/{barcodeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить штрихкод */
+        delete: operations["removeBarcode"];
         options?: never;
         head?: never;
         patch?: never;
@@ -329,6 +536,73 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        UpdateProductRequest: {
+            name?: string;
+            /** Format: int64 */
+            categoryId?: number;
+            /** @enum {string} */
+            unit: "PCS" | "KG" | "L";
+            /** @example 55.00 */
+            retailPrice: string;
+            trackExpiry: boolean;
+            /** Format: int32 */
+            shelfLifeDays?: number;
+            /** Format: int64 */
+            version: number;
+        };
+        BarcodeView: {
+            /** Format: int64 */
+            id?: number;
+            barcode?: string;
+        };
+        CategoryRef: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+        };
+        ProductOwnerView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int32 */
+            code?: number;
+            name?: string;
+            category?: components["schemas"]["CategoryRef"];
+            /** @enum {string} */
+            unit?: "PCS" | "KG" | "L";
+            /** @example 55.00 */
+            retailPrice?: string;
+            trackExpiry?: boolean;
+            /** Format: int32 */
+            shelfLifeDays?: number;
+            barcodes?: components["schemas"]["BarcodeView"][];
+            active?: boolean;
+            /** Format: int64 */
+            version?: number;
+            /** @description Единицу нельзя изменить: по товару уже есть движения (FR-030) */
+            unitLocked?: boolean;
+            /** @example 41.2500 */
+            avgCost?: string | null;
+            /** @example 42.00 */
+            lastPurchasePrice?: string | null;
+            /** @example 33.33 */
+            markupPct?: string | null;
+        };
+        UpdateCategoryRequest: {
+            /** Format: int64 */
+            parentId?: number;
+            name: string;
+            /** Format: int64 */
+            version: number;
+        };
+        CategoryView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            parentId?: number;
+            name?: string;
+            /** Format: int64 */
+            version?: number;
+        };
         CreateStaffRequest: {
             fullName: string;
             login: string;
@@ -372,6 +646,27 @@ export interface components {
             currency?: string;
             timeZone?: string;
         };
+        ProductRequest: {
+            name?: string;
+            /** Format: int64 */
+            categoryId?: number;
+            /** @enum {string} */
+            unit: "PCS" | "KG" | "L";
+            /** @example 55.00 */
+            retailPrice: string;
+            trackExpiry?: boolean;
+            /** Format: int32 */
+            shelfLifeDays?: number;
+            barcodes?: string[];
+        };
+        BarcodeRequest: {
+            barcode: string;
+        };
+        CategoryRequest: {
+            /** Format: int64 */
+            parentId?: number;
+            name: string;
+        };
         LoginRequest: {
             login: string;
             password: string;
@@ -403,6 +698,47 @@ export interface components {
             staffDiscountLimitPct?: string;
         };
         StoreView: components["schemas"]["StoreOwnerView"] | components["schemas"]["StoreStaffView"];
+        PageResponseProductView: {
+            items?: components["schemas"]["ProductView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        ProductStaffView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int32 */
+            code?: number;
+            name?: string;
+            category?: components["schemas"]["CategoryRef"];
+            /** @enum {string} */
+            unit?: "PCS" | "KG" | "L";
+            /** @example 55.00 */
+            retailPrice?: string;
+            trackExpiry?: boolean;
+            /** Format: int32 */
+            shelfLifeDays?: number;
+            barcodes?: components["schemas"]["BarcodeView"][];
+            active?: boolean;
+            /** Format: int64 */
+            version?: number;
+        };
+        ProductView: components["schemas"]["ProductOwnerView"] | components["schemas"]["ProductStaffView"];
+        PriceChangeView: {
+            /** @example 50.00 */
+            oldPrice?: string | null;
+            /** @example 55.00 */
+            newPrice?: string;
+            /** Format: int64 */
+            changedBy?: number;
+            /** Format: date-time */
+            changedAt?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -526,6 +862,80 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StoreOwnerView"];
+                };
+            };
+        };
+    };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductView"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductOwnerView"];
+                };
+            };
+        };
+    };
+    update_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryView"];
                 };
             };
         };
@@ -664,6 +1074,214 @@ export interface operations {
             };
         };
     };
+    list_1: {
+        parameters: {
+            query?: {
+                q?: string;
+                categoryId?: number;
+                active?: boolean;
+                trackExpiry?: boolean;
+                page?: number;
+                size?: number;
+                sort?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseProductView"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductOwnerView"];
+                };
+            };
+        };
+    };
+    restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductOwnerView"];
+                };
+            };
+        };
+    };
+    addBarcode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BarcodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductOwnerView"];
+                };
+            };
+        };
+    };
+    generateBarcode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductOwnerView"];
+                };
+            };
+        };
+    };
+    archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductOwnerView"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryView"][];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryView"];
+                };
+            };
+        };
+    };
+    archive_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     refresh: {
         parameters: {
             query?: never;
@@ -768,6 +1386,50 @@ export interface operations {
             };
         };
     };
+    priceHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PriceChangeView"][];
+                };
+            };
+        };
+    };
+    lookup: {
+        parameters: {
+            query: {
+                barcode: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductView"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -784,6 +1446,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    removeBarcode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                barcodeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductOwnerView"];
                 };
             };
         };

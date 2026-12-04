@@ -1,4 +1,4 @@
-import { CircleUser, LayoutDashboard, LogOut, MonitorSmartphone, Settings, ShoppingCart, Users } from 'lucide-react'
+import { CircleUser, FolderTree, LayoutDashboard, Package, LogOut, MonitorSmartphone, Settings, ShoppingCart, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router'
 import { useAccess, useAuth } from '@/shared/auth/useAuth'
@@ -44,12 +44,15 @@ export function AppShell() {
     ? [
         { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
         { to: '/pos', label: t('nav.pos'), icon: ShoppingCart },
+        { to: '/catalog/products', label: t('nav.products'), icon: Package },
+        { to: '/catalog/categories', label: t('nav.categories'), icon: FolderTree },
         { to: '/staff', label: t('nav.staff'), icon: Users },
         { to: '/settings', label: t('nav.settings'), icon: Settings },
       ]
     : [
         { to: '/pos', label: t('nav.pos'), icon: ShoppingCart },
         { to: '/dashboard', label: t('nav.today'), icon: MonitorSmartphone },
+        { to: '/catalog/products', label: t('nav.products'), icon: Package },
         { to: '/settings', label: t('nav.settings'), icon: Settings },
       ]
 

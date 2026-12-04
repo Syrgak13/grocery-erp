@@ -70,7 +70,9 @@
     "today": "Сегодня",
     "pos": "Касса",
     "staff": "Сотрудники",
-    "settings": "Настройки"
+    "settings": "Настройки",
+    "products": "Товары",
+    "categories": "Категории"
   },
   "shell": {
     "skipToContent": "Перейти к содержимому",

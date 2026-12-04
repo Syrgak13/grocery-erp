@@ -1,4 +1,14 @@
-import type { LoginResponse, Me, StaffList, StaffView } from '@/shared/api/types'
+import type {
+  CategoryView,
+  LoginResponse,
+  Me,
+  ProductOwnerView,
+  ProductPage,
+  ProductStaffView,
+  ProductView,
+  StaffList,
+  StaffView,
+} from '@/shared/api/types'
 
 export const API = `${window.location.origin}/api/v1`
 
@@ -41,4 +51,43 @@ export function staffList(items: StaffView[], activeLimit = 10): StaffList {
 
 export function problem(status: number, code: string, extra: Record<string, unknown> = {}) {
   return { type: `/problems/${code.toLowerCase()}`, title: code, status, code, requestId: 'req-1', ...extra }
+}
+
+export function product(overrides: Partial<ProductOwnerView> = {}): ProductOwnerView {
+  return {
+    id: 101,
+    code: 1,
+    name: 'Кефир 1 л',
+    category: { id: 5, name: 'Молочные' },
+    unit: 'PCS',
+    retailPrice: '95.00',
+    trackExpiry: true,
+    shelfLifeDays: 7,
+    barcodes: [{ id: 501, barcode: '4870001234560' }],
+    active: true,
+    version: 0,
+    unitLocked: false,
+    avgCost: null,
+    lastPurchasePrice: null,
+    markupPct: null,
+    ...overrides,
+  }
+}
+
+/** Представление для STAFF: сервер не присылает себестоимость и наценку (FR-025). */
+export function staffProduct(overrides: Partial<ProductOwnerView> = {}): ProductStaffView {
+  const full: Partial<ProductOwnerView> = product(overrides)
+  delete full.avgCost
+  delete full.lastPurchasePrice
+  delete full.markupPct
+  delete full.unitLocked
+  return full as ProductStaffView
+}
+
+export function productPage(items: ProductView[]): ProductPage {
+  return { items, page: 0, size: 20, totalItems: items.length, totalPages: items.length > 0 ? 1 : 0 }
+}
+
+export function category(overrides: Partial<CategoryView> = {}): CategoryView {
+  return { id: 5, parentId: null, name: 'Молочные', version: 0, ...overrides }
 }
