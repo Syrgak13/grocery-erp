@@ -7,7 +7,9 @@ import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -63,6 +65,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(OptimisticLockingFailureException.class)
     ResponseEntity<ApiProblem> optimisticLock(OptimisticLockingFailureException e) {
         return problems.response(problems.create(ErrorCode.VERSION_CONFLICT));
+    }
+
+    /**
+     * Блокировка остатков не получена за lock_timeout (55P03) или взаимная блокировка (40P01):
+     * клиент повторяет с тем же ключом идемпотентности (ALGORITHMS §7.1, BR-042).
+     */
+    @ExceptionHandler({PessimisticLockingFailureException.class, CannotAcquireLockException.class})
+    ResponseEntity<ApiProblem> lockFailure(Exception e) {
+        log.info("Lock not acquired: {}", e.getMessage());
+        return problems.response(problems.create(ErrorCode.CONCURRENCY_RETRY));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

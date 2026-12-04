@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import org.springframework.stereotype.Component;
 
 /**
@@ -22,9 +23,12 @@ public class BusinessClock {
         this.clock = clock;
     }
 
-    /** Текущий момент (UTC). */
+    /**
+     * Текущий момент (UTC) с точностью до микросекунды — как {@code timestamptz} в PostgreSQL.
+     * Иначе ответ сразу после записи и повтор из БД (идемпотентность) отличались бы в наносекундах.
+     */
     public Instant now() {
-        return Instant.now(clock);
+        return Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
     }
 
     /** Текущая бизнес-дата магазина. */

@@ -25,6 +25,7 @@ public class ProductSearch {
     }
 
     public record Criteria(long storeId, String normalizedQuery, String rawQuery, Integer exactCode, List<Long> categoryIds,
+                           java.util.Set<Long> excludeIds,
                            Boolean active, Boolean trackExpiry, ProductSortField sort, boolean ascending, int page, int size) {
     }
 
@@ -56,6 +57,10 @@ public class ProductSearch {
         if (criteria.categoryIds() != null) {
             where.append(" and p.categoryId in :categoryIds");
             params.put("categoryIds", criteria.categoryIds());
+        }
+        if (criteria.excludeIds() != null && !criteria.excludeIds().isEmpty()) {
+            where.append(" and p.id not in :excludeIds");
+            params.put("excludeIds", criteria.excludeIds());
         }
         if (criteria.active() != null) {
             where.append(" and p.active = :active");

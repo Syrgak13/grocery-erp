@@ -11,6 +11,9 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import kg.groceryerp.catalog.api.ProductCatalog;
+import kg.groceryerp.catalog.api.ProductSnapshot;
+import kg.groceryerp.catalog.api.ProductStockView;
+import kg.groceryerp.catalog.api.ProductStockView.StockSummary;
 import kg.groceryerp.catalog.domain.Barcodes;
 import kg.groceryerp.catalog.domain.Category;
 import kg.groceryerp.catalog.domain.PriceChange;
@@ -49,10 +52,11 @@ public class ProductService implements ProductCatalog {
     private final StoreDirectory stores;
     private final AuditLog audit;
     private final BusinessClock clock;
+    private final ProductStockView stock;
 
     public ProductService(ProductRepository products, ProductBarcodeRepository barcodes, PriceChangeRepository prices,
                           CategoryRepository categoryRepository, CategoryService categories, ProductSearch search,
-                          StoreDirectory stores, AuditLog audit, BusinessClock clock) {
+                          StoreDirectory stores, AuditLog audit, BusinessClock clock, ProductStockView stock) {
         this.products = products;
         this.barcodes = barcodes;
         this.prices = prices;
@@ -62,6 +66,7 @@ public class ProductService implements ProductCatalog {
         this.stores = stores;
         this.audit = audit;
         this.clock = clock;
+        this.stock = stock;
     }
 
     @Transactional(readOnly = true)
@@ -69,7 +74,8 @@ public class ProductService implements ProductCatalog {
         String raw = query.q() == null || query.q().isBlank() ? null : query.q().strip();
         List<Long> categoryIds = query.categoryId() == null ? null : categories.withChildren(user.storeId(), query.categoryId());
         var result = search.search(new ProductSearch.Criteria(user.storeId(), raw == null ? null : normalize(raw), raw,
-                raw == null ? null : parseCode(raw), categoryIds, query.active(), query.trackExpiry(), query.sort(),
+                raw == null ? null : parseCode(raw), categoryIds,
+                query.lowStock() ? stock.productsWithAvailableStock(user.storeId()) : null, query.active(), query.trackExpiry(), query.sort(),
                 query.ascending(), query.page(), query.size()));
         return PageResponse.of(assemble(user.storeId(), result.items()), query.page(), query.size(), result.total());
     }
@@ -160,6 +166,11 @@ public class ProductService implements ProductCatalog {
     @Transactional
     public ProductData archive(CurrentUser user, long id) {
         Product product = load(user.storeId(), id);
+        // AC-CAT-05: товар с остатком в архив не уходит — сначала продать или списать
+        StockSummary summary = stock.summaries(user.storeId(), List.of(id)).getOrDefault(id, StockSummary.EMPTY);
+        if (product.isActive() && summary.qtyOnHand().signum() > 0) {
+            throw new BusinessException(ErrorCode.PRODUCT_HAS_STOCK, Map.of("qty", summary.qtyOnHand().toPlainString()));
+        }
         if (product.isActive()) {
             product.setActive(false, clock.now(), user.userId());
             products.saveAndFlush(product);
@@ -239,6 +250,17 @@ public class ProductService implements ProductCatalog {
         load(storeId, productId);
         // Без увеличения version: открытая форма товара не должна получать VERSION_CONFLICT из-за прихода
         products.markHasMovements(storeId, productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, ProductSnapshot> snapshots(long storeId, java.util.Collection<Long> productIds) {
+        if (productIds.isEmpty()) {
+            return Map.of();
+        }
+        return products.findAllInStore(storeId, productIds).stream()
+                .collect(Collectors.toMap(Product::getId, p -> new ProductSnapshot(p.getId(), p.getCode(), p.getName(),
+                        p.getUnit().name(), p.isTrackExpiry(), p.getShelfLifeDays(), p.isActive())));
     }
 
     static String normalize(String text) {
@@ -321,9 +343,10 @@ public class ProductService implements ProductCatalog {
                 .collect(Collectors.groupingBy(ProductBarcode::getProductId));
         Map<Long, Category> categoryById = categoryRepository.listAll(storeId).stream()
                 .collect(Collectors.toMap(Category::getId, Function.identity()));
+        Map<Long, StockSummary> stockById = stock.summaries(storeId, ids);
         return items.stream()
                 .map(p -> new ProductData(p, p.getCategoryId() == null ? null : categoryById.get(p.getCategoryId()),
-                        byProduct.getOrDefault(p.getId(), List.of())))
+                        byProduct.getOrDefault(p.getId(), List.of()), stockById.getOrDefault(p.getId(), StockSummary.EMPTY)))
                 .toList();
     }
 

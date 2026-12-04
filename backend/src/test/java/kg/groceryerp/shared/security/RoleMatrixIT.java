@@ -34,8 +34,9 @@ class RoleMatrixIT extends ApiIntegrationTest {
     static final Rule PUBLIC = new Rule.Public();
     static final Rule ANY = new Rule.Authenticated();
     static final Rule OWNER = new Rule.Owner();
+    static final Rule RECEIVE = new Rule.WithPermission(Permission.PURCHASE_RECEIVE);
 
-    /** API.md §5.1–5.3. */
+    /** API.md §5.1–5.6. */
     static final Map<String, Rule> MATRIX = Map.ofEntries(
             Map.entry("POST /api/v1/auth/login", PUBLIC),
             Map.entry("POST /api/v1/auth/refresh", PUBLIC),
@@ -68,7 +69,23 @@ class RoleMatrixIT extends ApiIntegrationTest {
             Map.entry("GET /api/v1/products/{id}/price-history", OWNER),
             Map.entry("POST /api/v1/products/{id}/barcodes", OWNER),
             Map.entry("POST /api/v1/products/{id}/barcodes/generate", OWNER),
-            Map.entry("DELETE /api/v1/products/{id}/barcodes/{barcodeId}", OWNER));
+            Map.entry("DELETE /api/v1/products/{id}/barcodes/{barcodeId}", OWNER),
+            Map.entry("GET /api/v1/suppliers", ANY),
+            Map.entry("GET /api/v1/suppliers/{id}", OWNER),
+            Map.entry("POST /api/v1/suppliers", OWNER),
+            Map.entry("PUT /api/v1/suppliers/{id}", OWNER),
+            Map.entry("POST /api/v1/suppliers/{id}/archive", OWNER),
+            Map.entry("POST /api/v1/suppliers/{id}/restore", OWNER),
+            Map.entry("GET /api/v1/products/{id}/batches", ANY),
+            Map.entry("GET /api/v1/batches/{id}", ANY),
+            Map.entry("GET /api/v1/movements", ANY),
+            Map.entry("GET /api/v1/purchases", RECEIVE),
+            Map.entry("POST /api/v1/purchases", RECEIVE),
+            Map.entry("GET /api/v1/purchases/{id}", RECEIVE),
+            Map.entry("PUT /api/v1/purchases/{id}", RECEIVE),
+            Map.entry("DELETE /api/v1/purchases/{id}", RECEIVE),
+            Map.entry("POST /api/v1/purchases/{id}/post", RECEIVE),
+            Map.entry("POST /api/v1/purchases/{id}/cancel", OWNER));
 
     /** Поля тела 403: только описание ошибки, никаких бизнес-данных (FR-004). */
     static final Set<String> PROBLEM_FIELDS = Set.of("type", "title", "status", "code", "message", "requestId", "timestamp");

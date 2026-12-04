@@ -25,6 +25,9 @@ public final class AuditEventTypes {
     public static final String BARCODE_ADDED = "BARCODE_ADDED";
     public static final String BARCODE_REMOVED = "BARCODE_REMOVED";
     public static final String CATEGORY_CHANGED = "CATEGORY_CHANGED";
+    public static final String SUPPLIER_CHANGED = "SUPPLIER_CHANGED";
+    public static final String PURCHASE_POSTED = "PURCHASE_POSTED";
+    public static final String DOCUMENT_CANCELLED = "DOCUMENT_CANCELLED";
 
     private AuditEventTypes() {
     }

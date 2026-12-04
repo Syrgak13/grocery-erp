@@ -21,6 +21,9 @@ public record ProductOwnerView(
         boolean trackExpiry,
         Integer shelfLifeDays,
         List<BarcodeView> barcodes,
+        @Schema(type = "string", example = "12.000", description = "Остаток по всем партиям (FR-072)") String qtyOnHand,
+        @Schema(type = "string", example = "10.000", description = "Доступно к продаже: без истёкших партий (FR-072)")
+        String available,
         boolean active,
         long version,
         @Schema(description = "Единицу нельзя изменить: по товару уже есть движения (FR-030)") boolean unitLocked,
@@ -32,7 +35,22 @@ public record ProductOwnerView(
         var p = data.product();
         return new ProductOwnerView(p.getId(), p.getCode(), p.getName(), CategoryRef.of(data.category()), p.getUnit(),
                 p.getRetailPrice().toString(), p.isTrackExpiry(), p.getShelfLifeDays(),
-                data.barcodes().stream().map(BarcodeView::of).toList(), p.isActive(), p.getVersion(),
-                p.isHasMovements(), null, null, null);
+                data.barcodes().stream().map(BarcodeView::of).toList(),
+                data.stock().qtyOnHand().toPlainString(), data.stock().available().toPlainString(), p.isActive(), p.getVersion(),
+                p.isHasMovements(), money4(data.stock().avgCost()), money4(data.stock().lastPurchasePrice()),
+                markup(p.getRetailPrice().amount(), data.stock().avgCost()));
+    }
+
+    private static String money4(java.math.BigDecimal value) {
+        return value == null ? null : value.toPlainString();
+    }
+
+    /** Наценка к средней себестоимости, %: (цена − себестоимость) / себестоимость × 100, 2 знака HALF_UP. */
+    static String markup(java.math.BigDecimal price, java.math.BigDecimal avgCost) {
+        if (avgCost == null || avgCost.signum() == 0) {
+            return null;
+        }
+        return price.subtract(avgCost).multiply(java.math.BigDecimal.valueOf(100))
+                .divide(avgCost, 2, java.math.RoundingMode.HALF_UP).toPlainString();
     }
 }

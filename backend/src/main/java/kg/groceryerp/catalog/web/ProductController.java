@@ -51,6 +51,7 @@ class ProductController {
                                    @RequestParam(required = false) Long categoryId,
                                    @RequestParam(required = false) Boolean active,
                                    @RequestParam(required = false) Boolean trackExpiry,
+                                   @RequestParam(defaultValue = "false") boolean lowStock,
                                    @RequestParam(defaultValue = "0") int page,
                                    @RequestParam(defaultValue = "20") int size,
                                    @RequestParam(defaultValue = "name,asc") String sort) {
@@ -66,7 +67,7 @@ class ProductController {
             throw BusinessException.forField(ErrorCode.VALIDATION_SORT_FIELD, "sort", Map.of("field", parts[0].strip()));
         }
         boolean ascending = parts.length < 2 || !parts[1].strip().equalsIgnoreCase("desc");
-        var result = products.list(user, new ProductQuery(q, categoryId, active, trackExpiry, field, ascending, page, size));
+        var result = products.list(user, new ProductQuery(q, categoryId, active, trackExpiry, lowStock, field, ascending, page, size));
         return new PageResponse<>(result.items().stream().map(data -> view(user, data)).toList(),
                 result.page(), result.size(), result.totalItems(), result.totalPages());
     }

@@ -18,6 +18,9 @@ public record ProductStaffView(
         boolean trackExpiry,
         Integer shelfLifeDays,
         List<BarcodeView> barcodes,
+        @Schema(type = "string", example = "12.000", description = "Остаток по всем партиям (FR-072)") String qtyOnHand,
+        @Schema(type = "string", example = "10.000", description = "Доступно к продаже: без истёкших партий (FR-072)")
+        String available,
         boolean active,
         long version) implements ProductView {
 
@@ -25,6 +28,7 @@ public record ProductStaffView(
         var p = data.product();
         return new ProductStaffView(p.getId(), p.getCode(), p.getName(), CategoryRef.of(data.category()), p.getUnit(),
                 p.getRetailPrice().toString(), p.isTrackExpiry(), p.getShelfLifeDays(),
-                data.barcodes().stream().map(BarcodeView::of).toList(), p.isActive(), p.getVersion());
+                data.barcodes().stream().map(BarcodeView::of).toList(),
+                data.stock().qtyOnHand().toPlainString(), data.stock().available().toPlainString(), p.isActive(), p.getVersion());
     }
 }

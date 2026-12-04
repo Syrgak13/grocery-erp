@@ -39,6 +39,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Поставщик: контакты и сроки */
+        get: operations["get_1"];
+        /** Изменить поставщика; нужна version (API.md §1.4) */
+        put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/store": {
         parameters: {
             query?: never;
@@ -47,11 +65,30 @@ export interface paths {
             cookie?: never;
         };
         /** Магазин и настройки; STAFF получает сокращённый набор полей */
-        get: operations["get_1"];
+        get: operations["get_2"];
         /** Изменить магазин и настройки (валюту и часовой пояс изменить нельзя) */
-        put: operations["update"];
+        put: operations["update_1"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Приёмка со строками */
+        get: operations["get_3"];
+        /** Изменить черновик; проведённый — 409 DOCUMENT_NOT_DRAFT (FR-053) */
+        put: operations["update_2"];
+        post?: never;
+        /** Удалить черновик (FR-053) */
+        delete: operations["delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -65,9 +102,9 @@ export interface paths {
             cookie?: never;
         };
         /** Карточка товара */
-        get: operations["get_2"];
+        get: operations["get_4"];
         /** Изменить товар; смена цены попадает в историю цен (FR-022, FR-029) */
-        put: operations["update_1"];
+        put: operations["update_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -84,7 +121,7 @@ export interface paths {
         };
         get?: never;
         /** Переименовать или перенести категорию */
-        put: operations["update_2"];
+        put: operations["update_4"];
         post?: never;
         delete?: never;
         options?: never;
@@ -161,6 +198,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список поставщиков; STAFF — только действующие, только id и name (FR-047) */
+        get: operations["list_1"];
+        put?: never;
+        /** Создать поставщика (FR-041) */
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Вернуть из архива */
+        post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** В архив: прошлые приёмки остаются, в новых поставщика выбрать нельзя (FR-042) */
+        post: operations["archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stores/register": {
         parameters: {
             query?: never;
@@ -178,6 +267,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Приёмки, новые сверху; STAFF — только свои (FR-056) */
+        get: operations["list_2"];
+        put?: never;
+        /** Создать черновик приёмки (FR-051) */
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Провести: партии, движения RECEIPT, средняя себестоимость; заголовок Idempotency-Key (FR-052) */
+        post: operations["post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Отменить проведённую приёмку сторно, если партии не расходовались (FR-054) */
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products": {
         parameters: {
             query?: never;
@@ -186,10 +327,10 @@ export interface paths {
             cookie?: never;
         };
         /** Список и поиск: название, код или штрихкод; категория с подкатегориями (FR-024, FR-038) */
-        get: operations["list_1"];
+        get: operations["list_3"];
         put?: never;
         /** Создать товар (FR-021) */
-        post: operations["create_1"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -206,7 +347,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Восстановить из архива */
-        post: operations["restore"];
+        post: operations["restore_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -257,7 +398,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** В архив: товар пропадает из кассы, штрихкоды освобождаются (FR-023) */
-        post: operations["archive"];
+        post: operations["archive_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -272,10 +413,10 @@ export interface paths {
             cookie?: never;
         };
         /** Активные категории (плоский список; дерево строит клиент по parentId) */
-        get: operations["list_2"];
+        get: operations["list_4"];
         put?: never;
         /** Создать категорию или подкатегорию (не глубже двух уровней) */
-        post: operations["create_2"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -292,7 +433,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Архивировать пустую категорию (FR-032) */
-        post: operations["archive_1"];
+        post: operations["archive_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -401,6 +542,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{id}/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Партии товара по сроку; all=true — включая израсходованные (FR-062, AC-BATCH-02) */
+        get: operations["batches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/lookup": {
         parameters: {
             query?: never;
@@ -410,6 +568,40 @@ export interface paths {
         };
         /** Касса: активный товар по штрихкоду или внутреннему коду; 404, если не найден */
         get: operations["lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Журнал движений, новые сверху; STAFF — без стоимостей (FR-071, FR-074) */
+        get: operations["movements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Партия */
+        get: operations["batch"];
         put?: never;
         post?: never;
         delete?: never;
@@ -477,6 +669,37 @@ export interface components {
         PermissionsRequest: {
             permissions: ("purchase.receive" | "stock.count" | "stock.writeoff")[];
         };
+        SupplierRequest: {
+            name?: string;
+            contactPerson?: string;
+            phone?: string;
+            note?: string;
+            /** Format: int32 */
+            leadTimeDays?: number;
+            /** Format: int32 */
+            orderCycleDays?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        SupplierOwnerView: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            contactPerson?: string;
+            phone?: string;
+            note?: string;
+            /** Format: int32 */
+            leadTimeDays?: number;
+            /** Format: int32 */
+            orderCycleDays?: number;
+            active?: boolean;
+            /** Format: int64 */
+            version?: number;
+        };
+        SupplierSaveResponse: {
+            supplier?: components["schemas"]["SupplierOwnerView"];
+            duplicateName?: boolean;
+        };
         UpdateStoreRequest: {
             name: string;
             address?: string;
@@ -536,6 +759,57 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        Line: {
+            /** Format: int64 */
+            productId?: number;
+            /** @example 24 */
+            quantity?: string;
+            /** @example 38.50 */
+            unitCost?: string;
+            /** Format: date */
+            expiryDate?: string;
+            /** Format: date */
+            productionDate?: string;
+        };
+        PurchaseRequest: {
+            /** Format: int64 */
+            supplierId?: number;
+            invoiceNumber?: string;
+            /** Format: date */
+            invoiceDate?: string;
+            lines?: components["schemas"]["Line"][];
+            /** Format: int64 */
+            version?: number;
+        };
+        PurchaseView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            status?: string;
+            supplier?: components["schemas"]["SupplierRef"];
+            invoiceNumber?: string;
+            /** Format: date */
+            invoiceDate?: string;
+            /** Format: date */
+            businessDate?: string;
+            /** @example 924.00 */
+            totalAmount?: string;
+            lines?: components["schemas"]["Line"][];
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            postedAt?: string;
+            /** Format: date-time */
+            cancelledAt?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        SupplierRef: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+        };
         UpdateProductRequest: {
             name?: string;
             /** Format: int64 */
@@ -575,6 +849,16 @@ export interface components {
             /** Format: int32 */
             shelfLifeDays?: number;
             barcodes?: components["schemas"]["BarcodeView"][];
+            /**
+             * @description Остаток по всем партиям (FR-072)
+             * @example 12.000
+             */
+            qtyOnHand?: string;
+            /**
+             * @description Доступно к продаже: без истёкших партий (FR-072)
+             * @example 10.000
+             */
+            available?: string;
             active?: boolean;
             /** Format: int64 */
             version?: number;
@@ -646,6 +930,10 @@ export interface components {
             currency?: string;
             timeZone?: string;
         };
+        PostPurchaseRequest: {
+            confirmZeroCost?: boolean;
+            confirmSuspiciousExpiry?: boolean;
+        };
         ProductRequest: {
             name?: string;
             /** Format: int64 */
@@ -682,6 +970,12 @@ export interface components {
             /** Format: int32 */
             activeLimit?: number;
         };
+        SupplierStaffView: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+        };
+        SupplierView: components["schemas"]["SupplierOwnerView"] | components["schemas"]["SupplierStaffView"];
         StoreStaffView: {
             /** Format: int64 */
             id?: number;
@@ -698,6 +992,36 @@ export interface components {
             staffDiscountLimitPct?: string;
         };
         StoreView: components["schemas"]["StoreOwnerView"] | components["schemas"]["StoreStaffView"];
+        PageResponsePurchaseListItem: {
+            items?: components["schemas"]["PurchaseListItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PurchaseListItem: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            status?: string;
+            supplierName?: string;
+            invoiceNumber?: string;
+            /** Format: date */
+            invoiceDate?: string;
+            /** @example 924.00 */
+            totalAmount?: string;
+            /** Format: int32 */
+            lineCount?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            postedAt?: string;
+        };
         PageResponseProductView: {
             items?: components["schemas"]["ProductView"][];
             /** Format: int32 */
@@ -724,6 +1048,16 @@ export interface components {
             /** Format: int32 */
             shelfLifeDays?: number;
             barcodes?: components["schemas"]["BarcodeView"][];
+            /**
+             * @description Остаток по всем партиям (FR-072)
+             * @example 12.000
+             */
+            qtyOnHand?: string;
+            /**
+             * @description Доступно к продаже: без истёкших партий (FR-072)
+             * @example 10.000
+             */
+            available?: string;
             active?: boolean;
             /** Format: int64 */
             version?: number;
@@ -738,6 +1072,67 @@ export interface components {
             changedBy?: number;
             /** Format: date-time */
             changedAt?: string;
+        };
+        BatchView: components["schemas"]["Owner"] | components["schemas"]["Staff"];
+        Owner: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: int64 */
+            productId?: number;
+            sourceType?: string;
+            /** Format: int64 */
+            sourceId?: number;
+            /** Format: date-time */
+            receivedAt?: string;
+            /** Format: date */
+            expiryDate?: string;
+            /** Format: date */
+            productionDate?: string;
+            /** @example 24.000 */
+            initialQty?: string;
+            /** @example 20.000 */
+            qtyOnHand?: string;
+            status?: string;
+            expired?: boolean;
+            /** @example 38.5000 */
+            unitCost?: string;
+        };
+        Staff: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: int64 */
+            productId?: number;
+            sourceType?: string;
+            /** Format: int64 */
+            sourceId?: number;
+            /** Format: date-time */
+            receivedAt?: string;
+            /** Format: date */
+            expiryDate?: string;
+            /** Format: date */
+            productionDate?: string;
+            /** @example 24.000 */
+            initialQty?: string;
+            /** @example 20.000 */
+            qtyOnHand?: string;
+            status?: string;
+            expired?: boolean;
+        };
+        MovementView: components["schemas"]["Owner"] | components["schemas"]["Staff"];
+        PageResponseMovementView: {
+            items?: components["schemas"]["MovementView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int32 */
+            totalPages?: number;
         };
     };
     responses: never;
@@ -826,6 +1221,54 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierOwnerView"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierSaveResponse"];
+                };
+            };
+        };
+    };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -842,7 +1285,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -866,7 +1309,75 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseView"];
+                };
+            };
+        };
+    };
+    update_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseView"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -888,7 +1399,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -914,7 +1425,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1050,6 +1561,96 @@ export interface operations {
             };
         };
     };
+    list_1: {
+        parameters: {
+            query?: {
+                includeArchived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierView"][];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierSaveResponse"];
+                };
+            };
+        };
+    };
+    restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierOwnerView"];
+                };
+            };
+        };
+    };
+    archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierOwnerView"];
+                };
+            };
+        };
+    };
     register: {
         parameters: {
             query?: never;
@@ -1074,13 +1675,114 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list_2: {
+        parameters: {
+            query?: {
+                status?: "DRAFT" | "POSTED" | "CANCELLED";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponsePurchaseListItem"];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseView"];
+                };
+            };
+        };
+    };
+    post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PostPurchaseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseView"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseView"];
+                };
+            };
+        };
+    };
+    list_3: {
         parameters: {
             query?: {
                 q?: string;
                 categoryId?: number;
                 active?: boolean;
                 trackExpiry?: boolean;
+                lowStock?: boolean;
                 page?: number;
                 size?: number;
                 sort?: string;
@@ -1102,7 +1804,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1126,7 +1828,7 @@ export interface operations {
             };
         };
     };
-    restore: {
+    restore_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1196,7 +1898,7 @@ export interface operations {
             };
         };
     };
-    archive: {
+    archive_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1218,7 +1920,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1238,7 +1940,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1262,7 +1964,7 @@ export interface operations {
             };
         };
     };
-    archive_1: {
+    archive_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1408,6 +2110,30 @@ export interface operations {
             };
         };
     };
+    batches: {
+        parameters: {
+            query?: {
+                all?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BatchView"][];
+                };
+            };
+        };
+    };
     lookup: {
         parameters: {
             query: {
@@ -1426,6 +2152,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProductView"];
+                };
+            };
+        };
+    };
+    movements: {
+        parameters: {
+            query?: {
+                productId?: number;
+                batchId?: number;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseMovementView"];
+                };
+            };
+        };
+    };
+    batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BatchView"];
                 };
             };
         };

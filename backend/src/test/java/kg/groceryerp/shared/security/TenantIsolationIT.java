@@ -22,13 +22,17 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 class TenantIsolationIT extends ApiIntegrationTest {
 
     /** Корректные тела запросов: иначе валидация (400) сработала бы раньше поиска объекта. */
-    static final Map<String, Object> BODIES = Map.of(
-            "PUT /api/v1/users/{id}", Map.of("fullName", "Взломщик"),
-            "PUT /api/v1/users/{id}/permissions", Map.of("permissions", List.of("stock.writeoff")),
-            "PUT /api/v1/products/{id}", Map.of("name", "Взлом", "unit", "PCS", "retailPrice", "1.00", "trackExpiry", true,
-                    "version", 0),
-            "PUT /api/v1/categories/{id}", Map.of("name", "Взлом", "version", 0),
-            "POST /api/v1/products/{id}/barcodes", Map.of("barcode", "HACK-1"));
+    static final Map<String, Object> BODIES = Map.ofEntries(
+            Map.entry("PUT /api/v1/suppliers/{id}", Map.of("name", "Взлом", "version", 0)),
+            Map.entry("PUT /api/v1/purchases/{id}", Map.of("supplierId", 1, "lines", List.of(), "version", 0)),
+            Map.entry("PUT /api/v1/users/{id}", Map.of("fullName", "Взломщик")),
+            Map.entry("PUT /api/v1/users/{id}/permissions", Map.of("permissions", List.of("stock.writeoff"))),
+            Map.entry("PUT /api/v1/products/{id}", Map.of("name", "Взлом", "unit", "PCS", "retailPrice", "1.00",
+                    "trackExpiry", true, "version", 0)),
+            Map.entry("PUT /api/v1/categories/{id}", Map.of("name", "Взлом", "version", 0)),
+            Map.entry("POST /api/v1/products/{id}/barcodes", Map.of("barcode", "HACK-1")),
+            Map.entry("POST /api/v1/purchases/{id}/post", Map.of()),
+            Map.entry("POST /api/v1/purchases/{id}/cancel", Map.of()));
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -48,11 +52,28 @@ class TenantIsolationIT extends ApiIntegrationTest {
         var productB = api.post("/api/v1/products", ownerB.accessToken(), Map.of("name", "Сок", "unit", "PCS",
                 "retailPrice", "80.00", "categoryId", categoryB, "barcodes", List.of("SOK-B"))).body();
         long barcodeB = productB.path("barcodes").get(0).path("id").asLong();
+        long supplierB = api.post("/api/v1/suppliers", ownerB.accessToken(), Map.of("name", "Поставщик B")).body()
+                .path("supplier").path("id").asLong();
+        long draftB = api.post("/api/v1/purchases", ownerB.accessToken(), Map.of("supplierId", supplierB,
+                "lines", List.of(Map.of("productId", productB.path("id").asLong(), "quantity", "1",
+                        "unitCost", "50.0000", "expiryDate", "2099-01-01")))).body().path("id").asLong();
+        long postedB = api.post("/api/v1/purchases", ownerB.accessToken(), Map.of("supplierId", supplierB,
+                "lines", List.of(Map.of("productId", productB.path("id").asLong(), "quantity", "2",
+                        "unitCost", "50.0000", "expiryDate", "2099-01-01")))).body().path("id").asLong();
+        var posted = api.send("POST", "/api/v1/purchases/" + postedB + "/post", ownerB.accessToken(),
+                Map.of("confirmSuspiciousExpiry", true),
+                Map.of("Idempotency-Key", java.util.UUID.randomUUID().toString()));
+        assertThat(posted.status()).as(posted.raw()).isEqualTo(200);
+        long batchB = posted.body().path("lines").get(0).path("batchId").asLong();
         // Чей id подставлять: префикс шаблона → объект магазина B
         Map<String, Long> ids = Map.of(
                 "/api/v1/users/{id}", staffB.userId(),
                 "/api/v1/products/{id}", productB.path("id").asLong(),
-                "/api/v1/categories/{id}", categoryB);
+                "/api/v1/categories/{id}", categoryB,
+                "/api/v1/suppliers/{id}", supplierB,
+                "/api/v1/purchases/{id}/cancel", postedB,
+                "/api/v1/purchases/{id}", draftB,
+                "/api/v1/batches/{id}", batchB);
 
         List<String> routesWithId = RoleMatrixIT.applicationRoutes(mapping).stream()
                 .filter(route -> route.contains("{"))
@@ -61,7 +82,9 @@ class TenantIsolationIT extends ApiIntegrationTest {
         for (String route : new TreeSet<>(routesWithId)) {
             String method = route.substring(0, route.indexOf(' '));
             String pattern = route.substring(route.indexOf(' ') + 1);
-            var owner = ids.keySet().stream().filter(pattern::startsWith).findFirst();
+            // Самый длинный подходящий префикс: у отмены — проведённая приёмка, у остальных — черновик
+            var owner = ids.keySet().stream().filter(pattern::startsWith)
+                    .max(java.util.Comparator.comparingInt(String::length));
             if (owner.isEmpty()) {
                 failures.add(route + ": не описано, id какого объекта магазина B подставлять");
                 continue;
@@ -69,7 +92,8 @@ class TenantIsolationIT extends ApiIntegrationTest {
             String path = pattern.replace("{id}", Long.toString(ids.get(owner.get())))
                     .replace("{barcodeId}", Long.toString(barcodeB));
             Object body = BODIES.getOrDefault(route, method.equals("GET") ? null : "{}");
-            var response = api.send(method, path, ownerA.accessToken(), body, Map.of());
+            var response = api.send(method, path, ownerA.accessToken(), body,
+                    Map.of("Idempotency-Key", java.util.UUID.randomUUID().toString()));
             if (response.status() != 404 || !"NOT_FOUND".equals(response.code())) {
                 failures.add(route + ": expected 404 NOT_FOUND, got " + response.status() + " " + response.code());
             }
@@ -89,6 +113,11 @@ class TenantIsolationIT extends ApiIntegrationTest {
         assertThat(productAfter.path("active").asBoolean()).isTrue();
         assertThat(productAfter.path("barcodes").size()).isEqualTo(1);
         assertThat(jdbc.queryForObject("select active from category where id = ?", Boolean.class, categoryB)).isTrue();
+        assertThat(jdbc.queryForObject("select active from supplier where id = ?", Boolean.class, supplierB)).isTrue();
+        assertThat(jdbc.queryForObject("select status from purchase where id = ?", String.class, draftB)).isEqualTo("DRAFT");
+        assertThat(jdbc.queryForObject("select status from purchase where id = ?", String.class, postedB)).isEqualTo("POSTED");
+        assertThat(jdbc.queryForObject("select qty_on_hand from batch where id = ?", java.math.BigDecimal.class, batchB))
+                .isEqualByComparingTo("2");
     }
 
     @Test

@@ -62,6 +62,18 @@ class DatabaseRolesIT extends PostgresIntegrationTest {
     }
 
     @Test
+    void FR_071_movementsAndIdempotencyKeysAreAppendOnly() {
+        for (String table : new String[] {"stock_movement", "idempotency_key"}) {
+            assertThatThrownBy(() -> jdbc.update("update " + table + " set created_at = now()"))
+                    .as(table).rootCause().hasMessageContaining("permission denied");
+            assertThatThrownBy(() -> jdbc.update("delete from " + table))
+                    .as(table).rootCause().hasMessageContaining("permission denied");
+            assertThatThrownBy(() -> jdbc.execute("truncate " + table))
+                    .as(table).rootCause().hasMessageContaining("permission denied");
+        }
+    }
+
+    @Test
     void appRoleHasDmlOnSprintOneTables() {
         for (String table : new String[] {"store", "store_settings", "app_user", "user_permission", "refresh_token"}) {
             assertThat(jdbc.queryForObject("select has_table_privilege(current_user, ?, 'UPDATE')", Boolean.class, table))
