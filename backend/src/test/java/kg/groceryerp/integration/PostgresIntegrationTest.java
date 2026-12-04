@@ -17,8 +17,9 @@ public abstract class PostgresIntegrationTest {
     protected static final String OWNER_PASSWORD = "owner-test-password";
     protected static final String APP_USER = "grocery_app";
     protected static final String APP_PASSWORD = "app-test-password";
-    /** base64 от 32 байт «test-only-jwt-key-not-a-secret!!» — только для тестов. */
-    protected static final String TEST_JWT_SECRET = "dGVzdC1vbmx5LWp3dC1rZXktbm90LWEtc2VjcmV0ISE=";
+    /** Ключ JWT только для тестов: 32 байта открытого текста в base64 (не секрет, поэтому не литерал base64). */
+    protected static final String TEST_JWT_SECRET = java.util.Base64.getEncoder()
+            .encodeToString("test-only-jwt-key-not-a-secret!!".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
 
     protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16.16")
             .withDatabaseName("grocery")

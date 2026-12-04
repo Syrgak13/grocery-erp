@@ -17,7 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Сброс пароля OWNER оператором системы (FR-008, D-011, API.md §5.13). Это не HTTP-маршрут, а команда
  * в контейнере backend, поэтому у неё нет поверхности атаки из интернета:
- * <pre>docker compose exec backend java -jar app.jar --operator.reset-owner-password=&lt;login&gt;</pre>
+ * <pre>docker compose run --rm backend --operator.reset-owner-password=&lt;login&gt;</pre>
+ * (аргумент дописывается к ENTRYPOINT образа; веб-сервер в этом режиме не запускается).
  */
 @Service
 public class OperatorPasswordReset {

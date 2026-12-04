@@ -118,7 +118,7 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 - `errors[]` — ошибки полей (валидация Bean Validation и бизнес-ошибки конкретной строки).
 - В `params` никогда нет данных, скрытых от роли: для STAFF ошибка `BELOW_COST` не возникает (BR-085), а `STOCK_INSUFFICIENT` не содержит себестоимости.
 
-**Справочник кодов** (основные): `VALIDATION_REQUIRED`, `VALIDATION_RANGE`, `VALIDATION_PATTERN`, `VALIDATION_QUANTITY_SCALE`, `VALIDATION_AMOUNT`, `AUTH_INVALID_CREDENTIALS`, `AUTH_LOCKED`, `AUTH_TOKEN_EXPIRED`, `AUTH_REFRESH_REUSED`, `ACCESS_DENIED`, `NOT_FOUND`, `VERSION_CONFLICT`, `STOCK_INSUFFICIENT`, `EXPIRED_ONLY`, `EXPIRED_BATCH`, `BATCH_BLOCKED`, `EXPIRED_ON_RECEIPT`, `PRICE_CHANGED`, `DISCOUNT_LIMIT_EXCEEDED`, `DISCOUNT_EXCEEDS_AMOUNT`, `ZERO_TOTAL_NOT_ALLOWED`, `RETURN_QTY_EXCEEDED`, `RETURN_WINDOW_EXPIRED`, `RETURN_STAFF_TODAY_ONLY`, `COMMENT_REQUIRED`, `REASON_EXPIRED_NOT_EXPIRED`, `DOCUMENT_NOT_DRAFT`, `BATCH_ALREADY_USED`, `BATCH_SET_CHANGED`, `COUNT_STALE`, `COST_REQUIRED`, `UNIT_LOCKED`, `BARCODE_DUPLICATE`, `BARCODE_CHECKSUM`, `CATEGORY_NOT_EMPTY`, `CATEGORY_DEPTH`, `USER_LIMIT_REACHED`, `LAST_OWNER`, `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_CONFLICT`, `REQUEST_IN_PROGRESS`, `CONCURRENCY_RETRY`, `RATE_LIMITED`.
+**Справочник кодов** (основные): `VALIDATION_REQUIRED`, `VALIDATION_RANGE`, `VALIDATION_PATTERN`, `VALIDATION_QUANTITY_SCALE`, `VALIDATION_AMOUNT`, `AUTH_INVALID_CREDENTIALS`, `AUTH_LOCKED`, `AUTH_USER_INACTIVE`, `AUTH_REFRESH_INVALID`, `AUTH_REFRESH_REUSED`, `AUTH_PASSWORD_CHANGE_REQUIRED`, `CSRF_REJECTED`, `UNAUTHENTICATED`, `VALIDATION_PASSWORD_LENGTH`, `PASSWORD_TOO_COMMON`, `PASSWORD_EQUALS_LOGIN`, `PASSWORD_SAME_AS_CURRENT`, `PASSWORD_CURRENT_INVALID`, `USERNAME_TAKEN`, `INVITE_CODE_INVALID`, `USER_NOT_STAFF`, `FIELD_NOT_EDITABLE`, `VALIDATION_THRESHOLD_ORDER`, `ACCESS_DENIED`, `NOT_FOUND`, `VERSION_CONFLICT`, `STOCK_INSUFFICIENT`, `EXPIRED_ONLY`, `EXPIRED_BATCH`, `BATCH_BLOCKED`, `EXPIRED_ON_RECEIPT`, `PRICE_CHANGED`, `DISCOUNT_LIMIT_EXCEEDED`, `DISCOUNT_EXCEEDS_AMOUNT`, `ZERO_TOTAL_NOT_ALLOWED`, `RETURN_QTY_EXCEEDED`, `RETURN_WINDOW_EXPIRED`, `RETURN_STAFF_TODAY_ONLY`, `COMMENT_REQUIRED`, `REASON_EXPIRED_NOT_EXPIRED`, `DOCUMENT_NOT_DRAFT`, `BATCH_ALREADY_USED`, `BATCH_SET_CHANGED`, `COUNT_STALE`, `COST_REQUIRED`, `UNIT_LOCKED`, `BARCODE_DUPLICATE`, `BARCODE_CHECKSUM`, `CATEGORY_NOT_EMPTY`, `CATEGORY_DEPTH`, `USER_LIMIT_REACHED`, `LAST_OWNER`, `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_CONFLICT`, `REQUEST_IN_PROGRESS`, `CONCURRENCY_RETRY`, `RATE_LIMITED` (с заголовком `Retry-After` и `params.retryAfterSeconds`). Коды фундамента и входа — D-049, D-053; `AUTH_TOKEN_EXPIRED` не используется (истёкший токен — `UNAUTHENTICATED`).
 
 ---
 
@@ -152,7 +152,9 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 
 `LoginResponse`: `{ "accessToken": "eyJ...", "expiresIn": 900, "user": MeResponse }`. Cookie: `refresh_token=<random>; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth; Max-Age=86400`.
 
-Ошибки входа: 401 `AUTH_INVALID_CREDENTIALS` одинаково для неверного логина и пароля (не раскрывает существование логина); 423 `AUTH_LOCKED` с `params.lockedUntil`; 429 при превышении частоты.
+Ошибки входа: 401 `AUTH_INVALID_CREDENTIALS` одинаково для неверного логина и пароля (не раскрывает существование логина); 401 `AUTH_USER_INACTIVE` — только при верном пароле (D-054); 423 `AUTH_LOCKED` с `params.lockedUntil` — уже на 5-й неудаче за 15 минут (D-053); 429 `RATE_LIMITED` при превышении частоты.
+
+`/auth/refresh` требует заголовок `X-Requested-With: grocery-erp` и `Origin` (или `Referer`) того же сайта, иначе 403 `CSRF_REJECTED`. При неудаче refresh cookie удаляется: 401 `AUTH_REFRESH_INVALID` (истёк, отозван, неизвестен) или `AUTH_REFRESH_REUSED` (повтор старого токена — вся цепочка отозвана).
 
 `ChangePasswordRequest`: `currentPassword`, `newPassword` (8–128, не совпадает с логином и текущим паролем). Успех → 200 и новые токены; остальные сеансы отозваны (FR-006).
 
@@ -163,13 +165,13 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 | POST | `/stores/register` | публично (+ код приглашения, если включён) | Регистрация магазина и первого OWNER (FR-009) |
 | GET | `/store` | A (разд.) | Настройки; STAFF — ограниченный набор (ROLE_PERMISSIONS §2) |
 | PUT | `/store` | O | Изменение названия, адреса, телефона, порогов, лимитов (FR-011) |
-| GET | `/users` | O | Сотрудники с последним входом (FR-017) |
+| GET | `/users` | O | Сотрудники с последним входом (FR-017); `{ items, activeCount, activeLimit }` без пагинации (D-053) |
 | POST | `/users` | O | Создание STAFF (FR-013), 422 `USER_LIMIT_REACHED` |
 | GET | `/users/{id}` | O | |
 | PUT | `/users/{id}` | O | Имя |
 | POST | `/users/{id}/deactivate` | O | 409 `LAST_OWNER` для последнего OWNER (FR-018) |
 | POST | `/users/{id}/activate` | O | |
-| POST | `/users/{id}/reset-password` | O | Временный пароль для STAFF (FR-008) |
+| POST | `/users/{id}/reset-password` | O | Временный пароль для STAFF (FR-008); 422 `USER_NOT_STAFF` для OWNER |
 | PUT | `/users/{id}/permissions` | O | `{ "permissions": ["purchase.receive"] }` (FR-015) |
 
 `RegisterStoreRequest`: `storeName` (1–120), `ownerFullName` (1–100), `login`, `password` (8–128), `inviteCode` (если включён), `acceptTerms: true`. Ответ 201 как у входа. Валюта и часовой пояс не принимаются (FR-012). Поля языка нет (D-026).

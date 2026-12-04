@@ -1,18 +1,58 @@
-import type { RouteObject } from 'react-router'
+import { Outlet, type RouteObject } from 'react-router'
 import { NotFoundPage } from '@/features/system/NotFoundPage'
-import { StartPage } from '@/features/system/StartPage'
+import { RequireAuth, RequireRole } from '@/shared/auth/guards'
+import { AppShell } from './AppShell'
 import { RootErrorBoundary } from './RootErrorBoundary'
+import { HomeRedirect, RootLayout } from './RootLayout'
 
 /**
- * Маршруты SPA (ARCHITECTURE §6.3). Каждая функция будет добавлять свои маршруты
- * через features/<x>/routes.tsx с ленивой загрузкой.
+ * Маршруты SPA (ARCHITECTURE §6.3). Страницы функций загружаются лениво — касса и вход
+ * не тянут код разделов владельца. Права проверяет сервер; здесь только навигация (FR-010).
  */
 export const routes: RouteObject[] = [
   {
-    path: '/',
+    element: <RootLayout />,
     errorElement: <RootErrorBoundary />,
     children: [
-      { index: true, element: <StartPage /> },
+      { path: '/login', lazy: async () => ({ Component: (await import('@/features/auth/LoginPage')).LoginPage }) },
+      { path: '/register', lazy: async () => ({ Component: (await import('@/features/auth/RegisterPage')).RegisterPage }) },
+      {
+        path: '/change-password',
+        element: (
+          <RequireAuth>
+            <Outlet />
+          </RequireAuth>
+        ),
+        children: [
+          { index: true, lazy: async () => ({ Component: (await import('@/features/auth/ChangePasswordPage')).ChangePasswordPage }) },
+        ],
+      },
+      {
+        element: (
+          <RequireAuth>
+            <AppShell />
+          </RequireAuth>
+        ),
+        children: [
+          { index: true, element: <HomeRedirect /> },
+          { path: '/dashboard', lazy: async () => ({ Component: (await import('@/features/system/PlaceholderPages')).DashboardPlaceholder }) },
+          { path: '/pos', lazy: async () => ({ Component: (await import('@/features/system/PlaceholderPages')).PosPlaceholder }) },
+          { path: '/profile', lazy: async () => ({ Component: (await import('@/features/auth/ProfilePage')).ProfilePage }) },
+          { path: '/settings', lazy: async () => ({ Component: (await import('@/features/settings/SettingsPage')).SettingsPage }) },
+          {
+            path: '/staff',
+            element: (
+              <RequireRole role="OWNER">
+                <Outlet />
+              </RequireRole>
+            ),
+            children: [
+              { index: true, lazy: async () => ({ Component: (await import('@/features/staff/StaffListPage')).StaffListPage }) },
+              { path: ':id', lazy: async () => ({ Component: (await import('@/features/staff/StaffDetailPage')).StaffDetailPage }) },
+            ],
+          },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

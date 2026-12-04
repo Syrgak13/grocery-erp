@@ -64,7 +64,7 @@ class StaffManagementIT extends ApiIntegrationTest {
         String login = ApiClient.uniqueLogin("chg");
         var owner = api.registerStore(login);
         var wrong = api.post("/api/v1/auth/change-password", owner.accessToken(),
-                Map.of("currentPassword", "nope-nope", "newPassword", "Novyi-Parol-2026"));
+                Map.of("currentPassword", "nope-nope", "newPassword", "Novyi-Parol-2026")); // gitleaks:allow тестовый пароль
         assertThat(wrong.status()).isEqualTo(400);
         assertThat(wrong.code()).isEqualTo("PASSWORD_CURRENT_INVALID");
         assertThat(wrong.body().path("errors").get(0).path("field").asString()).isEqualTo("currentPassword");

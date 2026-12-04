@@ -4,5 +4,14 @@
   "VALIDATION_PATTERN": "Неверный формат",
   "VALIDATION_FORMAT": "Некорректное значение",
   "VALIDATION_AMOUNT": "Не более 2 знаков после запятой",
-  "VALIDATION_QUANTITY_SCALE": "Не более {{scale}} знаков после запятой"
+  "VALIDATION_QUANTITY_SCALE": "Не более {{scale}} знаков после запятой",
+  "LOGIN_FORMAT": "3–40 символов: латиница, цифры, точка, дефис, подчёркивание",
+  "PASSWORD_LENGTH": "От 8 до 128 символов",
+  "PASSWORD_EQUALS_LOGIN": "Пароль не должен совпадать с логином",
+  "PASSWORD_MISMATCH": "Пароли не совпадают",
+  "FULL_NAME_LENGTH": "Не более 100 символов",
+  "STORE_NAME_LENGTH": "Не более 120 символов",
+  "ACCEPT_TERMS": "Подтвердите согласие",
+  "THRESHOLD_ORDER": "Должен быть больше предыдущего порога",
+  "PERCENT": "Число от 0 до 50, не более 2 знаков после запятой"
 }

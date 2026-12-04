@@ -27,6 +27,10 @@ export default tseslint.config(
         'error',
         {
           mode: 'jsx-only',
+          // Имена полей формы и вызовы перевода второго пространства имён (tc) — не текст интерфейса
+          callees: {
+            exclude: ['i18n(ext)?', 't', 'tc', 'require', 'register', 'addEventListener', 'removeEventListener', 'includes', 'startsWith', 'endsWith'],
+          },
           'jsx-attributes': { include: ['title', 'aria-label', 'placeholder', 'alt'] },
         },
       ],
