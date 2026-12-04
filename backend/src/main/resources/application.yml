@@ -4,6 +4,11 @@ spring:
     name: grocery-erp
   main:
     banner-mode: off
+  servlet:
+    multipart:
+      # Импорт товаров (FR-027): файл до 2 МБ; Nginx пропускает 3 МБ только на этот маршрут
+      max-file-size: 2MB
+      max-request-size: 3MB
   datasource:
     # Приложение работает под ролью grocery_app (только DML), DATABASE.md §6
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/grocery}

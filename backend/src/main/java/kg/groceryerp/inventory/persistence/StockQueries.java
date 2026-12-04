@@ -58,4 +58,49 @@ public class StockQueries {
     public void setLockTimeout() {
         jdbc.getJdbcTemplate().execute("SET LOCAL lock_timeout = '5s'");
     }
+
+    /** Стоимость склада (FR-076): по каждому товару round(остаток × средняя, 2), затем сумма. */
+    public record StockValue(BigDecimal totalValue, int productCount, BigDecimal totalQty) {
+    }
+
+    public StockValue stockValue(long storeId) {
+        return jdbc.queryForObject("""
+                SELECT coalesce(sum(round(qty_on_hand * coalesce(avg_cost, 0), 2)), 0) AS total,
+                       count(*) AS products, coalesce(sum(qty_on_hand), 0) AS qty
+                FROM product_stock WHERE store_id = :storeId AND qty_on_hand > 0""",
+                new MapSqlParameterSource("storeId", storeId),
+                (rs, n) -> new StockValue(rs.getBigDecimal("total").setScale(2), rs.getInt("products"),
+                        rs.getBigDecimal("qty").setScale(3)));
+    }
+
+    /** Сверка (FR-075): остаток партии ≠ сумме её движений. */
+    public java.util.List<Mismatch> batchVsMovements(long storeId) {
+        return jdbc.query("""
+                SELECT b.product_id, b.id AS batch_id, coalesce(m.total, 0) AS expected, b.qty_on_hand AS actual
+                FROM batch b
+                LEFT JOIN (SELECT batch_id, sum(qty_delta) AS total FROM stock_movement
+                           WHERE store_id = :storeId GROUP BY batch_id) m ON m.batch_id = b.id
+                WHERE b.store_id = :storeId AND b.qty_on_hand <> coalesce(m.total, 0)
+                ORDER BY b.id""",
+                new MapSqlParameterSource("storeId", storeId),
+                (rs, n) -> new Mismatch(rs.getLong("product_id"), rs.getLong("batch_id"), rs.getBigDecimal("expected"),
+                        rs.getBigDecimal("actual")));
+    }
+
+    /** Сверка (FR-075): {@code product_stock} ≠ сумме остатков партий товара. */
+    public java.util.List<Mismatch> productVsBatches(long storeId) {
+        return jdbc.query("""
+                SELECT s.product_id, coalesce(b.total, 0) AS expected, s.qty_on_hand AS actual
+                FROM product_stock s
+                LEFT JOIN (SELECT product_id, sum(qty_on_hand) AS total FROM batch
+                           WHERE store_id = :storeId GROUP BY product_id) b ON b.product_id = s.product_id
+                WHERE s.store_id = :storeId AND s.qty_on_hand <> coalesce(b.total, 0)
+                ORDER BY s.product_id""",
+                new MapSqlParameterSource("storeId", storeId),
+                (rs, n) -> new Mismatch(rs.getLong("product_id"), null, rs.getBigDecimal("expected"),
+                        rs.getBigDecimal("actual")));
+    }
+
+    public record Mismatch(long productId, Long batchId, BigDecimal expected, BigDecimal actual) {
+    }
 }

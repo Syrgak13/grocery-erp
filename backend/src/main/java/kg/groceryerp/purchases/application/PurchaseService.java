@@ -282,22 +282,7 @@ public class PurchaseService {
 
     /** Строгий разбор числа из строки: без экспоненты и без лишних знаков, иначе ошибка у поля. */
     static BigDecimal decimal(String text, int maxScale, int storeScale, ErrorCode error, String field) {
-        if (text == null || text.isBlank()) {
-            throw BusinessException.forField(ErrorCode.VALIDATION_REQUIRED, field);
-        }
-        BigDecimal value;
-        try {
-            if (text.indexOf('e') >= 0 || text.indexOf('E') >= 0) {
-                throw new NumberFormatException();
-            }
-            value = new BigDecimal(text.strip());
-        } catch (NumberFormatException e) {
-            throw BusinessException.forField(error, field, Map.of("scale", maxScale));
-        }
-        if (value.stripTrailingZeros().scale() > maxScale) {
-            throw BusinessException.forField(error, field, Map.of("scale", maxScale));
-        }
-        return value.setScale(storeScale, RoundingMode.HALF_UP);
+        return kg.groceryerp.shared.money.DecimalInput.parse(text, maxScale, storeScale, error, field);
     }
 
     private void requireExists(CurrentUser user, long id) {

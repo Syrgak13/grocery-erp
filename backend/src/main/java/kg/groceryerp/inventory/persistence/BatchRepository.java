@@ -26,6 +26,29 @@ public interface BatchRepository extends Repository<Batch, Long> {
     @Query("select b from Batch b where b.storeId = :storeId and b.id in :ids order by b.id")
     List<Batch> lockAll(@Param("storeId") long storeId, @Param("ids") Collection<Long> ids);
 
+    /** Все партии с остатком у товаров документа — после блокировки товаров, по возрастанию id. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select b from Batch b where b.storeId = :storeId and b.productId in :productIds and b.qtyOnHand > 0
+            order by b.id""")
+    List<Batch> lockWithStockOf(@Param("storeId") long storeId, @Param("productIds") Collection<Long> productIds);
+
+    @Query("""
+            select new kg.groceryerp.inventory.persistence.BatchRef(b.id, b.productId) from Batch b
+            where b.storeId = :storeId and b.id in :ids""")
+    List<BatchRef> refsInStore(@Param("storeId") long storeId, @Param("ids") Collection<Long> ids);
+
+    @Query("""
+            select new kg.groceryerp.inventory.persistence.BatchRef(b.id, b.productId) from Batch b
+            where b.storeId = :storeId and b.qtyOnHand > 0 and b.expiryDate < :today order by b.id""")
+    List<BatchRef> expiredRefs(@Param("storeId") long storeId, @Param("today") java.time.LocalDate today);
+
+    /** Истёкшие партии с остатком (BR-106): срок раньше {@code today}. */
+    @Query("""
+            select b from Batch b where b.storeId = :storeId and b.qtyOnHand > 0 and b.expiryDate < :today
+            order by b.expiryDate, b.id""")
+    List<Batch> findExpiredWithStock(@Param("storeId") long storeId, @Param("today") java.time.LocalDate today);
+
     /** Партии товара по сроку: сначала ближайший, без срока — в конце (FR-062). */
     @Query("""
             select b from Batch b where b.storeId = :storeId and b.productId = :productId

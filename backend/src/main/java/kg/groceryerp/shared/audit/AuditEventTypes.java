@@ -28,6 +28,12 @@ public final class AuditEventTypes {
     public static final String SUPPLIER_CHANGED = "SUPPLIER_CHANGED";
     public static final String PURCHASE_POSTED = "PURCHASE_POSTED";
     public static final String DOCUMENT_CANCELLED = "DOCUMENT_CANCELLED";
+    public static final String WRITE_OFF_POSTED = "WRITE_OFF_POSTED";
+    public static final String STOCK_COUNT_POSTED = "STOCK_COUNT_POSTED";
+    public static final String STOCK_ADJUSTED = "STOCK_ADJUSTED";
+    public static final String BATCH_BLOCKED = "BATCH_BLOCKED";
+    public static final String BATCH_UNBLOCKED = "BATCH_UNBLOCKED";
+    public static final String PRODUCTS_IMPORTED = "PRODUCTS_IMPORTED";
 
     private AuditEventTypes() {
     }

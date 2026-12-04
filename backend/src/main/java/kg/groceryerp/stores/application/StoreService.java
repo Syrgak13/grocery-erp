@@ -112,4 +112,10 @@ public class StoreService implements StoreDirectory {
         map.put("phone", store.getPhone());
         return map;
     }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public java.util.List<Long> activeStoreIds() {
+        return stores.activeIds();
+    }
 }

@@ -83,8 +83,10 @@ public class StockLedger implements StockReceiving {
     public void reverseReceipt(long storeId, long userId, DocumentRef document, LocalDate businessDate,
                                List<Long> batchIds) {
         Instant now = clock.now();
-        List<Batch> found = batches.findAllInStore(storeId, batchIds);
-        Map<Long, ProductStock> locked = lockProducts(storeId, found.stream().map(Batch::getProductId).toList(), now);
+        // Только id и товар: загруженная до блокировки сущность вернулась бы из lockAll устаревшей
+        var found = batches.refsInStore(storeId, batchIds);
+        Map<Long, ProductStock> locked = lockProducts(storeId,
+                found.stream().map(kg.groceryerp.inventory.persistence.BatchRef::productId).toList(), now);
         List<Batch> lockedBatches = batches.lockAll(storeId, batchIds);
         // BR-192: отменить можно, только если из партий ничего не продали и не списали
         if (lockedBatches.size() != batchIds.size() || lockedBatches.stream().anyMatch(b -> !b.isUntouched())
@@ -112,6 +114,36 @@ public class StockLedger implements StockReceiving {
             return Map.of();
         }
         return batches.findAllInStore(storeId, batchIds).stream().collect(Collectors.toMap(Batch::getId, Batch::getNumber));
+    }
+
+    /**
+     * Блокирует товары документа, затем партии (ALGORITHMS §7.1): либо перечисленные {@code batchIds}, либо,
+     * при {@code allBatchesOfProducts}, все партии с остатком этих товаров. Партии чужого магазина просто
+     * не попадают в сессию.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public StockSession open(long storeId, long userId, LocalDate businessDate, DocumentRef document,
+                             java.util.Collection<Long> productIds, java.util.Collection<Long> batchIds,
+                             boolean allBatchesOfProducts) {
+        Instant now = clock.now();
+        Map<Long, ProductStock> locked = productIds.isEmpty() ? new java.util.HashMap<>()
+                : new java.util.HashMap<>(lockProducts(storeId, new ArrayList<>(productIds), now));
+        List<Batch> lockedBatches;
+        if (allBatchesOfProducts) {
+            lockedBatches = productIds.isEmpty() ? List.of() : batches.lockWithStockOf(storeId, productIds);
+        } else {
+            lockedBatches = batchIds.isEmpty() ? List.of() : batches.lockAll(storeId, batchIds);
+        }
+        Map<Long, Batch> byId = new java.util.HashMap<>();
+        lockedBatches.forEach(b -> byId.put(b.getId(), b));
+        return new StockSession(storeId, userId, businessDate, now, document, locked, byId, batches, movements, sequence);
+    }
+
+    /** Сохраняет строки остатков; первое движение товара запрещает менять его единицу (FR-030). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void close(StockSession session) {
+        session.stocks.values().forEach(stocks::save);
+        session.stocks.keySet().forEach(productId -> catalog.markHasMovements(session.storeId, productId));
     }
 
     /** Строки product_stock: создать недостающие и заблокировать по возрастанию product_id, lock_timeout 5 с. */

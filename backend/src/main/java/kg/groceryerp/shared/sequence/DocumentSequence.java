@@ -15,6 +15,9 @@ public class DocumentSequence {
 
     public static final String PURCHASE = "PURCHASE";
     public static final String BATCH = "BATCH";
+    public static final String WRITE_OFF = "WRITE_OFF";
+    public static final String STOCK_COUNT = "STOCK_COUNT";
+    public static final String PRODUCT_IMPORT = "PRODUCT_IMPORT";
 
     private final JdbcTemplate jdbc;
 

@@ -32,7 +32,11 @@ class TenantIsolationIT extends ApiIntegrationTest {
             Map.entry("PUT /api/v1/categories/{id}", Map.of("name", "Взлом", "version", 0)),
             Map.entry("POST /api/v1/products/{id}/barcodes", Map.of("barcode", "HACK-1")),
             Map.entry("POST /api/v1/purchases/{id}/post", Map.of()),
-            Map.entry("POST /api/v1/purchases/{id}/cancel", Map.of()));
+            Map.entry("POST /api/v1/purchases/{id}/cancel", Map.of()),
+            Map.entry("PUT /api/v1/stock-counts/{id}/lines", Map.of("lines", List.of(Map.of("productId", 1,
+                    "countedQty", "1")))),
+            Map.entry("POST /api/v1/stock-counts/{id}/post", Map.of("confirmChanged", true)),
+            Map.entry("POST /api/v1/batches/{id}/block", Map.of("reason", "Взлом")));
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -65,8 +69,18 @@ class TenantIsolationIT extends ApiIntegrationTest {
                 Map.of("Idempotency-Key", java.util.UUID.randomUUID().toString()));
         assertThat(posted.status()).as(posted.raw()).isEqualTo(200);
         long batchB = posted.body().path("lines").get(0).path("batchId").asLong();
+        var writeOff = api.send("POST", "/api/v1/write-offs", ownerB.accessToken(),
+                Map.of("lines", List.of(Map.of("batchId", batchB, "quantity", "1", "reason", "DAMAGED"))),
+                Map.of("Idempotency-Key", java.util.UUID.randomUUID().toString()));
+        assertThat(writeOff.status()).as(writeOff.raw()).isEqualTo(201);
+        long writeOffB = writeOff.body().path("id").asLong();
+        var count = api.post("/api/v1/stock-counts", ownerB.accessToken(), Map.of("scopeType", "ALL"));
+        assertThat(count.status()).as(count.raw()).isEqualTo(201);
+        long countB = count.body().path("id").asLong();
         // Чей id подставлять: префикс шаблона → объект магазина B
         Map<String, Long> ids = Map.of(
+                "/api/v1/write-offs/{id}", writeOffB,
+                "/api/v1/stock-counts/{id}", countB,
                 "/api/v1/users/{id}", staffB.userId(),
                 "/api/v1/products/{id}", productB.path("id").asLong(),
                 "/api/v1/categories/{id}", categoryB,
@@ -117,7 +131,12 @@ class TenantIsolationIT extends ApiIntegrationTest {
         assertThat(jdbc.queryForObject("select status from purchase where id = ?", String.class, draftB)).isEqualTo("DRAFT");
         assertThat(jdbc.queryForObject("select status from purchase where id = ?", String.class, postedB)).isEqualTo("POSTED");
         assertThat(jdbc.queryForObject("select qty_on_hand from batch where id = ?", java.math.BigDecimal.class, batchB))
-                .isEqualByComparingTo("2");
+                .isEqualByComparingTo("1");
+        assertThat(jdbc.queryForObject("select status from batch where id = ?", String.class, batchB)).isEqualTo("ACTIVE");
+        assertThat(jdbc.queryForObject("select status from write_off where id = ?", String.class, writeOffB))
+                .isEqualTo("POSTED");
+        assertThat(jdbc.queryForObject("select status from stock_count where id = ?", String.class, countB))
+                .isEqualTo("DRAFT");
     }
 
     @Test

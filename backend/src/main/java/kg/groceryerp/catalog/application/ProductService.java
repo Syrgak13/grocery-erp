@@ -103,6 +103,12 @@ public class ProductService implements ProductCatalog {
 
     @Transactional
     public ProductData create(CurrentUser user, ProductDetails details, List<String> rawBarcodes) {
+        return get(user, createProduct(user, details, rawBarcodes));
+    }
+
+    /** Создание без сборки ответа — для импорта (FR-027), где важна скорость на 1 000 строк. */
+    @Transactional
+    public long createProduct(CurrentUser user, ProductDetails details, List<String> rawBarcodes) {
         details.validate();
         categories.requireActive(user.storeId(), details.categoryId(), "categoryId");
         List<String> codes = validateBarcodes(rawBarcodes);
@@ -119,7 +125,7 @@ public class ProductService implements ProductCatalog {
                 .entity("product", product.getId())
                 .change(null, Map.of("code", code, "name", product.getName(),
                         "retailPrice", product.getRetailPrice().toString())));
-        return get(user, product.getId());
+        return product.getId();
     }
 
     /** Изменение карточки с оптимистической блокировкой; смена цены — история и аудит (FR-022, FR-029). */
@@ -261,6 +267,24 @@ public class ProductService implements ProductCatalog {
         return products.findAllInStore(storeId, productIds).stream()
                 .collect(Collectors.toMap(Product::getId, p -> new ProductSnapshot(p.getId(), p.getCode(), p.getName(),
                         p.getUnit().name(), p.isTrackExpiry(), p.getShelfLifeDays(), p.isActive())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> activeProductIds(long storeId, Long categoryId) {
+        if (categoryId == null) {
+            return products.activeIds(storeId);
+        }
+        categories.requireActive(storeId, categoryId, "categoryId");
+        java.util.Set<Long> scope = new java.util.LinkedHashSet<>();
+        java.util.ArrayDeque<Long> pending = new java.util.ArrayDeque<>(List.of(categoryId));
+        while (!pending.isEmpty()) {
+            Long next = pending.poll();
+            if (scope.add(next)) {
+                pending.addAll(categoryRepository.activeChildIds(storeId, next));
+            }
+        }
+        return products.activeIdsInCategories(storeId, scope);
     }
 
     static String normalize(String text) {

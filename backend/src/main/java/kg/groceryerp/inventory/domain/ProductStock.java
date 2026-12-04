@@ -49,6 +49,17 @@ public class ProductStock {
         return avgCost;
     }
 
+    /**
+     * Приход не от поставщика (сторно списания, излишек, начальный остаток): средняя по BR-001 с себестоимостью
+     * {@code unitCost}, последняя закупочная цена не меняется. Возвращает новую среднюю.
+     */
+    public BigDecimal addBack(BigDecimal quantity, BigDecimal unitCost, Instant now) {
+        avgCost = WeightedAverageCost.afterReceipt(qtyOnHand, avgCost, quantity, unitCost);
+        qtyOnHand = qtyOnHand.add(quantity);
+        updatedAt = now;
+        return avgCost;
+    }
+
     /** Расход по текущей средней: средняя не меняется (BR-003). */
     public void issue(BigDecimal quantity, Instant now) {
         BigDecimal next = qtyOnHand.subtract(quantity);

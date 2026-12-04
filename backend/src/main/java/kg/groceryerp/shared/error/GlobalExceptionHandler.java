@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
@@ -127,6 +128,13 @@ public class GlobalExceptionHandler {
             cause = cause.getCause();
         }
         return problems.response(problems.create(ErrorCode.VALIDATION_FORMAT));
+    }
+
+    /** Файл больше лимита multipart (импорт товаров) — ошибка поля, а не 500. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiProblem> uploadTooLarge(MaxUploadSizeExceededException e) {
+        var error = new FieldErrorView("file", ErrorCode.VALIDATION_RANGE.name(), Map.of());
+        return problems.response(problems.create(ErrorCode.VALIDATION_FAILED, Map.of(), List.of(error)));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

@@ -35,6 +35,8 @@ class RoleMatrixIT extends ApiIntegrationTest {
     static final Rule ANY = new Rule.Authenticated();
     static final Rule OWNER = new Rule.Owner();
     static final Rule RECEIVE = new Rule.WithPermission(Permission.PURCHASE_RECEIVE);
+    static final Rule WRITEOFF = new Rule.WithPermission(Permission.STOCK_WRITEOFF);
+    static final Rule COUNT = new Rule.WithPermission(Permission.STOCK_COUNT);
 
     /** API.md §5.1–5.6. */
     static final Map<String, Rule> MATRIX = Map.ofEntries(
@@ -85,7 +87,28 @@ class RoleMatrixIT extends ApiIntegrationTest {
             Map.entry("PUT /api/v1/purchases/{id}", RECEIVE),
             Map.entry("DELETE /api/v1/purchases/{id}", RECEIVE),
             Map.entry("POST /api/v1/purchases/{id}/post", RECEIVE),
-            Map.entry("POST /api/v1/purchases/{id}/cancel", OWNER));
+            Map.entry("POST /api/v1/purchases/{id}/cancel", OWNER),
+            // Sprint 4: списания, инвентаризация, блокировка, сверка, импорт
+            Map.entry("GET /api/v1/write-offs", WRITEOFF),
+            Map.entry("POST /api/v1/write-offs", WRITEOFF),
+            Map.entry("GET /api/v1/write-offs/{id}", WRITEOFF),
+            Map.entry("POST /api/v1/write-offs/bulk-expired/preview", OWNER),
+            Map.entry("POST /api/v1/write-offs/bulk-expired", OWNER),
+            Map.entry("POST /api/v1/write-offs/{id}/reverse", OWNER),
+            Map.entry("GET /api/v1/stock-counts", COUNT),
+            Map.entry("POST /api/v1/stock-counts", COUNT),
+            Map.entry("GET /api/v1/stock-counts/{id}", COUNT),
+            Map.entry("PUT /api/v1/stock-counts/{id}/lines", COUNT),
+            Map.entry("POST /api/v1/stock-counts/{id}/post", COUNT),
+            Map.entry("DELETE /api/v1/stock-counts/{id}", COUNT),
+            Map.entry("POST /api/v1/stock-adjustments", COUNT),
+            Map.entry("POST /api/v1/batches/{id}/block", OWNER),
+            Map.entry("POST /api/v1/batches/{id}/unblock", OWNER),
+            Map.entry("GET /api/v1/stock/value", OWNER),
+            Map.entry("POST /api/v1/stock/reconciliation", OWNER),
+            Map.entry("GET /api/v1/stock/reconciliation/latest", OWNER),
+            Map.entry("POST /api/v1/products/import", OWNER),
+            Map.entry("GET /api/v1/products/import/template", OWNER));
 
     /** Поля тела 403: только описание ошибки, никаких бизнес-данных (FR-004). */
     static final Set<String> PROBLEM_FIELDS = Set.of("type", "title", "status", "code", "message", "requestId", "timestamp");

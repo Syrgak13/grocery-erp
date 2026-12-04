@@ -33,4 +33,11 @@ public interface ProductRepository extends Repository<Product, Long> {
     @Modifying
     @Query("update Product p set p.hasMovements = true where p.storeId = :storeId and p.id = :id")
     int markHasMovements(@Param("storeId") long storeId, @Param("id") long id);
+
+    @Query("select p.id from Product p where p.storeId = :storeId and p.active order by p.id")
+    List<Long> activeIds(@Param("storeId") long storeId);
+
+    @Query("select p.id from Product p where p.storeId = :storeId and p.active and p.categoryId in :categoryIds order by p.id")
+    List<Long> activeIdsInCategories(@Param("storeId") long storeId,
+                                     @Param("categoryIds") java.util.Collection<Long> categoryIds);
 }

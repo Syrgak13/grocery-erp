@@ -16,4 +16,7 @@ public interface StoreDirectory {
 
     /** Название магазина для профиля пользователя. */
     String storeName(long storeId);
+
+    /** Действующие магазины — для фоновых задач без пользователя (ночная сверка, FR-075). */
+    java.util.List<Long> activeStoreIds();
 }

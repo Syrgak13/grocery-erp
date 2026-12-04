@@ -16,6 +16,10 @@ public interface StoreRepository extends Repository<Store, Long> {
     @Query("select s from Store s where s.id = :storeId")
     Optional<Store> findByStoreId(@Param("storeId") long storeId);
 
+    /** Единственный запрос без storeId: перечень арендаторов для фоновых задач. */
+    @Query("select s.id from Store s where s.status = kg.groceryerp.stores.domain.StoreStatus.ACTIVE order by s.id")
+    java.util.List<Long> activeIds();
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Store s where s.id = :storeId")
     Optional<Store> lockByStoreId(@Param("storeId") long storeId);

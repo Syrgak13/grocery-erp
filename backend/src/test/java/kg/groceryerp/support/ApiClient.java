@@ -60,7 +60,33 @@ public final class ApiClient {
                 builder.method(method, HttpRequest.BodyPublishers.noBody());
             }
             HttpResponse<String> response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
-            JsonNode node = response.body() == null || response.body().isBlank()
+            boolean isJson = response.headers().firstValue("Content-Type").map(t -> t.contains("json")).orElse(true);
+            JsonNode node = response.body() == null || response.body().isBlank() || !isJson
+                    ? json.nullNode() : json.readTree(response.body());
+            return new Response(response.statusCode(), node, response.body(), response.headers().map());
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** multipart/form-data с одним файлом в поле {@code file} (импорт CSV). */
+    public Response upload(String path, String token, String fileName, byte[] content) {
+        try {
+            String boundary = "----grocery" + System.nanoTime();
+            var out = new java.io.ByteArrayOutputStream();
+            out.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + fileName
+                    + "\"\r\nContent-Type: text/csv\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.write(content);
+            out.write(("\r\n--" + boundary + "--\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                    .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(out.toByteArray()));
+            if (token != null) {
+                builder.header("Authorization", "Bearer " + token);
+            }
+            HttpResponse<String> response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+            boolean isJson = response.headers().firstValue("Content-Type").map(t -> t.contains("json")).orElse(true);
+            JsonNode node = response.body() == null || response.body().isBlank() || !isJson
                     ? json.nullNode() : json.readTree(response.body());
             return new Response(response.statusCode(), node, response.body(), response.headers().map());
         } catch (Exception e) {

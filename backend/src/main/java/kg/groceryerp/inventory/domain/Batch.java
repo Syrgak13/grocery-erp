@@ -11,6 +11,8 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import kg.groceryerp.shared.error.BusinessException;
+import kg.groceryerp.shared.error.ErrorCode;
 
 /**
  * Партия (FR-061). Количество меняется только движениями (FR-066): методы ниже вызывает лишь
@@ -21,6 +23,8 @@ import java.time.LocalDate;
 public class Batch {
 
     public static final String SOURCE_PURCHASE = "PURCHASE";
+    public static final String SOURCE_STOCK_COUNT = "STOCK_COUNT";
+    public static final String SOURCE_OPENING_BALANCE = "OPENING_BALANCE";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -60,6 +64,10 @@ public class Batch {
     @Column(nullable = false)
     private BatchStatus status;
 
+    private Instant blockedAt;
+    private Long blockedBy;
+    private String blockReason;
+
     protected Batch() {
     }
 
@@ -81,7 +89,7 @@ public class Batch {
         return batch;
     }
 
-    /** Расход из партии; при нуле — DEPLETED (AC-BATCH-02). */
+    /** Расход из партии; при нуле — DEPLETED (AC-BATCH-02). Заблокированную партию можно списать. */
     public void issue(BigDecimal quantity) {
         BigDecimal next = qtyOnHand.subtract(quantity);
         if (next.signum() < 0) {
@@ -91,6 +99,45 @@ public class Batch {
         if (next.signum() == 0 && status == BatchStatus.ACTIVE) {
             status = BatchStatus.DEPLETED;
         }
+    }
+
+    /** Возврат количества в партию (сторно списания, излишек инвентаризации); закончившаяся снова активна. */
+    public void restore(BigDecimal quantity) {
+        if (quantity.signum() <= 0) {
+            throw new IllegalArgumentException("restored quantity must be positive");
+        }
+        qtyOnHand = qtyOnHand.add(quantity);
+        if (status == BatchStatus.DEPLETED) {
+            status = BatchStatus.ACTIVE;
+        }
+    }
+
+    /** FR-063: заблокированная партия не входит в «доступно» и не продаётся, но её можно списать. */
+    public void block(long userId, String reason, Instant now) {
+        if (status == BatchStatus.BLOCKED) {
+            return;
+        }
+        if (qtyOnHand.signum() == 0) {
+            throw new BusinessException(ErrorCode.BATCH_DEPLETED);
+        }
+        status = BatchStatus.BLOCKED;
+        blockedAt = now;
+        blockedBy = userId;
+        blockReason = reason;
+    }
+
+    public void unblock() {
+        if (status != BatchStatus.BLOCKED) {
+            return;
+        }
+        status = qtyOnHand.signum() == 0 ? BatchStatus.DEPLETED : BatchStatus.ACTIVE;
+        blockedAt = null;
+        blockedBy = null;
+        blockReason = null;
+    }
+
+    public boolean isBlocked() {
+        return status == BatchStatus.BLOCKED;
     }
 
     /** Партия не тронута: весь приход на месте (условие сторно приёмки, BR-192). */
@@ -148,5 +195,13 @@ public class Batch {
 
     public BatchStatus getStatus() {
         return status;
+    }
+
+    public Instant getBlockedAt() {
+        return blockedAt;
+    }
+
+    public String getBlockReason() {
+        return blockReason;
     }
 }

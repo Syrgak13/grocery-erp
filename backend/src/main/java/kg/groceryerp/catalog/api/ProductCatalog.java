@@ -13,4 +13,10 @@ public interface ProductCatalog {
 
     /** Товары магазина по id (чужие и несуществующие просто отсутствуют в ответе). */
     Map<Long, ProductSnapshot> snapshots(long storeId, Collection<Long> productIds);
+
+    /**
+     * Активные товары для инвентаризации (FR-081): все или категории вместе с подкатегориями. Категория не
+     * найдена — NOT_FOUND, архивная — CATEGORY_ARCHIVED у поля {@code categoryId}.
+     */
+    java.util.List<Long> activeProductIds(long storeId, Long categoryId);
 }
