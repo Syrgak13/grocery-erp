@@ -96,7 +96,9 @@ test('login form is usable from the keyboard in a logical order', async ({ page 
   // Фокус остаётся на первом поле с ошибкой
   await expect(login).toBeFocused()
   await page.keyboard.type(owner.login)
-  await expect(login).toHaveValue(owner.login)
+  // Куда ушёл ввод, если поле получило не всё (для разбора падения в CI)
+  const active = await page.evaluate<string>('document.activeElement ? document.activeElement.outerHTML.slice(0, 200) : "нет"')
+  await expect(login, `фокус после ввода: ${active}`).toHaveValue(owner.login)
   await page.keyboard.press('Tab')
   await expect(page.getByRole('textbox', { name: 'Пароль' })).toBeFocused()
   // Видимый фокус: у поля есть контур или тень при фокусе с клавиатуры
