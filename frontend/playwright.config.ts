@@ -11,7 +11,16 @@ const shortSet = ['**/auth.spec.ts', '**/sales.spec.ts', '**/replenishment.spec.
 const extraBrowsers = process.env.E2E_EXTRA_BROWSERS
   ? [
       { name: 'firefox', testMatch: shortSet, use: { ...devices['Desktop Firefox'] } },
-      { name: 'webkit', testMatch: shortSet, use: { ...devices['Desktop Safari'] } },
+      {
+        name: 'webkit',
+        testMatch: shortSet,
+        // WebKit на Linux не хранит Secure-cookie сеанса по http://localhost — в CI он идёт через HTTPS
+        // (infra/e2e/tls-proxy.sh, самоподписанный сертификат на время прогона)
+        use: {
+          ...devices['Desktop Safari'],
+          ...(process.env.E2E_WEBKIT_BASE_URL ? { baseURL: process.env.E2E_WEBKIT_BASE_URL, ignoreHTTPSErrors: true } : {}),
+        },
+      },
     ]
   : []
 

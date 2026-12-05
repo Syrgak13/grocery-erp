@@ -119,10 +119,14 @@ jobs:
       - name: Install Playwright Firefox and WebKit
         working-directory: frontend
         run: npx playwright install --with-deps firefox webkit
+      # WebKit не хранит Secure-cookie сеанса по http://localhost — для него HTTPS перед стеком
+      - name: HTTPS proxy for WebKit
+        run: infra/e2e/tls-proxy.sh
       - name: Playwright Firefox and WebKit (short set)
         working-directory: frontend
         env:
           E2E_BASE_URL: http://localhost:8088
+          E2E_WEBKIT_BASE_URL: https://localhost:8443
           E2E_FULL_STACK: "1"
           E2E_DB_EXEC: "1"
           E2E_EXTRA_BROWSERS: "1"
