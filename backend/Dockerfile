@@ -3,7 +3,8 @@ FROM eclipse-temurin:21-jdk AS build
 WORKDIR /src
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
-RUN ./mvnw -B -q dependency:go-offline
+# Maven Central иногда отказывает раннерам CI на первом запросе — до 5 попыток с паузой
+RUN for i in 1 2 3 4 5; do ./mvnw -B -q dependency:go-offline && exit 0; echo "попытка $i не удалась"; sleep $((i * 10)); done; exit 1
 COPY src/ src/
 RUN ./mvnw -B -q package -DskipTests && \
     java -Djarmode=tools -jar target/grocery-erp.jar extract --layers --launcher --destination /extracted
