@@ -112,6 +112,8 @@ jobs:
         env:
           E2E_BASE_URL: http://localhost:8088
           E2E_FULL_STACK: "1"
+          # Пополнение (Sprint 9): сдвиг продаж e2e в прошлое через psql в контейнере db (tests/e2e/db.ts)
+          E2E_DB_EXEC: "1"
         run: npx playwright test --trace off
       - name: Stack logs
         if: failure()

@@ -8,7 +8,9 @@ import kg.groceryerp.purchases.application.PurchaseDraft;
 
 /** {@code POST /purchases} и {@code PUT /purchases/{id}} (API.md §5.5); для изменения нужна {@code version}. */
 public record PurchaseRequest(Long supplierId, String invoiceNumber, LocalDate invoiceDate, List<Line> lines,
-                              @Min(0) Long version) {
+                              @Min(0) Long version,
+                              @Schema(description = "Заказ поставщику, по которому принимается товар (FR-058); только при создании")
+                              Long purchaseOrderId) {
 
     @Schema(name = "PurchaseRequestLine")
     public record Line(Long productId,
@@ -22,6 +24,6 @@ public record PurchaseRequest(Long supplierId, String invoiceNumber, LocalDate i
                 .map(l -> l == null ? null : new PurchaseDraft.Line(l.productId(), l.quantity(), l.unitCost(),
                         l.expiryDate(), l.productionDate()))
                 .toList();
-        return new PurchaseDraft(supplierId, invoiceNumber, invoiceDate, converted);
+        return new PurchaseDraft(supplierId, invoiceNumber, invoiceDate, converted, purchaseOrderId);
     }
 }

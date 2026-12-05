@@ -36,6 +36,7 @@ public class PurchaseItem {
     private LocalDate expiryDate;
     private LocalDate productionDate;
     private Long batchId;
+    private Long purchaseOrderItemId;
     private String productName;
     private String unit;
 
@@ -60,6 +61,15 @@ public class PurchaseItem {
 
     void attachBatch(long batchId) {
         this.batchId = batchId;
+    }
+
+    /** Строка заказа, по которой принят товар (FR-058). */
+    public void linkOrderItem(Long orderItemId) {
+        this.purchaseOrderItemId = orderItemId;
+    }
+
+    public Long getPurchaseOrderItemId() {
+        return purchaseOrderItemId;
     }
 
     public Long getId() {

@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 import { api } from '@/shared/api/client'
 import { call, problemOf } from '@/shared/api/call'
 import { problemText } from '@/shared/api/problem'
-import type { DashboardFigures, ExpiryLists, RiskSummary, OwnerDashboardResponse, ReconciliationIssue, ReconciliationView, StockValueView } from '@/shared/api/types'
+import type { DashboardFigures, ExpiryLists, ReplenishmentSummary, RiskSummary, OwnerDashboardResponse, ReconciliationIssue, ReconciliationView, StockValueView } from '@/shared/api/types'
 import { useAccess } from '@/shared/auth/useAuth'
 import { formatBusinessDate, formatInstant } from '@/shared/lib/dates'
 import { formatAmount, formatMoney } from '@/shared/lib/money'
@@ -18,6 +18,7 @@ import { toast } from '@/shared/ui/toast'
 
 export const DASH_RETURNS_TEST_ID = 'dash-returns-today'
 export const DASH_EXPIRY_TEST_ID = 'dash-expiry'
+export const DASH_REPLENISHMENT_TEST_ID = 'dash-replenishment'
 
 const dashboardKeys = {
   value: ['dashboard', 'stock-value'] as const,
@@ -25,11 +26,12 @@ const dashboardKeys = {
   reconciliation: ['dashboard', 'reconciliation'] as const,
   expiry: ['expiry', 'dashboard'] as const,
   expiryStaff: ['expiry', 'dashboard', 'staff'] as const,
+  replenishment: ['replenishment', 'dashboard'] as const,
 }
 
 /**
  * Панель. OWNER: стоимость склада по средней (FR-076) и баннер ночной сверки (FR-075).
- * Остальные показатели (продажи, сроки, пополнение) появятся в своих спринтах — без выдуманных цифр (D-044).
+ * Продажи, сроки и пополнение — виджетами ниже; цифры только с сервера (D-044).
  */
 export function DashboardPage() {
   const { t } = useTranslation()
@@ -50,6 +52,7 @@ export function DashboardPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <StockValueCard />
         <ExpiryRiskCard />
+        <ReplenishmentCard />
         <Card>
           <CardHeader>
             <h2 className="text-lg font-semibold">{t('placeholder.gettingStarted')}</h2>
@@ -291,6 +294,44 @@ function ExpiryRiskCard() {
         <Link className="text-sm text-primary underline-offset-4 hover:underline" to="/expiry">
           {t('dashboard.open')}
         </Link>
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Пополнение (FR-172, FR-174): рекомендации к заказу и ожидаемые поставки — без снимков, по запросу. */
+function ReplenishmentCard() {
+  const { t } = useTranslation('replenishment')
+  const { t: tc } = useTranslation()
+  const query = useQuery({
+    queryKey: dashboardKeys.replenishment,
+    queryFn: () => call<ReplenishmentSummary>(api.GET('/api/v1/replenishment/summary')),
+    staleTime: 0,
+  })
+  return (
+    <Card data-testid={DASH_REPLENISHMENT_TEST_ID}>
+      <CardContent className="flex flex-col gap-1 pt-4">
+        <p className="text-sm text-muted-foreground">{t('dashboard.title')}</p>
+        {query.isPending && <p className="text-muted-foreground">{tc('loading')}</p>}
+        {query.isError && <p className="text-danger-fg">{problemText(problemOf(query.error))}</p>}
+        {query.data && (
+          <>
+            <p className="text-2xl font-semibold tabular-nums">{t('dashboard.count', { count: query.data.recommendations })}</p>
+            <p className={query.data.urgent > 0 ? 'text-sm text-danger-fg' : 'text-sm'}>{t('dashboard.urgent', { count: query.data.urgent })}</p>
+            <p className="text-sm">{t('dashboard.expectedToday', { count: query.data.expectedToday })}</p>
+            <p className={query.data.overdueOrders > 0 ? 'text-sm text-danger-fg' : 'text-sm'}>
+              {t('dashboard.overdue', { count: query.data.overdueOrders })}
+            </p>
+          </>
+        )}
+        <div className="flex flex-wrap gap-3">
+          <Link className="text-sm text-primary underline-offset-4 hover:underline" to="/replenishment">
+            {t('dashboard.open')}
+          </Link>
+          <Link className="text-sm text-primary underline-offset-4 hover:underline" to="/purchase-orders?tab=expected">
+            {t('dashboard.openOrders')}
+          </Link>
+        </div>
       </CardContent>
     </Card>
   )

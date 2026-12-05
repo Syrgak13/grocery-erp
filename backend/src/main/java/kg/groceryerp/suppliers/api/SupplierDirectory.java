@@ -13,4 +13,11 @@ public interface SupplierDirectory {
     Optional<SupplierRef> find(long storeId, long supplierId);
 
     Map<Long, SupplierRef> findAll(long storeId, Collection<Long> supplierIds);
+
+    /** Сроки поставщика для пополнения (BR-130, BR-133): {@code null} — берётся настройка магазина. */
+    record SupplierTerms(long id, String name, boolean active, Integer leadTimeDays, Integer orderCycleDays) {
+    }
+
+    /** Все поставщики магазина, включая архивных. */
+    java.util.List<SupplierTerms> terms(long storeId);
 }

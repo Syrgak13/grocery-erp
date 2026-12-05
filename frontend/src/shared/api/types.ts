@@ -87,8 +87,14 @@ export type PurchaseLineView = Nullable<
 > & { unit: Unit }
 export type PurchaseView = Omit<
   Nullable<Schemas['PurchaseView'], 'number' | 'supplier' | 'invoiceNumber' | 'invoiceDate' | 'businessDate' | 'postedAt' | 'cancelledAt'>,
-  'status' | 'lines' | 'supplier'
-> & { status: PurchaseStatus; lines: PurchaseLineView[]; supplier: { id: number; name: string } | null }
+  'status' | 'lines' | 'supplier' | 'purchaseOrder'
+> & {
+  status: PurchaseStatus
+  lines: PurchaseLineView[]
+  supplier: { id: number; name: string } | null
+  /** Приёмка по заказу поставщику (FR-058, Sprint 9). */
+  purchaseOrder: { id: number; number: number } | null
+}
 export type PurchaseListItem = Omit<
   Nullable<Schemas['PurchaseListItem'], 'number' | 'supplierName' | 'invoiceNumber' | 'invoiceDate' | 'postedAt'>,
   'status'
@@ -824,4 +830,194 @@ export interface SavedReport {
 export interface RecalculateResult {
   recalculatedAt: string
   newEvents: number
+}
+
+// ---------------------------------------------------------------- Sprint 9: пополнение и заказы поставщику (§5.5, §5.10)
+
+export type PurchaseOrderStatus = 'DRAFT' | 'ORDERED' | 'PARTIALLY_RECEIVED' | 'RECEIVED' | 'CANCELLED'
+export type ReplenishmentFlag = 'URGENT' | 'LOW_DATA' | 'CAPPED_BY_SHELF_LIFE' | 'MIN_ORDER_EXCEEDS_SHELF_LIFE'
+export type SupplierSource = 'PREFERRED' | 'LAST_PURCHASE' | 'NONE'
+
+/** Объяснение рекомендации числами (FR-192, BR-177): текст собирает шаблон `replenishment:explanation`. */
+export interface ReplenishmentExplanationParams {
+  D: string
+  periodDays: number
+  L: number
+  R: number
+  safetyDays: number
+  SS: string
+  ROP: string
+  T: string
+  stock: string
+  expiringBeforeDelivery: string
+  A: string
+  E: string
+  expected: {
+    orderId: number
+    orderNumber: number
+    expectedDate: string
+    quantity: string
+    overdueDays: number
+    counted: boolean
+  }[]
+  need: string
+  multiple: string
+  minOrder: string
+  cap: string | null
+  result: string
+  recommended: boolean
+  flags: ReplenishmentFlag[]
+}
+
+export interface ReplenishmentExplanation {
+  code: 'REPLENISHMENT_EXPLANATION'
+  params: ReplenishmentExplanationParams
+}
+
+export interface ReplenishmentItem {
+  product: { id: number; code: number; name: string; unit: Unit }
+  supplier: { id: number; name: string } | null
+  supplierSource: SupplierSource
+  recommended: boolean
+  quantity: string
+  urgent: boolean
+  lowData: boolean
+  flags: ReplenishmentFlag[]
+  explanation: ReplenishmentExplanation
+}
+
+export interface ReplenishmentGroup {
+  supplier: { id: number; name: string } | null
+  items: ReplenishmentItem[]
+}
+
+export interface ReplenishmentRecommendations {
+  today: string
+  total: number
+  urgent: number
+  groups: ReplenishmentGroup[]
+}
+
+export interface ReplenishmentSummary {
+  today: string
+  recommendations: number
+  urgent: number
+  expectedToday: number
+  overdueOrders: number
+}
+
+export interface ReplenishmentOrderRequest {
+  supplierId: number
+  expectedDate?: string
+  lines: { productId: number; quantity: string }[]
+}
+
+export interface ProductSupplierLink {
+  supplierId: number
+  name: string
+  active: boolean
+  leadTimeDays: number | null
+  supplierLeadTimeDays: number | null
+  lastPurchasePrice: string | null
+  lastPurchaseAt: string | null
+}
+
+export interface ProductReplenishmentView {
+  productId: number
+  unit: Unit
+  trackExpiry: boolean
+  shelfLifeDays: number | null
+  preferredSupplierId: number | null
+  safetyDays: number | null
+  orderMultiple: string | null
+  minOrderQty: string | null
+  defaults: { leadTimeDays: number; orderCycleDays: number; safetyDays: number }
+  suppliers: ProductSupplierLink[]
+}
+
+export interface ProductReplenishmentRequest {
+  preferredSupplierId?: number
+  safetyDays?: number
+  orderMultiple?: string
+  minOrderQty?: string
+  suppliers: { supplierId: number; leadTimeDays?: number }[]
+}
+
+export interface PurchaseOrderLine {
+  id: number
+  lineNo: number
+  productId: number
+  productName: string | null
+  unit: Unit | null
+  orderedQty: string
+  receivedQty: string
+  cancelledQty: string
+  expectedQty: string
+  recommendedQty: string | null
+  explanation: ReplenishmentExplanation | null
+}
+
+export interface PurchaseOrderView {
+  id: number
+  number: number
+  status: PurchaseOrderStatus
+  supplier: { id: number; name: string | null }
+  expectedDate: string | null
+  overdueDays: number
+  comment: string | null
+  lines: PurchaseOrderLine[]
+  createdAt: string
+  orderedAt: string | null
+  closedAt: string | null
+  version: number
+}
+
+export interface PurchaseOrderListItem {
+  id: number
+  number: number
+  status: PurchaseOrderStatus
+  supplier: { id: number; name: string | null }
+  expectedDate: string | null
+  overdueDays: number
+  lineCount: number
+  createdAt: string
+}
+
+export type PurchaseOrderPage = {
+  items: PurchaseOrderListItem[]
+  page: number
+  size: number
+  totalItems: number
+  totalPages: number
+}
+
+export interface PurchaseOrderRequest {
+  supplierId: number
+  expectedDate?: string
+  comment?: string
+  lines: { productId: number; quantity: string }[]
+  version?: number
+}
+
+export interface ExpectedDelivery {
+  orderId: number
+  number: number
+  status: PurchaseOrderStatus
+  supplier: { id: number; name: string | null }
+  expectedDate: string
+  overdueDays: number
+  ignored: boolean
+  lines: { productId: number; productName: string | null; unit: Unit | null; expectedQty: string }[]
+}
+
+export interface ExpectedDeliveries {
+  today: string
+  items: ExpectedDelivery[]
+}
+
+export interface ReceiptTemplate {
+  orderId: number
+  number: number
+  supplier: { id: number; name: string | null }
+  lines: { productId: number; productName: string; unit: Unit; trackExpiry: boolean; quantity: string; unitCost: string | null }[]
 }

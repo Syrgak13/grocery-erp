@@ -1,7 +1,8 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { api } from '@/shared/api/client'
 import { call } from '@/shared/api/call'
-import type { PurchasePage, PurchaseStatus, PurchaseView } from '@/shared/api/types'
+import { queryRoots } from '@/shared/api/lookups'
+import type { PurchasePage, PurchaseStatus, PurchaseView, ReceiptTemplate } from '@/shared/api/types'
 
 export const purchaseKeys = {
   all: ['purchases'] as const,
@@ -28,5 +29,16 @@ export function purchaseQuery(id: number) {
   return queryOptions({
     queryKey: purchaseKeys.one(id),
     queryFn: () => call<PurchaseView>(api.GET('/api/v1/purchases/{id}', { params: { path: { id } } })),
+  })
+}
+
+/** Строки открытого заказа для приёмки по заказу (FR-058); последняя цена — только OWNER. */
+export function receiptTemplateQuery(orderId: number, enabled: boolean) {
+  return queryOptions({
+    queryKey: [...queryRoots.purchaseOrders, 'receipt', orderId] as const,
+    queryFn: () =>
+      call<ReceiptTemplate>(api.GET('/api/v1/purchase-orders/{id}/receipt-lines', { params: { path: { id: orderId } } })),
+    enabled,
+    staleTime: 0,
   })
 }

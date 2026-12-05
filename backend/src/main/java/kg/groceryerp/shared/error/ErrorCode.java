@@ -109,7 +109,10 @@ public enum ErrorCode {
     RETURN_REQUIRES_OWNER(HttpStatus.FORBIDDEN),
     // Sprint 8: сроки годности и центр действий (D-062)
     EXPIRY_ACTION_LINK_INVALID(HttpStatus.UNPROCESSABLE_CONTENT),
-    EXPIRY_MARKDOWN_MISSING(HttpStatus.UNPROCESSABLE_CONTENT);
+    EXPIRY_MARKDOWN_MISSING(HttpStatus.UNPROCESSABLE_CONTENT),
+
+    // Sprint 9: заказы поставщику и пополнение (D-063)
+    PURCHASE_ORDER_NOT_OPEN(HttpStatus.CONFLICT);
 
     private final HttpStatus status;
 

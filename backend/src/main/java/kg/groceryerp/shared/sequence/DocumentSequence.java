@@ -20,6 +20,7 @@ public class DocumentSequence {
     public static final String PRODUCT_IMPORT = "PRODUCT_IMPORT";
     public static final String SALE = "SALE";
     public static final String RETURN = "RETURN";
+    public static final String PURCHASE_ORDER = "PURCHASE_ORDER";
 
     private final JdbcTemplate jdbc;
 

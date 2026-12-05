@@ -39,6 +39,7 @@ public class Purchase {
 
     private Long number;
     private Long supplierId;
+    private Long purchaseOrderId;
     private String invoiceNumber;
     private LocalDate invoiceDate;
 
@@ -82,6 +83,16 @@ public class Purchase {
         purchase.createdBy = userId;
         purchase.updatedAt = now;
         return purchase;
+    }
+
+    /** Приёмка по заказу поставщику (FR-058); ставится один раз при создании черновика. */
+    public void linkOrder(long orderId) {
+        requireDraft();
+        this.purchaseOrderId = orderId;
+    }
+
+    public Long getPurchaseOrderId() {
+        return purchaseOrderId;
     }
 
     /** Заполнить черновик: шапка и строки целиком заменяются (FR-053). */

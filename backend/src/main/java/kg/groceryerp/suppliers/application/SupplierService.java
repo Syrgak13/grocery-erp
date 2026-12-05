@@ -97,6 +97,15 @@ public class SupplierService implements SupplierDirectory {
                 .collect(Collectors.toMap(Supplier::getId, SupplierService::ref));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<SupplierTerms> terms(long storeId) {
+        return suppliers.list(storeId, true).stream()
+                .map(s -> new SupplierTerms(s.getId(), s.getName(), s.isActive(), s.getLeadTimeDays(),
+                        s.getOrderCycleDays()))
+                .toList();
+    }
+
     private static SupplierRef ref(Supplier supplier) {
         return new SupplierRef(supplier.getId(), supplier.getName(), supplier.isActive());
     }

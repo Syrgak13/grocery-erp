@@ -5,12 +5,12 @@ import { ArrowLeft, Trash2 } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useFieldArray, useForm, useWatch, type Path } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api } from '@/shared/api/client'
 import { ApiError, call, problemOf } from '@/shared/api/call'
 import { productSearchQuery, queryRoots, suppliersQuery } from '@/shared/api/lookups'
 import { problemText, type Problem } from '@/shared/api/problem'
-import { isOwnerProductView, type ProductView, type PurchaseView } from '@/shared/api/types'
+import { isOwnerProductView, type ProductView, type PurchaseView, type ReceiptTemplate } from '@/shared/api/types'
 import { useAccess } from '@/shared/auth/useAuth'
 import { messageWithParams, translateMessage } from '@/shared/forms/messages'
 import { formatBusinessDate, formatInstant } from '@/shared/lib/dates'
@@ -35,18 +35,23 @@ import { Label } from '@/shared/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { toast } from '@/shared/ui/toast'
 import { PurchaseStatusBadge } from './PurchaseStatusBadge'
-import { purchaseKeys, purchaseQuery } from './purchasesApi'
-import { formPath, lineAmount, purchaseSchema, toFormValues, toRequest, type PurchaseFormValues } from './purchaseSchema'
+import { purchaseKeys, purchaseQuery, receiptTemplateQuery } from './purchasesApi'
+import { formPath, fromTemplate, lineAmount, purchaseSchema, toFormValues, toRequest, type PurchaseFormValues } from './purchaseSchema'
 
 /** P07. Приёмка: новый документ, черновик или проведённый документ (только просмотр и отмена OWNER). */
 export function PurchasePage() {
   const { t } = useTranslation('purchases')
+  const { t: tOrders } = useTranslation('orders')
   const { t: tc } = useTranslation()
   const param = useParams().id
   const isNew = param === undefined
   const id = Number(param)
   const valid = isNew || (Number.isSafeInteger(id) && id > 0)
   const query = useQuery({ ...purchaseQuery(id), enabled: !isNew && valid })
+  // «Принять по заказу» (FR-058): /purchases/new?order=<id> — строки из открытого заказа
+  const orderParam = Number(useSearchParams()[0].get('order'))
+  const orderId = isNew && Number.isSafeInteger(orderParam) && orderParam > 0 ? orderParam : null
+  const template = useQuery(receiptTemplateQuery(orderId ?? 0, orderId !== null))
 
   const back = (
     <Link to="/purchases" className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline">
@@ -71,6 +76,17 @@ export function PurchasePage() {
     )
   }
   if (!isNew && !query.data) return <p className="text-muted-foreground">{tc('loading')}</p>
+  if (orderId !== null && template.isError) {
+    return (
+      <div className="flex flex-col gap-4">
+        {back}
+        <Alert variant="danger">
+          {tOrders('receipt.loadFailed')} {problemText(problemOf(template.error))}
+        </Alert>
+      </div>
+    )
+  }
+  if (orderId !== null && !template.data) return <p className="text-muted-foreground">{tc('loading')}</p>
   const purchase = query.data ?? null
 
   return (
@@ -81,7 +97,7 @@ export function PurchasePage() {
       ) : (
         // Ключ постоянный: после первого сохранения адрес меняется на /purchases/:id, а редактор
         // остаётся тем же — так «Провести» в новом документе доводит сохранение и проведение до конца.
-        <DraftEditor key="draft" purchase={purchase} />
+        <DraftEditor key="draft" purchase={purchase} template={orderId !== null ? (template.data ?? null) : null} />
       )}
     </div>
   )
@@ -96,13 +112,17 @@ function warningsOf(problem: Problem): Warning[] {
   return Array.isArray(raw) ? (raw as Warning[]) : []
 }
 
-function DraftEditor({ purchase }: { purchase: PurchaseView | null }) {
+function DraftEditor({ purchase, template }: { purchase: PurchaseView | null; template: ReceiptTemplate | null }) {
   const { t } = useTranslation('purchases')
+  const { t: tOrders } = useTranslation('orders')
   const { t: tc } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const suppliers = useQuery(suppliersQuery())
-  const form = useForm<PurchaseFormValues>({ resolver: zodResolver(purchaseSchema), defaultValues: toFormValues(purchase) })
+  const form = useForm<PurchaseFormValues>({ resolver: zodResolver(purchaseSchema), defaultValues: !purchase && template ? fromTemplate(template) : toFormValues(purchase) })
+  // Приёмка по заказу: поставщик — поставщик заказа, менять нельзя (сервер проверяет то же)
+  const order = purchase?.purchaseOrder ?? (template ? { id: template.orderId, number: template.number } : null)
+  const orderSupplier = purchase?.purchaseOrder ? purchase.supplier : template ? template.supplier : null
   const lines = useFieldArray({ control: form.control, name: 'lines' })
   const watched = useWatch({ control: form.control, name: 'lines' })
   const [warnings, setWarnings] = useState<Warning[]>([])
@@ -133,7 +153,9 @@ function DraftEditor({ purchase }: { purchase: PurchaseView | null }) {
               body: { ...toRequest(values), version: purchase.version },
             }),
           )
-        : call<PurchaseView>(api.POST('/api/v1/purchases', { body: toRequest(values) })),
+        : call<PurchaseView>(
+            api.POST('/api/v1/purchases', { body: { ...toRequest(values), ...(template ? { purchaseOrderId: template.orderId } : {}) } }),
+          ),
     onSuccess: (saved) => {
       form.reset(toFormValues(saved))
       queryClient.setQueryData(purchaseKeys.one(saved.id), saved)
@@ -235,12 +257,21 @@ function DraftEditor({ purchase }: { purchase: PurchaseView | null }) {
         {purchase && <PurchaseStatusBadge status="DRAFT" />}
       </header>
       {generalError && <Alert variant="danger">{problemText(generalError)}</Alert>}
+      {order && (
+        <Alert variant="info">
+          {tOrders('receipt.fromOrder', { number: order.number })}. {tOrders('receipt.hint')}
+        </Alert>
+      )}
       <Card>
         <CardContent className="grid gap-4 pt-4 md:grid-cols-3">
           <FormField label={t('form.supplier')} optional={t('form.optional')} error={errors.supplierId?.message}>
-            <select className="h-10 rounded-md border border-input bg-card px-3 text-sm" {...form.register('supplierId')}>
+            <select
+              className="h-10 rounded-md border border-input bg-card px-3 text-sm disabled:opacity-70"
+              disabled={order !== null}
+              {...form.register('supplierId')}
+            >
               <option value="">{t('form.noSupplier')}</option>
-              {[...keepArchived, ...activeSuppliers].map((supplier) => (
+              {[...keepArchived, ...activeSuppliers, ...(orderSupplier && ![...keepArchived, ...activeSuppliers].some((s) => s.id === orderSupplier.id) ? [orderSupplier] : [])].map((supplier) => (
                 <option key={supplier.id} value={supplier.id}>
                   {supplier.name}
                 </option>

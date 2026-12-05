@@ -55,10 +55,11 @@ public class ProductService implements ProductCatalog {
     private final AuditLog audit;
     private final BusinessClock clock;
     private final ProductStockView stock;
+    private final kg.groceryerp.catalog.persistence.ReplenishmentProductQueries replenishment;
 
     public ProductService(ProductRepository products, ProductBarcodeRepository barcodes, PriceChangeRepository prices,
                           CategoryRepository categoryRepository, CategoryService categories, ProductSearch search,
-                          StoreDirectory stores, AuditLog audit, BusinessClock clock, ProductStockView stock) {
+                          StoreDirectory stores, AuditLog audit, BusinessClock clock, ProductStockView stock, kg.groceryerp.catalog.persistence.ReplenishmentProductQueries replenishment) {
         this.products = products;
         this.barcodes = barcodes;
         this.prices = prices;
@@ -69,6 +70,7 @@ public class ProductService implements ProductCatalog {
         this.audit = audit;
         this.clock = clock;
         this.stock = stock;
+        this.replenishment = replenishment;
     }
 
     @Transactional(readOnly = true)
@@ -325,6 +327,55 @@ public class ProductService implements ProductCatalog {
             }
         }
         return products.activeIdsInCategories(storeId, scope);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReplenishmentProduct> replenishmentProducts(long storeId) {
+        return replenishment.active(storeId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<ReplenishmentProduct> replenishmentProduct(long storeId, long productId) {
+        return replenishment.one(storeId, productId);
+    }
+
+    @Override
+    @Transactional
+    public void updateReplenishment(long storeId, long userId, long productId, ReplenishmentParams params) {
+        Product product = load(storeId, productId);
+        ReplenishmentProduct before = replenishment.one(storeId, productId).orElseThrow();
+        product.setReplenishment(params.preferredSupplierId(), params.safetyDays(), params.orderMultiple(),
+                params.minOrderQty(), clock.now(), userId);
+        products.saveAndFlush(product);
+        audit.record(AuditEvent.of(storeId, userId, AuditEventTypes.PRODUCT_UPDATED)
+                .entity("product", productId)
+                .change(replenishmentValues(before.preferredSupplierId(), before.safetyDays(), before.orderMultiple(),
+                                before.minOrderQty()),
+                        replenishmentValues(params.preferredSupplierId(), params.safetyDays(),
+                                params.orderMultiple(), params.minOrderQty())));
+    }
+
+    @Override
+    @Transactional
+    public void setPreferredSupplierIfMissing(long storeId, long userId, long productId, long supplierId) {
+        ReplenishmentProduct current = replenishment.one(storeId, productId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        if (current.preferredSupplierId() == null) {
+            updateReplenishment(storeId, userId, productId, new ReplenishmentParams(supplierId, current.safetyDays(),
+                    current.orderMultiple(), current.minOrderQty()));
+        }
+    }
+
+    private static Map<String, Object> replenishmentValues(Long supplierId, Integer safetyDays, BigDecimal multiple,
+                                                           BigDecimal minOrder) {
+        Map<String, Object> values = new HashMap<>();
+        values.put("preferredSupplierId", supplierId == null ? "" : supplierId);
+        values.put("safetyDays", safetyDays == null ? "" : safetyDays);
+        values.put("orderMultiple", multiple == null ? "" : multiple.toPlainString());
+        values.put("minOrderQty", minOrder == null ? "" : minOrder.toPlainString());
+        return values;
     }
 
     static String normalize(String text) {

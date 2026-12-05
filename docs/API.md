@@ -240,13 +240,17 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 | POST | `/purchases/{id}/post` | P:purchase.receive | **Проведение**, `Idempotency-Key` |
 | POST | `/purchases/{id}/cancel` | O | Сторно (FR-054), 409 `BATCH_ALREADY_USED` |
 | PATCH | `/purchases/{id}/payment-status` | O | `PAID`/`UNPAID` (FR-046) |
-| GET | `/purchase-orders` | O | Фильтр `status`, `supplierId`, `overdue=true` |
-| POST | `/purchase-orders` | O | Черновик заказа |
-| PUT | `/purchase-orders/{id}` | O | Только DRAFT |
+| GET | `/purchase-orders` | O | Фильтры `status`, `supplierId`, `page`, `size`; в строке — `overdueDays` (FR-057) |
+| POST | `/purchase-orders` | O | Черновик заказа `{ supplierId, expectedDate?, comment?, lines: [{ productId, quantity }] }`; номер присваивается сразу |
+| GET | `/purchase-orders/{id}` | O | Строки: заказано, принято, отменено, ожидается, снимок рекомендации и объяснения (FR-194) |
+| PUT | `/purchase-orders/{id}` | O | Только DRAFT и с `version`; снимок рекомендации по товару сохраняется |
 | POST | `/purchase-orders/{id}/order` | O | DRAFT → ORDERED; `expectedDate` обязательна |
-| POST | `/purchase-orders/{id}/cancel` | O | Отмена остатка (BR-153) |
-| POST | `/purchase-orders/{id}/receive` | P:purchase.receive | Создать черновик приёмки по заказу (FR-058) |
-| GET | `/purchase-orders/expected` | O | Ожидаемые поставки с отметкой просроченных (FR-059) |
+| POST | `/purchase-orders/{id}/reschedule` | O | Новая ожидаемая дата открытого заказа (BR-152) |
+| POST | `/purchase-orders/{id}/cancel` | O | Черновик или остаток → CANCELLED, непринятое количество отменено (BR-153) |
+| GET | `/purchase-orders/{id}/receipt-lines` | P:purchase.receive | Строки для приёмки по заказу: ожидаемый остаток; `unitCost` (последняя цена пары) — только OWNER (FR-058) |
+| GET | `/purchase-orders/expected` | P:purchase.receive | Ожидаемые поставки: `overdueDays`, `ignored` при просрочке больше настройки магазина (FR-059, BR-152) |
+
+Приёмка по заказу (FR-058, D-063): `POST /purchases` с `purchaseOrderId` открытого заказа; поставщик — поставщик заказа. При проведении принятое количество добавляется к строкам заказа (статус PARTIALLY_RECEIVED или RECEIVED, приёмка сверх заказа допустима), при отмене приёмки — вычитается. Проведение обновляет `product_supplier` (последняя цена и дата).
 
 `PurchaseDraftRequest`:
 
@@ -375,11 +379,16 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 
 | Метод | Путь | Доступ | Описание |
 |---|---|---|---|
-| GET | `/replenishment/recommendations` | O | Рекомендации, сгруппированные по поставщику (FR-191, FR-193); фильтры `supplierId`, `urgentOnly`, `categoryId` |
-| GET | `/replenishment/recommendations/{productId}` | O | Одна рекомендация с полным объяснением (FR-192) |
-| POST | `/replenishment/orders` | O | Создать черновик заказа из выбранных: `{ supplierId, expectedDate, lines: [{ productId, quantity, recommendedQty }] }` (FR-194, FR-195) |
+| GET | `/replenishment/recommendations` | O | Группы по поставщику, «Без поставщика» последней (FR-191, FR-193, AC-REPL-10); фильтры `supplierId` (0 — без поставщика), `urgentOnly`, `categoryId` |
+| GET | `/replenishment/recommendations/{productId}` | O | Одна рекомендация с объяснением (FR-192), в том числе «не нужно» |
+| GET | `/replenishment/summary` | O | Для панели: рекомендаций, срочных, поставок сегодня, просроченных заказов (FR-172, FR-174) |
+| POST | `/replenishment/orders` | O | Черновик заказа из выбранных: `{ supplierId, expectedDate?, lines: [{ productId, quantity }] }` → 201 `{ orderId }`. Рекомендацию и объяснение для строки сервер считает сам (FR-194, FR-195); товару без поставщика выбранный поставщик записывается как предпочтительный |
+| GET | `/products/{id}/replenishment` | O | Параметры пополнения товара и связи с поставщиками: свой срок, последняя цена и дата (FR-028, FR-044) |
+| PUT | `/products/{id}/replenishment` | O | `{ preferredSupplierId?, safetyDays? (0–30), orderMultiple?, minOrderQty?, suppliers: [{ supplierId, leadTimeDays? (0–60) }] }`; пустое поле — значение магазина |
 
-Рекомендации никогда не создают заказ сами (BR-178): `POST /replenishment/orders` — единственный путь, и он требует действия OWNER.
+Рекомендации считаются при каждом запросе по текущим данным (D-063) и никогда не создают заказ сами (BR-178): `POST /replenishment/orders` — единственный путь, и он требует действия OWNER.
+
+Объяснение (`explanation.code = REPLENISHMENT_EXPLANATION`), параметры: `D`, `periodDays`, `L`, `R`, `safetyDays`, `SS`, `ROP`, `T`, `stock`, `expiringBeforeDelivery`, `A`, `E`, `expected[]` (заказ, дата, количество, `overdueDays`, `counted`), `need`, `multiple`, `minOrder`, `cap`, `result`, `recommended`, `flags` (`URGENT`, `LOW_DATA`, `CAPPED_BY_SHELF_LIFE`, `MIN_ORDER_EXCEEDS_SHELF_LIFE`). Текст собирает клиент по шаблону.
 
 ### 5.11. Расходы (`expenses`)
 

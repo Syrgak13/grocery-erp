@@ -27,6 +27,12 @@ public class ExpiryStockService implements ExpiryStock {
 
     @Override
     @Transactional(readOnly = true)
+    public List<BatchStock> batchesWithStock(long storeId) {
+        return queries.batchesWithStock(storeId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Map<Long, ProductCost> productCosts(long storeId, Collection<Long> productIds) {
         return queries.productCosts(storeId, productIds);
     }
@@ -39,7 +45,7 @@ public class ExpiryStockService implements ExpiryStock {
 
     @Override
     @Transactional(readOnly = true)
-    public boolean writeOffHasBatch(long storeId, long writeOffId, long batchId) {
-        return queries.writeOffHasBatch(storeId, writeOffId, batchId);
+    public boolean writeOffHasBatch(long storeId, long writeOffId, long batchId, String reason) {
+        return queries.writeOffHasBatch(storeId, writeOffId, batchId, reason);
     }
 }

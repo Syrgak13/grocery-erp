@@ -88,6 +88,35 @@ export const routes: RouteObject[] = [
             ],
           },
           {
+            path: '/replenishment',
+            element: (
+              <RequireRole role="OWNER">
+                <Outlet />
+              </RequireRole>
+            ),
+            children: [{ index: true, lazy: async () => ({ Component: (await import('@/features/replenishment/ReplenishmentPage')).ReplenishmentPage }) }],
+          },
+          {
+            path: '/purchase-orders',
+            element: (
+              <RequirePermission permission="purchase.receive">
+                <Outlet />
+              </RequirePermission>
+            ),
+            children: [
+              { index: true, lazy: async () => ({ Component: (await import('@/features/orders/PurchaseOrdersPage')).PurchaseOrdersPage }) },
+              {
+                path: ':id',
+                element: (
+                  <RequireRole role="OWNER">
+                    <Outlet />
+                  </RequireRole>
+                ),
+                children: [{ index: true, lazy: async () => ({ Component: (await import('@/features/orders/PurchaseOrderPage')).PurchaseOrderPage }) }],
+              },
+            ],
+          },
+          {
             path: '/write-offs',
             element: (
               <RequirePermission permission="stock.writeoff">

@@ -1,6 +1,6 @@
 import Big from 'big.js'
 import { z } from 'zod'
-import type { PurchaseLineView, PurchaseRequest, PurchaseView } from '@/shared/api/types'
+import type { PurchaseLineView, PurchaseRequest, PurchaseView, ReceiptTemplate } from '@/shared/api/types'
 import { msg } from '@/shared/forms/messages'
 
 const DECIMAL = /^\d{1,7}([.,]\d+)?$/
@@ -81,6 +81,25 @@ export function toFormValues(purchase: PurchaseView | null): PurchaseFormValues 
     invoiceNumber: purchase?.invoiceNumber ?? '',
     invoiceDate: purchase?.invoiceDate ?? '',
     lines: (purchase?.lines ?? []).map(fromLine),
+  }
+}
+
+/** Новая приёмка по заказу: количество — ожидаемый остаток, цена — последняя цена пары (FR-058). */
+export function fromTemplate(template: ReceiptTemplate): PurchaseFormValues {
+  return {
+    supplierId: String(template.supplier.id),
+    invoiceNumber: '',
+    invoiceDate: '',
+    lines: template.lines.map((line) => ({
+      productId: line.productId,
+      productName: line.productName,
+      unit: line.unit,
+      trackExpiry: line.trackExpiry,
+      quantity: new Big(line.quantity).toString(),
+      unitCost: line.unitCost ? new Big(line.unitCost).toString() : '',
+      expiryDate: '',
+      productionDate: '',
+    })),
   }
 }
 
