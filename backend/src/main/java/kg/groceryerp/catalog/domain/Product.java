@@ -115,6 +115,21 @@ public class Product {
         updatedBy = userId;
     }
 
+    /** Параметры пополнения (FR-028); проверены вызывающим. */
+    public void setReplenishment(Long preferredSupplierId, Integer safetyDays, BigDecimal orderMultiple,
+                                 BigDecimal minOrderQty, Instant now, long userId) {
+        this.preferredSupplierId = preferredSupplierId;
+        this.safetyDays = safetyDays == null ? null : safetyDays.shortValue();
+        this.orderMultiple = orderMultiple;
+        this.minOrderQty = minOrderQty;
+        this.updatedAt = now;
+        this.updatedBy = userId;
+    }
+
+    public Long getPreferredSupplierId() {
+        return preferredSupplierId;
+    }
+
     public void setActive(boolean active, Instant now, long userId) {
         this.active = active;
         this.updatedAt = now;

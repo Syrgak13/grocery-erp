@@ -59,10 +59,15 @@ public class PurchaseService {
     private final DocumentSequence sequence;
     private final AuditLog audit;
     private final BusinessClock clock;
+    private final PurchaseOrderService orders;
+    private final kg.groceryerp.suppliers.api.ProductSuppliers productSuppliers;
 
     public PurchaseService(PurchaseRepository purchases, ProductCatalog catalog, SupplierDirectory suppliers,
                            StockReceiving stock, IdempotencyService idempotency, DocumentSequence sequence, AuditLog audit,
-                           BusinessClock clock) {
+                           BusinessClock clock, PurchaseOrderService orders,
+                           kg.groceryerp.suppliers.api.ProductSuppliers productSuppliers) {
+        this.orders = orders;
+        this.productSuppliers = productSuppliers;
         this.purchases = purchases;
         this.catalog = catalog;
         this.suppliers = suppliers;
@@ -92,7 +97,14 @@ public class PurchaseService {
     public Purchase create(CurrentUser user, PurchaseDraft draft) {
         Instant now = clock.now();
         Purchase purchase = Purchase.draft(user.storeId(), user.userId(), now);
-        purchase.edit(checkSupplier(user.storeId(), draft.supplierId()), invoiceNumber(draft.invoiceNumber()),
+        Long supplierId = draft.supplierId();
+        if (draft.purchaseOrderId() != null) {
+            // FR-058: приёмка по заказу — только по открытому заказу и от его поставщика
+            var order = orders.openOrder(user.storeId(), draft.purchaseOrderId());
+            supplierId = orderSupplier(order.getSupplierId(), supplierId);
+            purchase.linkOrder(order.getId());
+        }
+        purchase.edit(checkSupplier(user.storeId(), supplierId), invoiceNumber(draft.invoiceNumber()),
                 draft.invoiceDate(), lines(user.storeId(), draft.lines()), now);
         return purchases.saveAndFlush(purchase);
     }
@@ -104,7 +116,11 @@ public class PurchaseService {
         if (purchase.getVersion() != version) {
             throw new BusinessException(ErrorCode.VERSION_CONFLICT);
         }
-        purchase.edit(checkSupplier(user.storeId(), draft.supplierId()), invoiceNumber(draft.invoiceNumber()),
+        Long supplierId = draft.supplierId();
+        if (purchase.getPurchaseOrderId() != null) {
+            supplierId = orderSupplier(orders.get(user, purchase.getPurchaseOrderId()).getSupplierId(), supplierId);
+        }
+        purchase.edit(checkSupplier(user.storeId(), supplierId), invoiceNumber(draft.invoiceNumber()),
                 draft.invoiceDate(), lines(user.storeId(), draft.lines()), clock.now());
         return purchases.saveAndFlush(purchase);
     }
@@ -161,6 +177,12 @@ public class PurchaseService {
                     item.getExpiryDate(), item.getProductionDate()));
         }
         ReceiptChecks.requireConfirmations(warnings, confirmZeroCost, confirmSuspiciousExpiry);
+        if (purchase.getPurchaseOrderId() != null) {
+            // Заказ блокируется до остатков и партий (ALGORITHMS §7): две приёмки одного заказа не теряют количества
+            Map<Long, Long> orderLines = orders.applyReceipt(user.storeId(), purchase.getPurchaseOrderId(),
+                    quantities(purchase, BigDecimal.ONE), true);
+            purchase.getItems().forEach(item -> item.linkOrderItem(orderLines.get(item.getProductId())));
+        }
 
         var received = stock.receive(user.storeId(), user.userId(), new DocumentRef(DOC_TYPE, id), today, lines);
         Map<Long, Long> batchByItem = new HashMap<>();
@@ -168,6 +190,13 @@ public class PurchaseService {
         long number = sequence.next(user.storeId(), DocumentSequence.PURCHASE);
         purchase.post(number, batchByItem, today, user.userId(), clock.now());
         purchases.saveAndFlush(purchase);
+        if (purchase.getSupplierId() != null) {
+            // FR-044: последняя закупочная цена пары товар–поставщик (последняя строка товара в документе)
+            for (PurchaseItem item : purchase.getItems()) {
+                productSuppliers.recordPurchase(user.storeId(), item.getProductId(), purchase.getSupplierId(),
+                        item.getUnitCost(), purchase.getPostedAt());
+            }
+        }
         audit.record(AuditEvent.of(user.storeId(), user.userId(), AuditEventTypes.PURCHASE_POSTED)
                 .entity("purchase", id)
                 .change(null, Map.of("number", number, "lines", lines.size(),
@@ -190,6 +219,11 @@ public class PurchaseService {
             throw new BusinessException(ErrorCode.DOCUMENT_NOT_POSTED);
         }
         List<Long> batchIds = purchase.getItems().stream().map(PurchaseItem::getBatchId).toList();
+        if (purchase.getPurchaseOrderId() != null) {
+            // Отмена приёмки возвращает количество в ожидаемое по заказу (BR-153)
+            orders.applyReceipt(user.storeId(), purchase.getPurchaseOrderId(),
+                    quantities(purchase, BigDecimal.ONE.negate()), false);
+        }
         stock.reverseReceipt(user.storeId(), user.userId(), new DocumentRef(DOC_TYPE, id), clock.today(), batchIds);
         purchase.cancel(user.userId(), clock.now());
         purchases.saveAndFlush(purchase);
@@ -210,6 +244,30 @@ public class PurchaseService {
         Map<Long, String> names = new HashMap<>();
         suppliers.findAll(user.storeId(), supplierIds).forEach((id, ref) -> names.put(id, ref.name()));
         return names;
+    }
+
+    @Transactional(readOnly = true)
+    public Long orderNumber(CurrentUser user, Purchase purchase) {
+        if (purchase.getPurchaseOrderId() == null) {
+            return null;
+        }
+        return orders.number(user.storeId(), purchase.getPurchaseOrderId());
+    }
+
+    /** Количество по товарам документа (со знаком). */
+    private static Map<Long, BigDecimal> quantities(Purchase purchase, BigDecimal sign) {
+        Map<Long, BigDecimal> result = new HashMap<>();
+        for (PurchaseItem item : purchase.getItems()) {
+            result.merge(item.getProductId(), item.getQuantity().multiply(sign), BigDecimal::add);
+        }
+        return result;
+    }
+
+    private static Long orderSupplier(long orderSupplierId, Long requested) {
+        if (requested != null && requested != orderSupplierId) {
+            throw BusinessException.forField(ErrorCode.VALIDATION_RANGE, "supplierId");
+        }
+        return orderSupplierId;
     }
 
     private Long checkSupplier(long storeId, Long supplierId) {

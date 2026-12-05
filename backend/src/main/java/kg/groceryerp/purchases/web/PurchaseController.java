@@ -127,6 +127,7 @@ class PurchaseController {
     private PurchaseView view(CurrentUser user, Purchase purchase) {
         String supplierName = purchase.getSupplierId() == null ? null
                 : purchases.supplierNames(user, List.of(purchase.getSupplierId())).get(purchase.getSupplierId());
-        return PurchaseView.of(purchase, supplierName, purchases.batchNumbers(user, purchase));
+        return PurchaseView.of(purchase, supplierName, purchases.batchNumbers(user, purchase),
+                purchases.orderNumber(user, purchase));
     }
 }

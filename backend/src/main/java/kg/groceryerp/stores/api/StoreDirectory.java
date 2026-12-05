@@ -38,6 +38,16 @@ public interface StoreDirectory {
 
     ExpiryRules expiryRules(long storeId);
 
+    /**
+     * Значения пополнения по умолчанию (BR-130, BR-133, BR-152): срок поставки, цикл заказа, страховой запас,
+     * окно средних продаж и через сколько дней просроченный заказ перестаёт учитываться.
+     */
+    record ReplenishmentRules(int leadTimeDays, int orderCycleDays, int safetyDays, int windowDays,
+                              int overdueOrderIgnoreDays) {
+    }
+
+    ReplenishmentRules replenishmentRules(long storeId);
+
     /** Действующие магазины — для фоновых задач без пользователя (ночная сверка, FR-075). */
     java.util.List<Long> activeStoreIds();
 }

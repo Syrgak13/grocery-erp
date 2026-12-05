@@ -41,7 +41,9 @@ class TenantIsolationIT extends ApiIntegrationTest {
             Map.entry("PUT /api/v1/products/{id}/favorite", Map.of("favorite", true, "sortOrder", 1)),
             Map.entry("PUT /api/v1/expenses/{id}", Map.of("expenseDate", "2026-01-01", "categoryId", 1,
                     "amount", "1.00", "paymentMethod", "CASH", "version", 0)),
-            Map.entry("PUT /api/v1/expense-categories/{id}", Map.of("name", "Взлом", "version", 0)));
+            Map.entry("PUT /api/v1/expense-categories/{id}", Map.of("name", "Взлом", "version", 0)),
+            Map.entry("PUT /api/v1/purchase-orders/{id}", Map.of("supplierId", 1, "lines", List.of(), "version", 0)),
+            Map.entry("PUT /api/v1/products/{id}/replenishment", Map.of("safetyDays", 1)));
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -115,6 +117,16 @@ class TenantIsolationIT extends ApiIntegrationTest {
                 "categoryId", expenseCategoryB, "amount", "500.00", "paymentMethod", "CASH"));
         assertThat(expense.status()).as(expense.raw()).isEqualTo(201);
         long expenseB = expense.body().path("id").asLong();
+        var orderB = api.post("/api/v1/purchase-orders", ownerB.accessToken(), Map.of("supplierId", supplierB,
+                "lines", List.of(Map.of("productId", productB.path("id").asLong(), "quantity", "5"))));
+        assertThat(orderB.status()).as(orderB.raw()).isEqualTo(201);
+        long purchaseOrderB = orderB.body().path("id").asLong();
+        // Пополнение: чужие товары и заказы не видны
+        assertThat(api.get("/api/v1/purchase-orders", ownerA.accessToken()).body().path("items").size()).isZero();
+        assertThat(api.get("/api/v1/replenishment/recommendations", ownerA.accessToken()).body().path("groups").size())
+                .isZero();
+        assertThat(api.post("/api/v1/purchase-orders", ownerA.accessToken(), Map.of("supplierId", supplierB,
+                "lines", List.of())).code()).isEqualTo("NOT_FOUND");
         // Чей id подставлять: префикс шаблона → объект магазина B. У экспорта отчёта объекта нет:
         // неизвестное имя отчёта — тоже 404, а данные берутся только из магазина текущего пользователя.
         Map<String, Long> ids = Map.ofEntries(
@@ -131,7 +143,9 @@ class TenantIsolationIT extends ApiIntegrationTest {
                 Map.entry("/api/v1/suppliers/{id}", supplierB),
                 Map.entry("/api/v1/purchases/{id}/cancel", postedB),
                 Map.entry("/api/v1/purchases/{id}", draftB),
-                Map.entry("/api/v1/batches/{id}", batchB));
+                Map.entry("/api/v1/batches/{id}", batchB),
+                Map.entry("/api/v1/purchase-orders/{id}", purchaseOrderB),
+                Map.entry("/api/v1/replenishment/recommendations/{productId}", 0L));
 
 
         List<String> routesWithId = RoleMatrixIT.applicationRoutes(mapping).stream()
@@ -150,7 +164,8 @@ class TenantIsolationIT extends ApiIntegrationTest {
             }
             String path = pattern.replace("{id}", Long.toString(ids.get(owner.get())))
                     .replace("{barcodeId}", Long.toString(barcodeB))
-                    .replace("{name}", "unknown-report");
+                    .replace("{name}", "unknown-report")
+                    .replace("{productId}", Long.toString(productB.path("id").asLong()));
             Object body = BODIES.getOrDefault(route, method.equals("GET") ? null : "{}");
             var response = api.send(method, path, ownerA.accessToken(), body,
                     Map.of("Idempotency-Key", java.util.UUID.randomUUID().toString()));
@@ -188,6 +203,10 @@ class TenantIsolationIT extends ApiIntegrationTest {
                 .isEqualTo("POSTED");
         assertThat(jdbc.queryForObject("select status from stock_count where id = ?", String.class, countB))
                 .isEqualTo("DRAFT");
+        assertThat(jdbc.queryForObject("select status from purchase_order where id = ?", String.class, purchaseOrderB))
+                .isEqualTo("DRAFT");
+        assertThat(jdbc.queryForObject("select safety_days from product where id = ?", Integer.class,
+                productB.path("id").asLong())).isNull();
         assertThat(jdbc.queryForObject("select deleted_at is null from expense where id = ?", Boolean.class, expenseB))
                 .isTrue();
         assertThat(jdbc.queryForObject("select amount from expense where id = ?", java.math.BigDecimal.class, expenseB))

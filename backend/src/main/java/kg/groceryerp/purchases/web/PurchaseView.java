@@ -15,7 +15,13 @@ import kg.groceryerp.purchases.domain.PurchaseItem;
 public record PurchaseView(long id, Long number, String status, SupplierRef supplier, String invoiceNumber,
                            LocalDate invoiceDate, LocalDate businessDate,
                            @Schema(type = "string", example = "924.00") String totalAmount,
-                           List<Line> lines, Instant createdAt, Instant postedAt, Instant cancelledAt, long version) {
+                           List<Line> lines, Instant createdAt, Instant postedAt, Instant cancelledAt, long version,
+                           OrderRef purchaseOrder) {
+
+    /** Заказ поставщику, по которому принят товар (FR-058), или {@code null}. */
+    @Schema(name = "PurchaseOrderRef")
+    public record OrderRef(long id, long number) {
+    }
 
     @Schema(name = "PurchaseSupplierRef")
     public record SupplierRef(long id, String name) {
@@ -29,12 +35,14 @@ public record PurchaseView(long id, Long number, String status, SupplierRef supp
                        LocalDate expiryDate, LocalDate productionDate, Long batchId, Long batchNumber) {
     }
 
-    static PurchaseView of(Purchase p, String supplierName, Map<Long, Long> batchNumbers) {
+    static PurchaseView of(Purchase p, String supplierName, Map<Long, Long> batchNumbers, Long orderNumber) {
         List<Line> lines = p.getItems().stream().map(i -> line(i, batchNumbers)).toList();
         return new PurchaseView(p.getId(), p.getNumber(), p.getStatus().name(),
                 p.getSupplierId() == null ? null : new SupplierRef(p.getSupplierId(), supplierName),
                 p.getInvoiceNumber(), p.getInvoiceDate(), p.getBusinessDate(), p.total().setScale(2).toPlainString(),
-                lines, p.getCreatedAt(), p.getPostedAt(), p.getCancelledAt(), p.getVersion());
+                lines, p.getCreatedAt(), p.getPostedAt(), p.getCancelledAt(), p.getVersion(),
+                p.getPurchaseOrderId() == null || orderNumber == null ? null
+                        : new OrderRef(p.getPurchaseOrderId(), orderNumber));
     }
 
     private static Line line(PurchaseItem i, Map<Long, Long> batchNumbers) {

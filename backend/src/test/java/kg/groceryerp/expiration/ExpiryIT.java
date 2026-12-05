@@ -225,6 +225,10 @@ class ExpiryIT extends ApiIntegrationTest {
         var wrong = api.post("/api/v1/expiry/actions", token, Map.of("batchId", batch, "action", "WRITE_OFF",
                 "linkedDocType", "WRITE_OFF", "linkedDocId", writeOffId + 1000));
         assertThat(wrong.code()).isEqualTo("EXPIRY_ACTION_LINK_INVALID");
+        // «Вернуть поставщику» — только списание с причиной RETURN_TO_SUPPLIER (D-063)
+        var notReturn = api.post("/api/v1/expiry/actions", token, Map.of("batchId", batch,
+                "action", "RETURN_TO_SUPPLIER", "linkedDocType", "WRITE_OFF", "linkedDocId", writeOffId));
+        assertThat(notReturn.code()).isEqualTo("EXPIRY_ACTION_LINK_INVALID");
         var linked = api.post("/api/v1/expiry/actions", token, Map.of("batchId", batch, "action", "WRITE_OFF",
                 "linkedDocType", "WRITE_OFF", "linkedDocId", writeOffId));
         assertThat(linked.status()).as(linked.raw()).isEqualTo(201);
@@ -263,5 +267,22 @@ class ExpiryIT extends ApiIntegrationTest {
         expiry.nightly();
         assertThat(jdbc.queryForObject("select count(*) from batch_risk_event where batch_id = ?", Integer.class, batch))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void returnToSupplierIsWriteOffWithItsReason() {
+        var owner = api.registerStore(ApiClient.uniqueLogin("rts"));
+        String token = owner.accessToken();
+        long yogurt = product(token, "Йогурт", "45.00");
+        long batch = receive(token, yogurt, "5", "30.0000", today().plusDays(1));
+        var noLink = api.post("/api/v1/expiry/actions", token, Map.of("batchId", batch, "action", "RETURN_TO_SUPPLIER"));
+        assertThat(noLink.code()).isEqualTo("VALIDATION_REQUIRED");
+        var writeOff = api.send("POST", "/api/v1/write-offs", token, Map.of("lines", List.of(Map.of("batchId", batch,
+                "quantity", "5", "reason", "RETURN_TO_SUPPLIER"))), key());
+        assertThat(writeOff.status()).as(writeOff.raw()).isEqualTo(201);
+        var marked = api.post("/api/v1/expiry/actions", token, Map.of("batchId", batch, "action", "RETURN_TO_SUPPLIER",
+                "linkedDocType", "WRITE_OFF", "linkedDocId", writeOff.body().path("id").asLong()));
+        assertThat(marked.status()).as(marked.raw()).isEqualTo(201);
+        assertThat(marked.body().path("action").asString()).isEqualTo("RETURN_TO_SUPPLIER");
     }
 }

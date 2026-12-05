@@ -28,11 +28,17 @@ public interface ExpiryStock {
     /** Партии магазина с остатком больше 0 и сроком годности, активные и заблокированные. */
     List<BatchStock> batchesWithExpiry(long storeId);
 
+    /** Все партии магазина с остатком больше 0 (со сроком и без), активные и заблокированные, в порядке FEFO. */
+    List<BatchStock> batchesWithStock(long storeId);
+
     Map<Long, ProductCost> productCosts(long storeId, Collection<Long> productIds);
 
     /** Партия магазина независимо от остатка; чужая — пусто. */
     Optional<BatchStock> batch(long storeId, long batchId);
 
-    /** Проведённое списание магазина содержит строку по этой партии (ссылка действия «списать», FR-143). */
-    boolean writeOffHasBatch(long storeId, long writeOffId, long batchId);
+    /**
+     * Проведённое списание магазина содержит строку по этой партии (ссылка действия «списать», FR-143);
+     * {@code reason} — причина строки ({@code RETURN_TO_SUPPLIER} для возврата поставщику) или {@code null} — любая.
+     */
+    boolean writeOffHasBatch(long storeId, long writeOffId, long batchId, String reason);
 }

@@ -294,14 +294,16 @@ public class ExpiryService {
                 .orElseThrow(() -> BusinessException.forField(ErrorCode.NOT_FOUND, "batchId"));
         String docType = null;
         Long docId = null;
-        if (input.action() == ExpiryAction.WRITE_OFF) {
+        if (input.action() == ExpiryAction.WRITE_OFF || input.action() == ExpiryAction.RETURN_TO_SUPPLIER) {
+            // Возврат поставщику — списание с причиной RETURN_TO_SUPPLIER (BR-100, план Sprint 9, вопрос 1)
+            String reason = input.action() == ExpiryAction.RETURN_TO_SUPPLIER ? "RETURN_TO_SUPPLIER" : null;
             if (input.linkedDocId() == null) {
                 throw BusinessException.forField(ErrorCode.VALIDATION_REQUIRED, "linkedDocId");
             }
             if (input.linkedDocType() != null && !"WRITE_OFF".equals(input.linkedDocType())) {
                 throw BusinessException.forField(ErrorCode.VALIDATION_FORMAT, "linkedDocType");
             }
-            if (!stock.writeOffHasBatch(user.storeId(), input.linkedDocId(), batch.batchId())) {
+            if (!stock.writeOffHasBatch(user.storeId(), input.linkedDocId(), batch.batchId(), reason)) {
                 throw BusinessException.forField(ErrorCode.EXPIRY_ACTION_LINK_INVALID, "linkedDocId");
             }
             docType = "WRITE_OFF";

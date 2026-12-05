@@ -34,6 +34,13 @@ public class ExpiryStockQueries {
                 new MapSqlParameterSource("storeId", storeId), ExpiryStockQueries::batch);
     }
 
+    public List<BatchStock> batchesWithStock(long storeId) {
+        return jdbc.query(COLUMNS + " WHERE store_id = :storeId AND qty_on_hand > 0"
+                        + " AND status IN ('ACTIVE', 'BLOCKED')"
+                        + " ORDER BY product_id, expiry_date NULLS LAST, received_at, id",
+                new MapSqlParameterSource("storeId", storeId), ExpiryStockQueries::batch);
+    }
+
     public Optional<BatchStock> batch(long storeId, long batchId) {
         return jdbc.query(COLUMNS + " WHERE store_id = :storeId AND id = :id",
                 new MapSqlParameterSource("storeId", storeId).addValue("id", batchId), ExpiryStockQueries::batch)
@@ -55,12 +62,13 @@ public class ExpiryStockQueries {
         return result;
     }
 
-    public boolean writeOffHasBatch(long storeId, long writeOffId, long batchId) {
+    public boolean writeOffHasBatch(long storeId, long writeOffId, long batchId, String reason) {
         Boolean found = jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM write_off_item wi JOIN write_off w"
                         + " ON w.id = wi.write_off_id AND w.store_id = wi.store_id WHERE w.store_id = :storeId"
-                        + " AND w.id = :writeOffId AND w.kind <> 'REVERSAL' AND wi.batch_id = :batchId)",
+                        + " AND w.id = :writeOffId AND w.kind <> 'REVERSAL' AND wi.batch_id = :batchId"
+                        + " AND (CAST(:reason AS text) IS NULL OR wi.reason = :reason))",
                 new MapSqlParameterSource("storeId", storeId).addValue("writeOffId", writeOffId)
-                        .addValue("batchId", batchId), Boolean.class);
+                        .addValue("batchId", batchId).addValue("reason", reason), Boolean.class);
         return Boolean.TRUE.equals(found);
     }
 

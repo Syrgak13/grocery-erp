@@ -146,4 +146,12 @@ public class StoreService implements StoreDirectory {
         return new ExpiryRules(values.expiryT1Days(), values.expiryT2Days(), values.expiryT3Days(),
                 values.riskWindowDays(), values.blockOnExpiryDay());
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ReplenishmentRules replenishmentRules(long storeId) {
+        StoreSettingsValues values = loadSettings(storeId).values();
+        return new ReplenishmentRules(values.defaultLeadTimeDays(), values.defaultOrderCycleDays(),
+                values.defaultSafetyDays(), values.riskWindowDays(), values.overdueOrderIgnoreDays());
+    }
 }

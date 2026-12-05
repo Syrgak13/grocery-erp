@@ -73,6 +73,17 @@ class ArchitectureTest {
             .should(notUseFloatingPointTypes())
             .allowEmptyShould(true);
 
+    /**
+     * AC-REPL-09, BR-178: пополнение — только совет. Ни в пополнении, ни в заказах нет фоновых задач,
+     * которые могли бы создать заказ поставщику.
+     */
+    @ArchTest
+    static final ArchRule noScheduledJobsCreateOrders = com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods()
+            .that().areDeclaredInClassesThat().resideInAnyPackage("kg.groceryerp.replenishment..",
+                    "kg.groceryerp.purchases..")
+            .should().beAnnotatedWith("org.springframework.scheduling.annotation.Scheduled")
+            .because("AC-REPL-09: recommendations are advice only, no background job creates purchase orders");
+
     @ArchTest
     static final ArchRule webDoesNotUsePersistence = noClasses()
             .that().resideInAPackage("..web..")
