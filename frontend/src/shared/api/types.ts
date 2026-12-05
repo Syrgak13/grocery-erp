@@ -700,3 +700,128 @@ export interface ReturnListItem {
 }
 
 export type ReturnPage = { items: ReturnListItem[]; page: number; size: number; totalItems: number; totalPages: number }
+
+// ---------------------------------------------------------------- Sprint 8: сроки годности и риск (API.md §5.9)
+
+export type RiskLevel = 'EXPIRED' | 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW'
+export type ExpiryGroup = 'EXPIRED' | 'TODAY' | 'CRITICAL' | 'HIGH' | 'MEDIUM'
+export type ExpiryAction = 'WRITE_OFF' | 'MARKDOWN' | 'MOVE_FRONT' | 'RETURN_TO_SUPPLIER'
+export type RiskExplanationCode = 'EXPIRED' | 'BLOCKED' | 'NO_SALES' | 'AT_RISK' | 'NO_RISK'
+
+export interface RiskBatchStaff {
+  batchId: number
+  batchNumber: number
+  product: { id: number; name: string; unit: Unit }
+  expiryDate: string
+  daysLeft: number
+  sellDays: number
+  qtyOnHand: string
+  expectedSold: string
+  riskQty: string
+  level: RiskLevel
+  group: ExpiryGroup | null
+  blocked: boolean
+  markedDown: boolean
+  dailyDemand: string
+  lowData: boolean
+  recommendedActions: ExpiryAction[]
+  explanation: { code: RiskExplanationCode; params: Record<string, string> }
+}
+
+export interface RiskBatchOwner extends RiskBatchStaff {
+  avgCost: string
+  price: string
+  valueAtCost: string
+  valueAtRetail: string
+}
+
+export type RiskBatch = RiskBatchStaff | RiskBatchOwner
+
+export function isOwnerRiskBatch(batch: RiskBatch): batch is RiskBatchOwner {
+  return 'valueAtCost' in batch
+}
+
+export interface ExpiryThresholds {
+  t1Days: number
+  t2Days: number
+  t3Days: number
+  windowDays: number
+  blockOnExpiryDay: boolean
+}
+
+export interface ExpiryLists {
+  today: string
+  thresholds: ExpiryThresholds
+  groups: { group: ExpiryGroup; batches: RiskBatch[] }[]
+}
+
+export interface RiskResponse {
+  today: string
+  thresholds: ExpiryThresholds
+  batches: RiskBatch[]
+}
+
+export interface RiskSummary {
+  today: string
+  levels: { level: RiskLevel; batchCount: number; valueAtCost: string; valueAtRetail: string }[]
+  atRiskValueAtCost: string
+  expiredBatchCount: number
+  todayBatchCount: number
+}
+
+export interface ExpiryActionDone {
+  id: number
+  batchId: number
+  action: ExpiryAction
+  levelAtAction: RiskLevel
+  doneAt: string
+  doneBy: { id: number; fullName: string | null }
+  linkedDocType: 'WRITE_OFF' | null
+  linkedDocId: number | null
+  comment: string | null
+}
+
+export interface ExpiryActionItem {
+  batch: RiskBatch
+  availableActions: ExpiryAction[]
+  done: ExpiryActionDone[]
+}
+
+export interface ExpiryActions {
+  today: string
+  items: ExpiryActionItem[]
+}
+
+export interface ExpiryActionRequest {
+  batchId: number
+  action: ExpiryAction
+  linkedDocType?: 'WRITE_OFF'
+  linkedDocId?: number
+  comment?: string
+}
+
+export interface SavedRow {
+  batchId: number
+  batchNumber: number
+  productId: number
+  productName: string
+  unit: Unit
+  level: RiskLevel
+  eventDate: string
+  riskQtyAtEvent: string
+  soldAfter: string
+  counted: string
+  saved: string
+}
+
+export interface SavedReport {
+  from: string
+  to: string
+  total: string
+  rows: SavedRow[]
+}
+
+export interface RecalculateResult {
+  recalculatedAt: string
+  newEvents: number
+}

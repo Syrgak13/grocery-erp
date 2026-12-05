@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 import { api } from '@/shared/api/client'
 import { call, problemOf } from '@/shared/api/call'
 import { problemText } from '@/shared/api/problem'
-import type { DashboardFigures, OwnerDashboardResponse, ReconciliationIssue, ReconciliationView, StockValueView } from '@/shared/api/types'
+import type { DashboardFigures, ExpiryLists, RiskSummary, OwnerDashboardResponse, ReconciliationIssue, ReconciliationView, StockValueView } from '@/shared/api/types'
 import { useAccess } from '@/shared/auth/useAuth'
 import { formatBusinessDate, formatInstant } from '@/shared/lib/dates'
 import { formatAmount, formatMoney } from '@/shared/lib/money'
@@ -17,11 +17,14 @@ import { PageHeader } from '@/shared/ui/page-header'
 import { toast } from '@/shared/ui/toast'
 
 export const DASH_RETURNS_TEST_ID = 'dash-returns-today'
+export const DASH_EXPIRY_TEST_ID = 'dash-expiry'
 
 const dashboardKeys = {
   value: ['dashboard', 'stock-value'] as const,
   owner: ['dashboard', 'owner'] as const,
   reconciliation: ['dashboard', 'reconciliation'] as const,
+  expiry: ['expiry', 'dashboard'] as const,
+  expiryStaff: ['expiry', 'dashboard', 'staff'] as const,
 }
 
 /**
@@ -32,7 +35,12 @@ export function DashboardPage() {
   const { t } = useTranslation()
   const { isOwner } = useAccess()
   if (!isOwner) {
-    return <PageHeader title={t('placeholder.todayTitle')} description={t('placeholder.todayDescription')} />
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHeader title={t('placeholder.todayTitle')} description={t('placeholder.todayDescription')} />
+        <StaffExpiryCard />
+      </div>
+    )
   }
   return (
     <div className="flex flex-col gap-4">
@@ -41,6 +49,7 @@ export function DashboardPage() {
       <SalesWidgets />
       <div className="grid gap-4 md:grid-cols-2">
         <StockValueCard />
+        <ExpiryRiskCard />
         <Card>
           <CardHeader>
             <h2 className="text-lg font-semibold">{t('placeholder.gettingStarted')}</h2>
@@ -255,5 +264,67 @@ function MonthHint({ figures }: { figures: DashboardFigures }) {
     <p className="text-xs text-muted-foreground">
       {t('dashboard.monthHint', { count: figures.saleCount, profit: formatMoney(figures.grossProfit) })}
     </p>
+  )
+}
+
+/** OWNER: сумма под риском по себестоимости и число истёкших партий (FR-172, часть). */
+function ExpiryRiskCard() {
+  const { t } = useTranslation('expiry')
+  const { t: tc } = useTranslation()
+  const query = useQuery({
+    queryKey: dashboardKeys.expiry,
+    queryFn: () => call<RiskSummary>(api.GET('/api/v1/expiry/risk/summary')),
+    staleTime: 0,
+  })
+  return (
+    <Card data-testid={DASH_EXPIRY_TEST_ID}>
+      <CardContent className="flex flex-col gap-1 pt-4">
+        <p className="text-sm text-muted-foreground">{t('dashboard.atRisk')}</p>
+        {query.isPending && <p className="text-muted-foreground">{tc('loading')}</p>}
+        {query.isError && <p className="text-danger-fg">{problemText(problemOf(query.error))}</p>}
+        {query.data && (
+          <>
+            <p className="text-2xl font-semibold tabular-nums">{formatMoney(query.data.atRiskValueAtCost)}</p>
+            <p className="text-sm">{t('dashboard.expired', { count: query.data.expiredBatchCount })}</p>
+          </>
+        )}
+        <Link className="text-sm text-primary underline-offset-4 hover:underline" to="/expiry">
+          {t('dashboard.open')}
+        </Link>
+      </CardContent>
+    </Card>
+  )
+}
+
+/** STAFF: истекающие партии без денег (FR-173, часть; FR-146). */
+function StaffExpiryCard() {
+  const { t } = useTranslation('expiry')
+  const { t: tc } = useTranslation()
+  const query = useQuery({
+    queryKey: dashboardKeys.expiryStaff,
+    queryFn: () => call<ExpiryLists>(api.GET('/api/v1/expiry/batches')),
+    staleTime: 0,
+  })
+  const count = (group: string) => query.data?.groups.find((item) => item.group === group)?.batches.length ?? 0
+  return (
+    <Card data-testid={DASH_EXPIRY_TEST_ID}>
+      <CardHeader>
+        <h2 className="text-lg font-semibold">{t('dashboard.staffTitle')}</h2>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-1">
+        {query.isPending && <p className="text-muted-foreground">{tc('loading')}</p>}
+        {query.isError && <p className="text-danger-fg">{problemText(problemOf(query.error))}</p>}
+        {query.data && (
+          <>
+            <p>{t('dashboard.staffExpired', { count: count('EXPIRED') })}</p>
+            <p>{t('dashboard.staffToday', { count: count('TODAY') })}</p>
+            <p>{t('dashboard.staffSoon', { count: count('CRITICAL') })}</p>
+          </>
+        )}
+        <Link className="text-sm text-primary underline-offset-4 hover:underline" to="/expiry">
+          {t('dashboard.open')}
+        </Link>
+      </CardContent>
+    </Card>
   )
 }

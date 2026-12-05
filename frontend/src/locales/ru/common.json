@@ -82,7 +82,8 @@
     "sales": "Продажи",
     "expenses": "Расходы",
     "reports": "Отчёты",
-    "returns": "Возвраты"
+    "returns": "Возвраты",
+    "expiry": "Сроки"
   },
   "shell": {
     "skipToContent": "Перейти к содержимому",

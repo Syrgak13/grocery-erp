@@ -1,4 +1,5 @@
 import {
+  CalendarClock,
   ArrowLeftRight,
   ChartColumn,
   ClipboardList,
@@ -69,6 +70,7 @@ export function AppShell() {
         { to: '/catalog/categories', label: t('nav.categories'), icon: FolderTree },
         { to: '/purchases', label: t('nav.purchases'), icon: PackagePlus },
         { to: '/suppliers', label: t('nav.suppliers'), icon: Truck },
+        { to: '/expiry', label: t('nav.expiry'), icon: CalendarClock },
         { to: '/write-offs', label: t('nav.writeOffs'), icon: PackageMinus },
         { to: '/stock-counts', label: t('nav.counts'), icon: ClipboardList },
         { to: '/movements', label: t('nav.movements'), icon: ArrowLeftRight },
@@ -83,6 +85,7 @@ export function AppShell() {
         { to: '/returns', label: t('nav.returns'), icon: Undo2 },
         { to: '/dashboard', label: t('nav.today'), icon: MonitorSmartphone },
         { to: '/catalog/products', label: t('nav.products'), icon: Package },
+        { to: '/expiry', label: t('nav.expiry'), icon: CalendarClock },
         ...(can('purchase.receive') ? [{ to: '/purchases', label: t('nav.purchases'), icon: PackagePlus }] : []),
         ...(can('stock.writeoff') ? [{ to: '/write-offs', label: t('nav.writeOffs'), icon: PackageMinus }] : []),
         ...(can('stock.count') ? [{ to: '/stock-counts', label: t('nav.counts'), icon: ClipboardList }] : []),
