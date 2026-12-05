@@ -263,6 +263,63 @@
         }
       }
     },
+    "/api/v1/recurring-expenses/{id}" : {
+      "put" : {
+        "tags" : [ "Расходы" ],
+        "summary" : "Изменить шаблон; нужна version. Созданные расходы не меняются",
+        "operationId" : "update_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecurringExpenseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecurringExpenseView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Расходы" ],
+        "summary" : "Выключить шаблон (созданные расходы остаются); 204",
+        "operationId" : "delete",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/api/v1/purchases/{id}" : {
       "get" : {
         "tags" : [ "Закупки" ],
@@ -293,7 +350,7 @@
       "put" : {
         "tags" : [ "Закупки" ],
         "summary" : "Изменить черновик; проведённый — 409 DOCUMENT_NOT_DRAFT (FR-053)",
-        "operationId" : "update_2",
+        "operationId" : "update_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -329,7 +386,7 @@
       "delete" : {
         "tags" : [ "Закупки" ],
         "summary" : "Удалить черновик (FR-053)",
-        "operationId" : "delete",
+        "operationId" : "delete_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -376,7 +433,7 @@
       "put" : {
         "tags" : [ "Заказы поставщику" ],
         "summary" : "Изменить черновик; не DRAFT — 409 DOCUMENT_NOT_DRAFT",
-        "operationId" : "update_3",
+        "operationId" : "update_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -440,7 +497,7 @@
       "put" : {
         "tags" : [ "Каталог" ],
         "summary" : "Изменить товар; смена цены попадает в историю цен (FR-022, FR-029)",
-        "operationId" : "update_4",
+        "operationId" : "update_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -504,7 +561,7 @@
       "put" : {
         "tags" : [ "Пополнение" ],
         "summary" : "Изменить параметры пополнения и свой срок поставки у поставщиков (FR-028, BR-131)",
-        "operationId" : "update_5",
+        "operationId" : "update_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -580,7 +637,7 @@
       "put" : {
         "tags" : [ "Расходы" ],
         "summary" : "Изменить расход; нужна version, в аудит — старое и новое значение (FR-163)",
-        "operationId" : "update_6",
+        "operationId" : "update_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -616,7 +673,7 @@
       "delete" : {
         "tags" : [ "Расходы" ],
         "summary" : "Удалить расход: мягкое удаление с записью в аудит (FR-163)",
-        "operationId" : "delete_1",
+        "operationId" : "delete_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -637,7 +694,7 @@
       "put" : {
         "tags" : [ "Расходы" ],
         "summary" : "Переименовать или вернуть из архива свою категорию; стандартную — EXPENSE_CATEGORY_SYSTEM",
-        "operationId" : "update_7",
+        "operationId" : "update_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -701,7 +758,7 @@
       "put" : {
         "tags" : [ "Каталог" ],
         "summary" : "Переименовать или перенести категорию",
-        "operationId" : "update_8",
+        "operationId" : "update_9",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1686,11 +1743,60 @@
         }
       }
     },
+    "/api/v1/recurring-expenses" : {
+      "get" : {
+        "tags" : [ "Расходы" ],
+        "summary" : "Шаблоны: действующие сверху",
+        "operationId" : "list_6",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RecurringExpenseView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Расходы" ],
+        "summary" : "Новый шаблон; день месяца 1–28. Если день уже прошёл — первый расход в следующем месяце",
+        "operationId" : "create_3",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecurringExpenseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecurringExpenseView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/purchases" : {
       "get" : {
         "tags" : [ "Закупки" ],
         "summary" : "Приёмки, новые сверху; STAFF — только свои (FR-056)",
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "parameters" : [ {
           "name" : "status",
           "in" : "query",
@@ -1734,7 +1840,7 @@
       "post" : {
         "tags" : [ "Закупки" ],
         "summary" : "Создать черновик приёмки (FR-051)",
-        "operationId" : "create_3",
+        "operationId" : "create_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1842,7 +1948,7 @@
       "get" : {
         "tags" : [ "Заказы поставщику" ],
         "summary" : "Заказы, новые сверху; фильтры status и supplierId (FR-057)",
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "parameters" : [ {
           "name" : "status",
           "in" : "query",
@@ -1894,7 +2000,7 @@
       "post" : {
         "tags" : [ "Заказы поставщику" ],
         "summary" : "Создать черновик заказа (FR-057)",
-        "operationId" : "create_4",
+        "operationId" : "create_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2025,7 +2131,7 @@
       "get" : {
         "tags" : [ "Каталог" ],
         "summary" : "Список и поиск: название, код или штрихкод; категория с подкатегориями (FR-024, FR-038)",
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "name" : "q",
           "in" : "query",
@@ -2106,7 +2212,7 @@
       "post" : {
         "tags" : [ "Каталог" ],
         "summary" : "Создать товар (FR-021)",
-        "operationId" : "create_5",
+        "operationId" : "create_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2364,7 +2470,7 @@
       "get" : {
         "tags" : [ "Расходы" ],
         "summary" : "Расходы за период (по умолчанию — текущий месяц) и итоги по категориям (FR-164)",
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -2424,7 +2530,7 @@
       "post" : {
         "tags" : [ "Расходы" ],
         "summary" : "Записать расход (FR-161): сумма > 0 и ≤ 10 000 000,00",
-        "operationId" : "create_6",
+        "operationId" : "create_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2453,7 +2559,7 @@
       "get" : {
         "tags" : [ "Расходы" ],
         "summary" : "Категории: стандартные, затем свои (включая архивные)",
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2473,7 +2579,7 @@
       "post" : {
         "tags" : [ "Расходы" ],
         "summary" : "Своя категория (AC-EXPN-05); название уникально без учёта регистра",
-        "operationId" : "create_7",
+        "operationId" : "create_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2502,7 +2608,7 @@
       "get" : {
         "tags" : [ "Каталог" ],
         "summary" : "Активные категории (плоский список; дерево строит клиент по parentId)",
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2522,7 +2628,7 @@
       "post" : {
         "tags" : [ "Каталог" ],
         "summary" : "Создать категорию или подкатегорию (не глубже двух уровней)",
-        "operationId" : "create_8",
+        "operationId" : "create_9",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2736,6 +2842,44 @@
         }
       }
     },
+    "/api/v1/purchases/{id}/payment-status" : {
+      "patch" : {
+        "tags" : [ "Закупки" ],
+        "summary" : "Отметить приёмку оплаченной или неоплаченной (FR-046); только проведённую",
+        "operationId" : "payment",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/write-offs/{id}" : {
       "get" : {
         "tags" : [ "Склад" ],
@@ -2757,6 +2901,50 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/WriteOffView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{id}/purchases" : {
+      "get" : {
+        "tags" : [ "Закупки" ],
+        "summary" : "Проведённые приёмки поставщика за период и неоплаченное (FR-045, FR-046)",
+        "operationId" : "history",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplierPurchaseHistory"
                 }
               }
             }
@@ -2832,7 +3020,7 @@
       "delete" : {
         "tags" : [ "Склад" ],
         "summary" : "Удалить черновик",
-        "operationId" : "delete_2",
+        "operationId" : "delete_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3728,6 +3916,25 @@
         }
       }
     },
+    "/api/v1/dashboard/staff" : {
+      "get" : {
+        "tags" : [ "Отчёты" ],
+        "summary" : "Сроки, малый остаток и свои продажи за сегодня — без денег магазина (FR-173)",
+        "operationId" : "staff",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffDashboardResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dashboard/owner" : {
       "get" : {
         "tags" : [ "Отчёты" ],
@@ -3787,6 +3994,73 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit-log" : {
+      "get" : {
+        "tags" : [ "Отчёты" ],
+        "summary" : "Журнал аудита магазина с фильтрами и курсором (FR-212)",
+        "operationId" : "list_13",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "userId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "eventType",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "cursor",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditLogPage"
                 }
               }
             }
@@ -4404,6 +4678,79 @@
           "$ref" : "#/components/schemas/StockCountStaffView"
         } ]
       },
+      "RecurringExpenseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "amount" : {
+            "type" : "string",
+            "example" : "20000.00"
+          },
+          "paymentMethod" : {
+            "type" : "string",
+            "enum" : [ "CASH", "CARD", "TRANSFER", "OTHER" ]
+          },
+          "dayOfMonth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "RecurringExpenseView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "categoryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "string",
+            "example" : "20000.00"
+          },
+          "paymentMethod" : {
+            "type" : "string",
+            "enum" : [ "CASH", "CARD", "TRANSFER", "OTHER" ]
+          },
+          "dayOfMonth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "lastGeneratedFor" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "PurchaseRequest" : {
         "type" : "object",
         "properties" : {
@@ -4593,6 +4940,10 @@
           },
           "purchaseOrder" : {
             "$ref" : "#/components/schemas/PurchaseOrderRef"
+          },
+          "paymentStatus" : {
+            "type" : [ "string", "null" ],
+            "description" : "UNPAID/PAID у проведённой приёмки, только OWNER (FR-046)"
           }
         }
       },
@@ -5087,6 +5438,10 @@
           },
           "comment" : {
             "type" : "string"
+          },
+          "recurringExpenseId" : {
+            "type" : "integer",
+            "format" : "int64"
           },
           "version" : {
             "type" : "integer",
@@ -6883,6 +7238,15 @@
         },
         "required" : [ "currentPassword", "newPassword" ]
       },
+      "PaymentStatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "UNPAID", "PAID" ]
+          }
+        }
+      },
       "PageResponseWriteOffListItem" : {
         "type" : "object",
         "properties" : {
@@ -6982,6 +7346,80 @@
         }, {
           "$ref" : "#/components/schemas/SupplierStaffView"
         } ]
+      },
+      "SupplierPurchaseHistory" : {
+        "type" : "object",
+        "properties" : {
+          "supplierId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "supplierName" : {
+            "type" : "string"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "purchases" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SupplierPurchaseRow"
+            }
+          },
+          "total" : {
+            "type" : "string",
+            "example" : "3500.00"
+          },
+          "unpaidTotal" : {
+            "type" : "string",
+            "description" : "Неоплачено за всё время",
+            "example" : "1500.00"
+          },
+          "unpaidCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "SupplierPurchaseRow" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "invoiceDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "totalAmount" : {
+            "type" : "string",
+            "example" : "924.00"
+          },
+          "paymentStatus" : {
+            "type" : "string"
+          },
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
       },
       "StoreStaffView" : {
         "type" : "object",
@@ -8926,6 +9364,81 @@
           }
         }
       },
+      "StaffDashboardExpiry" : {
+        "type" : "object",
+        "properties" : {
+          "expired" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "today" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "critical" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "high" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "medium" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "StaffDashboardLowStock" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "stock" : {
+            "type" : "string"
+          },
+          "urgent" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "StaffDashboardResponse" : {
+        "type" : "object",
+        "properties" : {
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "expiry" : {
+            "$ref" : "#/components/schemas/StaffDashboardExpiry"
+          },
+          "lowStock" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StaffDashboardLowStock"
+            }
+          },
+          "lowStockTotal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "ownSaleCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "ownRevenue" : {
+            "type" : "string"
+          }
+        }
+      },
       "DashboardDay" : {
         "type" : "object",
         "properties" : {
@@ -9010,6 +9523,58 @@
             }
           },
           "disclaimer" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AuditLogEntry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "userId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "userName" : {
+            "type" : "string"
+          },
+          "eventType" : {
+            "type" : "string"
+          },
+          "entityType" : {
+            "type" : "string"
+          },
+          "entityId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "oldValue" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "newValue" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          }
+        }
+      },
+      "AuditLogPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AuditLogEntry"
+            }
+          },
+          "nextCursor" : {
             "type" : "string"
           }
         }

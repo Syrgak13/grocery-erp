@@ -10,7 +10,7 @@ import { api } from '@/shared/api/client'
 import { ApiError, call, problemOf } from '@/shared/api/call'
 import { productSearchQuery, queryRoots, suppliersQuery } from '@/shared/api/lookups'
 import { problemText, type Problem } from '@/shared/api/problem'
-import { isOwnerProductView, type ProductView, type PurchaseView, type ReceiptTemplate } from '@/shared/api/types'
+import { isOwnerProductView, type PaymentStatus, type ProductView, type PurchaseView, type ReceiptTemplate } from '@/shared/api/types'
 import { useAccess } from '@/shared/auth/useAuth'
 import { messageWithParams, translateMessage } from '@/shared/forms/messages'
 import { formatBusinessDate, formatInstant } from '@/shared/lib/dates'
@@ -27,6 +27,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/shared/ui/alert-dialog'
+import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent } from '@/shared/ui/card'
 import { FormField } from '@/shared/ui/form-field'
@@ -35,6 +36,8 @@ import { Label } from '@/shared/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { toast } from '@/shared/ui/toast'
 import { PurchaseStatusBadge } from './PurchaseStatusBadge'
+
+export const PAYMENT_BADGE_TEST_ID = 'purchase-payment'
 import { purchaseKeys, purchaseQuery, receiptTemplateQuery } from './purchasesApi'
 import { formPath, fromTemplate, lineAmount, purchaseSchema, toFormValues, toRequest, type PurchaseFormValues } from './purchaseSchema'
 
@@ -487,6 +490,20 @@ function PostedPurchase({ purchase }: { purchase: PurchaseView }) {
     },
     onError: (error) => toast.error(problemText(problemOf(error))),
   })
+  const payment = useMutation({
+    mutationFn: (status: PaymentStatus) =>
+      call<PurchaseView>(
+        api.PATCH('/api/v1/purchases/{id}/payment-status', { params: { path: { id: purchase.id } }, body: { status } }),
+      ),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(purchaseKeys.one(updated.id), updated)
+      void queryClient.invalidateQueries({ queryKey: purchaseKeys.all })
+      void queryClient.invalidateQueries({ queryKey: queryRoots.suppliers })
+      toast.success(updated.paymentStatus === 'PAID' ? t('payment.markedPaid') : t('payment.markedUnpaid'))
+    },
+    onError: (error) => toast.error(problemText(problemOf(error))),
+  })
+  const paid = purchase.paymentStatus === 'PAID'
 
   return (
     <div className="flex flex-col gap-4">
@@ -495,6 +512,11 @@ function PostedPurchase({ purchase }: { purchase: PurchaseView }) {
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold">{t('form.postedTitle', { number: purchase.number ?? '' })}</h1>
             <PurchaseStatusBadge status={purchase.status} />
+            {purchase.paymentStatus && (
+              <Badge variant={paid ? 'success' : 'warning'} data-testid={PAYMENT_BADGE_TEST_ID}>
+                {t(`payment.${purchase.paymentStatus}`)}
+              </Badge>
+            )}
           </div>
           <p className="text-sm text-muted-foreground">
             {[
@@ -507,6 +529,12 @@ function PostedPurchase({ purchase }: { purchase: PurchaseView }) {
           </p>
         </div>
         {isOwner && purchase.status === 'POSTED' && (
+          <div className="flex flex-wrap gap-2">
+          {purchase.paymentStatus && (
+            <Button variant="outline" disabled={payment.isPending} onClick={() => payment.mutate(paid ? 'UNPAID' : 'PAID')}>
+              {paid ? t('payment.markUnpaid') : t('payment.markPaid')}
+            </Button>
+          )}
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="outline" disabled={cancel.isPending}>
@@ -522,6 +550,7 @@ function PostedPurchase({ purchase }: { purchase: PurchaseView }) {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+          </div>
         )}
       </header>
       {purchase.postedAt && purchase.status === 'POSTED' && (

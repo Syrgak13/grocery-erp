@@ -94,5 +94,19 @@
     "monthHint": "Чеков: {{count}} · прибыль {{profit}}",
     "byDay": "Выручка по дням месяца",
     "returnsToday": "Возвраты {{value}} · чистая выручка {{net}}"
+  },
+  "staff": {
+    "mySales": "Мои продажи сегодня",
+    "myReceipts_one": "{{count}} чек",
+    "myReceipts_few": "{{count}} чека",
+    "myReceipts_many": "{{count}} чеков",
+    "openSales": "Мои чеки",
+    "expiryTitle": "Сроки годности",
+    "expired": "Истёкшие партии: {{count}}",
+    "today": "Истекают сегодня: {{count}}",
+    "critical": "Критический срок: {{count}}",
+    "high": "Скоро истекают: {{count}}",
+    "lowStockTitle": "Мало на остатке: {{count}}",
+    "lowStockNone": "Все товары в достатке."
   }
 }

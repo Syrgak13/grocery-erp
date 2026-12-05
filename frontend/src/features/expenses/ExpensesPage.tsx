@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import Big from 'big.js'
 import { Pencil, Plus, Tags, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -39,9 +38,10 @@ import { Input } from '@/shared/ui/input'
 import { PageHeader } from '@/shared/ui/page-header'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { toast } from '@/shared/ui/toast'
+import { amountSchema, selectClass } from './expenseForm'
 import { expenseCategoriesQuery, expenseKeys, expensesQuery, type ExpenseFilters } from './expensesApi'
+import { RecurringExpensesCard } from './RecurringExpenses'
 
-const selectClass = 'h-10 rounded-md border border-input bg-card px-3 text-sm'
 
 type Editing = { mode: 'create' } | { mode: 'edit'; expense: ExpenseView }
 
@@ -138,6 +138,7 @@ export function ExpensesPage() {
           </CardContent>
         </Card>
       )}
+      <RecurringExpensesCard categories={categories.data ?? []} />
       {data && data.items.length === 0 && <Alert variant="info">{t('empty')}</Alert>}
       {data && data.items.length > 0 && (
         <>
@@ -159,7 +160,10 @@ export function ExpensesPage() {
                 {data.items.map((expense) => (
                   <TableRow key={expense.id}>
                     <TableCell className="whitespace-nowrap tabular-nums">{formatBusinessDate(expense.expenseDate)}</TableCell>
-                    <TableCell>{expense.categoryName}</TableCell>
+                    <TableCell>
+                      {expense.categoryName}
+                      {expense.recurringExpenseId !== null && <Badge className="ml-2">{t('recurring.badge')}</Badge>}
+                    </TableCell>
                     <TableCell>{t(`methods.${expense.paymentMethod}`)}</TableCell>
                     <TableCell className="max-w-xs truncate">{expense.comment ?? tc('dash')}</TableCell>
                     <TableCell className="text-right font-medium tabular-nums">{formatAmount(expense.amount)}</TableCell>
@@ -211,23 +215,6 @@ export function ExpensesPage() {
     </div>
   )
 }
-
-const MAX_AMOUNT = new Big('10000000')
-
-/** AC-EXPN-01: > 0 и ≤ 10 000 000,00, не больше 2 знаков; сервер проверяет снова. */
-const amountSchema = z
-  .string()
-  .trim()
-  .min(1, { message: msg.required })
-  .refine(
-    (value) => {
-      const text = value.replace(/\s/g, '').replace(',', '.')
-      if (!/^\d{1,8}(\.\d{1,2})?$/.test(text)) return false
-      const amount = new Big(text)
-      return amount.gt(0) && amount.lte(MAX_AMOUNT)
-    },
-    { message: 'errors:VALIDATION_AMOUNT' },
-  )
 
 const schema = z.object({
   expenseDate: z.string().min(1, { message: msg.required }),

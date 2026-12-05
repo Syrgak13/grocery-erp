@@ -1,0 +1,50 @@
+/** Типы событий журнала в порядке справочника (AuditEventTypes на сервере); названия — в locales/ru/audit.json. */
+export const AUDIT_EVENT_TYPES = [
+  'LOGIN_SUCCESS',
+  'LOGIN_FAILED',
+  'LOGIN_LOCKED',
+  'LOGOUT',
+  'LOGOUT_ALL',
+  'AUTH_REFRESH_REUSED',
+  'PASSWORD_CHANGED',
+  'PASSWORD_RESET',
+  'STORE_REGISTERED',
+  'STORE_SETTINGS_CHANGED',
+  'USER_CREATED',
+  'USER_UPDATED',
+  'USER_STATUS_CHANGED',
+  'PERMISSION_CHANGED',
+  'ACCESS_DENIED',
+  'PRODUCT_CREATED',
+  'PRODUCT_UPDATED',
+  'PRODUCT_STATUS_CHANGED',
+  'PRICE_CHANGED',
+  'BARCODE_ADDED',
+  'BARCODE_REMOVED',
+  'CATEGORY_CHANGED',
+  'SUPPLIER_CHANGED',
+  'PURCHASE_POSTED',
+  'DOCUMENT_CANCELLED',
+  'WRITE_OFF_POSTED',
+  'STOCK_COUNT_POSTED',
+  'STOCK_ADJUSTED',
+  'BATCH_BLOCKED',
+  'BATCH_UNBLOCKED',
+  'BATCH_MARKDOWN_SET',
+  'BATCH_MARKDOWN_CLEARED',
+  'SALE_POSTED',
+  'RETURN_POSTED',
+  'EXPIRY_ACTION_DONE',
+  'PURCHASE_ORDER_CHANGED',
+  'PURCHASE_PAYMENT_CHANGED',
+  'RECURRING_EXPENSE_CHANGED',
+  'EXPENSE_CHANGED',
+  'EXPENSE_CATEGORY_CHANGED',
+  'PRODUCTS_IMPORTED',
+] as const
+
+export type AuditEventType = (typeof AUDIT_EVENT_TYPES)[number]
+
+export function isKnownEventType(value: string): value is AuditEventType {
+  return (AUDIT_EVENT_TYPES as readonly string[]).includes(value)
+}

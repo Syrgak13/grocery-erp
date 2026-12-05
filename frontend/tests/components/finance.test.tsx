@@ -37,6 +37,7 @@ const expenses: ExpenseListResponse = {
       amount: '5000.00',
       paymentMethod: 'TRANSFER',
       comment: 'Декабрь',
+      recurringExpenseId: null,
       version: 0,
     },
   ],
@@ -107,6 +108,7 @@ const server = setupServer(
   http.post(`${API}/auth/refresh`, () => HttpResponse.json(session(owner))),
   http.get(`${API}/expense-categories`, () => HttpResponse.json(categories)),
   http.get(`${API}/expenses`, () => HttpResponse.json(expenses)),
+  http.get(`${API}/recurring-expenses`, () => HttpResponse.json([])),
   http.get(`${API}/reports/sales`, () => HttpResponse.json(salesReport)),
   http.get(`${API}/reports/pnl`, () => HttpResponse.json(pnl)),
 )

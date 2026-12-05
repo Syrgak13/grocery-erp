@@ -22,3 +22,6 @@ frontend/test-results/
 *.iml
 .vscode/
 .DS_Store
+
+# Настройки rclone для резервных копий содержат ключи хранилища (SECURITY §8.1)
+infra/backup/rclone/

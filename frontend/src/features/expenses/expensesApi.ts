@@ -1,12 +1,13 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { api } from '@/shared/api/client'
 import { call } from '@/shared/api/call'
-import type { ExpenseCategoryView, ExpenseListResponse } from '@/shared/api/types'
+import type { ExpenseCategoryView, ExpenseListResponse, RecurringExpenseView } from '@/shared/api/types'
 
 export const expenseKeys = {
   all: ['expenses'] as const,
   list: (filters: ExpenseFilters, page: number) => ['expenses', 'list', filters, page] as const,
   categories: ['expenses', 'categories'] as const,
+  recurring: ['expenses', 'recurring'] as const,
 }
 
 export const PAGE_SIZE = 20
@@ -33,5 +34,12 @@ export function expenseCategoriesQuery() {
     queryKey: expenseKeys.categories,
     queryFn: () => call<ExpenseCategoryView[]>(api.GET('/api/v1/expense-categories')),
     staleTime: 60_000,
+  })
+}
+
+export function recurringExpensesQuery() {
+  return queryOptions({
+    queryKey: expenseKeys.recurring,
+    queryFn: () => call<RecurringExpenseView[]>(api.GET('/api/v1/recurring-expenses')),
   })
 }

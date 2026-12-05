@@ -6,10 +6,11 @@ import { Link } from 'react-router'
 import { api } from '@/shared/api/client'
 import { call, problemOf } from '@/shared/api/call'
 import { problemText } from '@/shared/api/problem'
-import type { DashboardFigures, ExpiryLists, ReplenishmentSummary, RiskSummary, OwnerDashboardResponse, ReconciliationIssue, ReconciliationView, StockValueView } from '@/shared/api/types'
+import type { DashboardFigures, ExpiryGroup, ReplenishmentSummary, RiskSummary, OwnerDashboardResponse, ReconciliationIssue, ReconciliationView, StaffDashboardResponse, StockValueView } from '@/shared/api/types'
 import { useAccess } from '@/shared/auth/useAuth'
 import { formatBusinessDate, formatInstant } from '@/shared/lib/dates'
 import { formatAmount, formatMoney } from '@/shared/lib/money'
+import { formatQuantityNumber } from '@/shared/lib/quantity'
 import { Alert } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardHeader } from '@/shared/ui/card'
@@ -20,12 +21,17 @@ export const DASH_RETURNS_TEST_ID = 'dash-returns-today'
 export const DASH_EXPIRY_TEST_ID = 'dash-expiry'
 export const DASH_REPLENISHMENT_TEST_ID = 'dash-replenishment'
 
+export const DASH_STAFF_TEST_ID = 'dash-staff'
+export const DASH_OWN_REVENUE_TEST_ID = 'dash-own-revenue'
+export const DASH_LOW_STOCK_TEST_ID = 'dash-low-stock'
+export const DASH_EXPIRY_LINK_TEST_ID = 'dash-expiry-link'
+
 const dashboardKeys = {
   value: ['dashboard', 'stock-value'] as const,
   owner: ['dashboard', 'owner'] as const,
   reconciliation: ['dashboard', 'reconciliation'] as const,
   expiry: ['expiry', 'dashboard'] as const,
-  expiryStaff: ['expiry', 'dashboard', 'staff'] as const,
+  staff: ['dashboard', 'staff'] as const,
   replenishment: ['replenishment', 'dashboard'] as const,
 }
 
@@ -40,7 +46,7 @@ export function DashboardPage() {
     return (
       <div className="flex flex-col gap-4">
         <PageHeader title={t('placeholder.todayTitle')} description={t('placeholder.todayDescription')} />
-        <StaffExpiryCard />
+        <StaffDashboard />
       </div>
     )
   }
@@ -94,7 +100,7 @@ function StockValueCard() {
         {query.data && (
           <>
             <p className="text-2xl font-semibold tabular-nums">{formatMoney(query.data.totalValue)}</p>
-            <p className="text-xs text-muted-foreground">{t('dashboard.stockValueHint', { count: query.data.productCount })}</p>
+            <p className="text-sm text-muted-foreground">{t('dashboard.stockValueHint', { count: query.data.productCount })}</p>
           </>
         )}
       </CardContent>
@@ -190,13 +196,13 @@ function SalesWidgets() {
         <Widget title={t('dashboard.revenueToday')} value={formatMoney(data.today.salesRevenue)} testId="dash-revenue-today">
           <Compare current={data.today.salesRevenue} previous={data.sameDayLastWeek.salesRevenue} />
           {new Big(data.today.returns).gt(0) && (
-            <p className="text-xs text-muted-foreground" data-testid={DASH_RETURNS_TEST_ID}>
+            <p className="text-sm text-muted-foreground" data-testid={DASH_RETURNS_TEST_ID}>
               {t('dashboard.returnsToday', { value: formatMoney(data.today.returns), net: formatMoney(data.today.netRevenue) })}
             </p>
           )}
         </Widget>
         <Widget title={t('dashboard.salesToday')} value={String(data.today.saleCount)}>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {t('dashboard.averageCheck', { value: data.today.averageCheck ? formatMoney(data.today.averageCheck) : tc('dash') })}
           </p>
         </Widget>
@@ -211,7 +217,7 @@ function SalesWidgets() {
         <Card>
           <CardContent className="flex flex-col gap-1 pt-4">
             <h2 className="text-sm font-semibold">{t('dashboard.byDay')}</h2>
-            <ul className="flex flex-col gap-1 text-xs">
+            <ul className="flex flex-col gap-1 text-sm">
               {data.monthDays.map((day) => {
                 const width = max.gt(0) ? new Big(day.salesRevenue).div(max).times(100).toFixed(1) : '0'
                 return (
@@ -226,7 +232,7 @@ function SalesWidgets() {
           </CardContent>
         </Card>
       )}
-      <p className="text-xs text-muted-foreground">{data.disclaimer}</p>
+      <p className="text-sm text-muted-foreground">{data.disclaimer}</p>
     </section>
   )
 }
@@ -250,12 +256,12 @@ function Compare({ current, previous }: { current: string; previous: string }) {
   const { t } = useTranslation('reports')
   const before = new Big(previous)
   if (before.eq(0)) {
-    return <p className="text-xs text-muted-foreground">{t('dashboard.lastWeek', { value: formatMoney(previous) })}</p>
+    return <p className="text-sm text-muted-foreground">{t('dashboard.lastWeek', { value: formatMoney(previous) })}</p>
   }
   const change = new Big(current).minus(before).div(before.abs()).times(100).round(0, Big.roundHalfUp)
   const sign = change.gt(0) ? '+' : change.lt(0) ? '−' : ''
   return (
-    <p className={change.lt(0) ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>
+    <p className={change.lt(0) ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
       {t('dashboard.vsLastWeek', { change: `${sign}${change.abs().toString()}`, value: formatMoney(previous) })}
     </p>
   )
@@ -264,7 +270,7 @@ function Compare({ current, previous }: { current: string; previous: string }) {
 function MonthHint({ figures }: { figures: DashboardFigures }) {
   const { t } = useTranslation('reports')
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       {t('dashboard.monthHint', { count: figures.saleCount, profit: formatMoney(figures.grossProfit) })}
     </p>
   )
@@ -288,7 +294,7 @@ function ExpiryRiskCard() {
         {query.data && (
           <>
             <p className="text-2xl font-semibold tabular-nums">{formatMoney(query.data.atRiskValueAtCost)}</p>
-            <p className="text-sm">{t('dashboard.expired', { count: query.data.expiredBatchCount })}</p>
+            <ExpiryLink group="EXPIRED" label={t('dashboard.expired', { count: query.data.expiredBatchCount })} danger={query.data.expiredBatchCount > 0} />
           </>
         )}
         <Link className="text-sm text-primary underline-offset-4 hover:underline" to="/expiry">
@@ -317,7 +323,12 @@ function ReplenishmentCard() {
         {query.data && (
           <>
             <p className="text-2xl font-semibold tabular-nums">{t('dashboard.count', { count: query.data.recommendations })}</p>
-            <p className={query.data.urgent > 0 ? 'text-sm text-danger-fg' : 'text-sm'}>{t('dashboard.urgent', { count: query.data.urgent })}</p>
+            <Link
+              className={query.data.urgent > 0 ? 'text-sm text-danger-fg underline-offset-4 hover:underline' : 'text-sm underline-offset-4 hover:underline'}
+              to="/replenishment?urgent=1"
+            >
+              {t('dashboard.urgent', { count: query.data.urgent })}
+            </Link>
             <p className="text-sm">{t('dashboard.expectedToday', { count: query.data.expectedToday })}</p>
             <p className={query.data.overdueOrders > 0 ? 'text-sm text-danger-fg' : 'text-sm'}>
               {t('dashboard.overdue', { count: query.data.overdueOrders })}
@@ -337,35 +348,72 @@ function ReplenishmentCard() {
   )
 }
 
-/** STAFF: истекающие партии без денег (FR-173, часть; FR-146). */
-function StaffExpiryCard() {
-  const { t } = useTranslation('expiry')
+/**
+ * Панель STAFF (FR-173, AC-DASH-03): сроки и малый остаток — только количества, деньги — лишь сумма своих чеков
+ * за сегодня. Данные с отдельного маршрута без денег магазина (правило 7).
+ */
+function StaffDashboard() {
+  const { t } = useTranslation('reports')
   const { t: tc } = useTranslation()
   const query = useQuery({
-    queryKey: dashboardKeys.expiryStaff,
-    queryFn: () => call<ExpiryLists>(api.GET('/api/v1/expiry/batches')),
+    queryKey: dashboardKeys.staff,
+    queryFn: () => call<StaffDashboardResponse>(api.GET('/api/v1/dashboard/staff')),
     staleTime: 0,
   })
-  const count = (group: string) => query.data?.groups.find((item) => item.group === group)?.batches.length ?? 0
+  if (query.isPending) return <p className="text-muted-foreground">{tc('loading')}</p>
+  if (query.isError) return <Alert variant="danger">{problemText(problemOf(query.error))}</Alert>
+  const data = query.data
   return (
-    <Card data-testid={DASH_EXPIRY_TEST_ID}>
-      <CardHeader>
-        <h2 className="text-lg font-semibold">{t('dashboard.staffTitle')}</h2>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-1">
-        {query.isPending && <p className="text-muted-foreground">{tc('loading')}</p>}
-        {query.isError && <p className="text-danger-fg">{problemText(problemOf(query.error))}</p>}
-        {query.data && (
-          <>
-            <p>{t('dashboard.staffExpired', { count: count('EXPIRED') })}</p>
-            <p>{t('dashboard.staffToday', { count: count('TODAY') })}</p>
-            <p>{t('dashboard.staffSoon', { count: count('CRITICAL') })}</p>
-          </>
-        )}
-        <Link className="text-sm text-primary underline-offset-4 hover:underline" to="/expiry">
-          {t('dashboard.open')}
+    <div className="grid gap-4 md:grid-cols-2" data-testid={DASH_STAFF_TEST_ID}>
+      <Widget title={t('staff.mySales')} value={formatMoney(data.ownRevenue)} testId={DASH_OWN_REVENUE_TEST_ID}>
+        <p className="text-sm text-muted-foreground">{t('staff.myReceipts', { count: data.ownSaleCount })}</p>
+        <Link className="text-sm text-primary underline-offset-4 hover:underline" to="/sales">
+          {t('staff.openSales')}
         </Link>
-      </CardContent>
-    </Card>
+      </Widget>
+      <Card data-testid={DASH_EXPIRY_TEST_ID}>
+        <CardContent className="flex flex-col gap-1 pt-4">
+          <p className="text-sm text-muted-foreground">{t('staff.expiryTitle')}</p>
+          <ExpiryLink group="EXPIRED" label={t('staff.expired', { count: data.expiry.expired })} danger={data.expiry.expired > 0} />
+          <ExpiryLink group="TODAY" label={t('staff.today', { count: data.expiry.today })} danger={data.expiry.today > 0} />
+          <ExpiryLink group="CRITICAL" label={t('staff.critical', { count: data.expiry.critical })} />
+          <ExpiryLink group="HIGH" label={t('staff.high', { count: data.expiry.high })} />
+        </CardContent>
+      </Card>
+      <Card className="md:col-span-2" data-testid={DASH_LOW_STOCK_TEST_ID}>
+        <CardContent className="flex flex-col gap-2 pt-4">
+          <p className="text-sm text-muted-foreground">{t('staff.lowStockTitle', { count: data.lowStockTotal })}</p>
+          {data.lowStock.length === 0 ? (
+            <p className="text-sm">{t('staff.lowStockNone')}</p>
+          ) : (
+            <ul className="flex flex-col divide-y text-sm">
+              {data.lowStock.map((item) => (
+                <li key={item.productId} className="flex items-center justify-between gap-2 py-1">
+                  <Link className="min-w-0 truncate text-primary underline-offset-4 hover:underline" to={`/catalog/products/${item.productId}`}>
+                    {item.name}
+                  </Link>
+                  <span className={item.urgent ? 'shrink-0 tabular-nums text-danger-fg' : 'shrink-0 tabular-nums'}>
+                    {formatQuantityNumber(item.stock, item.unit)} {tc(`units.${item.unit}`)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+/** Строка виджета сроков ведёт в список с фильтром группы (AC-DASH-04). */
+function ExpiryLink({ group, label, danger = false }: { group: ExpiryGroup; label: string; danger?: boolean }) {
+  return (
+    <Link
+      className={danger ? 'text-sm text-danger-fg underline-offset-4 hover:underline' : 'text-sm underline-offset-4 hover:underline'}
+      to={`/expiry?group=${group}`}
+      data-testid={`${DASH_EXPIRY_LINK_TEST_ID}-${group}`}
+    >
+      {label}
+    </Link>
   )
 }

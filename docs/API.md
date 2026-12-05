@@ -226,7 +226,7 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 | POST | `/suppliers/{id}/archive`, `/restore` | O | Архивного нельзя выбрать в приёмке: 422 `SUPPLIER_ARCHIVED` |
 | GET | `/suppliers/{id}/products` | O | Связи товар–поставщик (после спринта пополнения, D-057) |
 | PUT | `/suppliers/{id}/products/{productId}` | O | `leadTimeDays` (переопределение; после спринта пополнения) |
-| GET | `/suppliers/{id}/purchases` | O | История и суммы, неоплаченное (FR-045, FR-046; после спринта пополнения) |
+| GET | `/suppliers/{id}/purchases` | O | `from`, `to` (как у отчётов, без них — текущий месяц): проведённые приёмки с датой, суммой и оплатой, `total` за период; `unpaidTotal`, `unpaidCount` — за всё время (FR-045, FR-046, D-064) |
 
 ### 5.5. Закупки (`purchases`)
 
@@ -239,7 +239,7 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 | DELETE | `/purchases/{id}` | P:purchase.receive | Только DRAFT, 204 |
 | POST | `/purchases/{id}/post` | P:purchase.receive | **Проведение**, `Idempotency-Key` |
 | POST | `/purchases/{id}/cancel` | O | Сторно (FR-054), 409 `BATCH_ALREADY_USED` |
-| PATCH | `/purchases/{id}/payment-status` | O | `PAID`/`UNPAID` (FR-046) |
+| PATCH | `/purchases/{id}/payment-status` | O | `{ status: PAID|UNPAID }`, только проведённая, иначе 409 `DOCUMENT_NOT_POSTED`; ответ — приёмка. `paymentStatus` в приёмке видит только OWNER (FR-046, D-064) |
 | GET | `/purchase-orders` | O | Фильтры `status`, `supplierId`, `page`, `size`; в строке — `overdueDays` (FR-057) |
 | POST | `/purchase-orders` | O | Черновик заказа `{ supplierId, expectedDate?, comment?, lines: [{ productId, quantity }] }`; номер присваивается сразу |
 | GET | `/purchase-orders/{id}` | O | Строки: заказано, принято, отменено, ожидается, снимок рекомендации и объяснения (FR-194) |
@@ -402,7 +402,12 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 | POST | `/expense-categories` | O | `{ name }`; повтор без учёта регистра — `CATEGORY_NAME_TAKEN` |
 | PUT | `/expense-categories/{id}` | O | `{ name?, active?, version }`; стандартную — 409 `EXPENSE_CATEGORY_SYSTEM` |
 | DELETE | `/expense-categories/{id}` | O | Своя — в архив; стандартную — 409 `EXPENSE_CATEGORY_SYSTEM` |
-| GET, POST, PUT, DELETE | `/recurring-expenses` | O | Шаблоны (FR-166) — Sprint 10 |
+| GET | `/recurring-expenses` | O | Шаблоны, действующие сверху; `lastGeneratedFor` — день последнего созданного расхода (FR-166) |
+| POST | `/recurring-expenses` | O | `{ categoryId, amount, paymentMethod, dayOfMonth: 1–28, comment? }`; 201 |
+| PUT | `/recurring-expenses/{id}` | O | Те же поля, `active` и `version` |
+| DELETE | `/recurring-expenses/{id}` | O | Отключить шаблон (не удаляется); 204 |
+
+Ночная задача 00:10 Asia/Bishkek создаёт по шаблону расход за день `dayOfMonth`; повтор в том же месяце невозможен (уникальный индекс). У расхода в списке — `recurringExpenseId` (D-064).
 
 ### 5.12. Отчёты, финансы, панель (`reporting`, `finance`)
 
@@ -418,8 +423,8 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 | GET | `/reports/write-offs` | O | `groupBy=REASON|PRODUCT|CATEGORY`; отмены вычитаются (FR-126) |
 | GET | `/reports/{name}/export?format=csv` | O | Экспорт (FR-155): те же параметры; UTF-8 с BOM, «;», десятичная запятая. XLSX — после R1 |
 | GET | `/dashboard/owner` | O | Сегодня, тот же день прошлой недели, месяц до сегодня, выручка по дням (FR-171) |
-| GET | `/dashboard/staff` | A | FR-173, без денег, кроме своих чеков — Sprint 10 |
-| GET | `/audit-log` | O | Фильтры `from`, `to`, `userId`, `eventType`; курсорная пагинация (FR-212) |
+| GET | `/dashboard/staff` | A | `expiry` (число партий по группам сроков), `lowStock` (первые 10, доступно ≤ точки заказа) и `lowStockTotal`, `ownSaleCount`, `ownRevenue` — сумма своих чеков за сегодня, других денег нет (FR-173, AC-DASH-03) |
+| GET | `/audit-log` | O | Фильтры `from`, `to` (дни Asia/Bishkek), `userId`, `eventType` (из справочника, иначе 400 `VALIDATION_FORMAT`); `cursor`, `size` ≤ 100 (по умолчанию 50). Ответ `{ items: [{ id, createdAt, userId, userName, eventType, entityType, entityId, oldValue, newValue }], nextCursor }`, новые сверху (FR-212) |
 
 `SalesReportRow`: `key` (дата, id товара, категории — `"0"` без категории, кассира или способ оплаты), `label`, `unit`, `saleCount`, `quantity` (только для товара), `grossSales`, `markdown`, `lineDiscounts`, `receiptDiscounts`, `discounts`, `salesRevenue`, `returns`, `netRevenue`, `averageCheck` (`null` без чеков), `costOfSales`, `grossProfit`, `grossMarginPct` (`null` при чистой выручке 0). `SalesReportResponse`: `from`, `to`, `groupBy`, `rows`, `totals`, `disclaimer`.
 

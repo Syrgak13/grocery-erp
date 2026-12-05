@@ -1,7 +1,7 @@
 # CI на каждый push и pull request (DEPLOYMENT_ARCHITECTURE §4.1).
 # backend (юнит, интеграционные на PostgreSQL 16 в Testcontainers, ArchUnit, сверка OpenAPI),
 # frontend (типы, линтер, тесты, сборка, бюджет размера), security (gitleaks, npm audit),
-# e2e (Playwright на полном стеке Docker Compose, с Sprint 1). Все Actions закреплены по SHA коммита.
+# e2e (Playwright на полном стеке Docker Compose, с Sprint 1; Firefox/WebKit и проверка копии — с Sprint 10). Все Actions закреплены по SHA коммита.
 name: CI
 
 on:
@@ -78,7 +78,7 @@ jobs:
     name: E2E (full stack)
     needs: [backend, frontend]
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -115,6 +115,21 @@ jobs:
           # Пополнение (Sprint 9): сдвиг продаж e2e в прошлое через psql в контейнере db (tests/e2e/db.ts)
           E2E_DB_EXEC: "1"
         run: npx playwright test --trace off
+      # NFR-090: короткий набор (вход, касса, пополнение) в Firefox и WebKit; полный набор — только Chromium
+      - name: Install Playwright Firefox and WebKit
+        working-directory: frontend
+        run: npx playwright install --with-deps firefox webkit
+      - name: Playwright Firefox and WebKit (short set)
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: http://localhost:8088
+          E2E_FULL_STACK: "1"
+          E2E_DB_EXEC: "1"
+          E2E_EXTRA_BROWSERS: "1"
+        run: npx playwright test --trace off --project firefox --project webkit
+      # NFR-070–NFR-072: копия контейнером backup и восстановление в пустую базу с проверкой числа строк
+      - name: Backup and restore check
+        run: infra/backup/check-restore.sh
       - name: Stack logs
         if: failure()
         run: docker compose logs --no-color --tail 300 backend nginx

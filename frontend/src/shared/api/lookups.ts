@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from './client'
 import { call } from './call'
-import type { BatchView, CategoryView, ProductPage, SupplierView } from './types'
+import type { BatchView, CategoryView, ProductPage, StaffList, SupplierView } from './types'
 
 /**
  * Запросы, которые нужны нескольким функциям (приёмке — товары и поставщики): функции не импортируют
@@ -10,6 +10,10 @@ import type { BatchView, CategoryView, ProductPage, SupplierView } from './types
 export const queryRoots = {
   products: ['products'] as const,
   suppliers: ['suppliers'] as const,
+  /** Оплата меняется и в приёмке, и в истории поставщика (FR-046). */
+  purchases: ['purchases'] as const,
+  /** Тот же ключ, что у списка сотрудников: журнал аудита берёт из него имена для фильтра. */
+  users: ['users'] as const,
   inventory: ['inventory'] as const,
   /** Пополнение и заказы зависят друг от друга (E в формуле, Sprint 9): сбрасываются вместе. */
   replenishment: ['replenishment'] as const,
@@ -49,5 +53,13 @@ export function categoriesLookupQuery() {
   return queryOptions({
     queryKey: ['categories'] as const,
     queryFn: () => call<CategoryView[]>(api.GET('/api/v1/categories')),
+  })
+}
+
+/** Сотрудники магазина (только OWNER): фильтр журнала аудита (FR-212). */
+export function staffNamesQuery() {
+  return queryOptions({
+    queryKey: queryRoots.users,
+    queryFn: () => call<StaffList>(api.GET('/api/v1/users')),
   })
 }
