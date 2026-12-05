@@ -128,6 +128,14 @@ jobs:
           # Пополнение (Sprint 9): сдвиг продаж e2e в прошлое через psql в контейнере db (tests/e2e/db.ts)
           E2E_DB_EXEC: "1"
         run: npx playwright test --trace off
+      # При падении — снимок экрана и состояние страницы для разбора
+      - name: Upload Playwright failure context
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-failures
+          path: frontend/test-results/
+          retention-days: 7
       # NFR-090: короткий набор (вход, касса, пополнение) в Firefox и WebKit; полный набор — только Chromium
       - name: Install Playwright Firefox and WebKit
         working-directory: frontend

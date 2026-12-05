@@ -6,6 +6,9 @@ import { registerStore } from './register'
 // полей, роли и имена элементов; клавиатура проверяется отдельно — вход и продажа без мыши.
 test.skip(!process.env.E2E_FULL_STACK, 'нужен backend: E2E_FULL_STACK=1')
 
+// Тесты файла идут по порядку в одном процессе: владелец из первого теста нужен третьему
+test.describe.configure({ mode: 'serial' })
+
 const suffix = Date.now().toString(36)
 const owner = { login: `a11y-${suffix}`, password: 'Kassa-Naryn-2026' }
 
@@ -90,7 +93,10 @@ test('login form is usable from the keyboard in a logical order', async ({ page 
   await page.keyboard.press('Enter')
   await expect(page.getByText('Обязательное поле').first()).toBeVisible()
   await expect(login).toHaveAttribute('aria-invalid', 'true')
+  // Фокус остаётся на первом поле с ошибкой
+  await expect(login).toBeFocused()
   await page.keyboard.type(owner.login)
+  await expect(login).toHaveValue(owner.login)
   await page.keyboard.press('Tab')
   await expect(page.getByRole('textbox', { name: 'Пароль' })).toBeFocused()
   // Видимый фокус: у поля есть контур или тень при фокусе с клавиатуры
