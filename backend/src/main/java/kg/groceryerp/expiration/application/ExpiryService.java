@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import kg.groceryerp.catalog.api.ProductCatalog;
 import kg.groceryerp.catalog.api.ProductSnapshot;
+import kg.groceryerp.expiration.api.ExpiryOverview;
 import kg.groceryerp.expiration.domain.DailyDemand;
 import kg.groceryerp.expiration.domain.ExpiryAction;
 import kg.groceryerp.expiration.domain.ExpiryGroup;
@@ -57,7 +58,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * «Пересчитать» только записывают переходы партий в CRITICAL/HIGH для оценки «сохранено» (BR-167).
  */
 @Service
-public class ExpiryService {
+public class ExpiryService implements ExpiryOverview {
 
     private static final Logger log = LoggerFactory.getLogger(ExpiryService.class);
     static final Duration RECALCULATE_INTERVAL = Duration.ofMinutes(1);
@@ -200,6 +201,18 @@ public class ExpiryService {
     @Transactional(readOnly = true)
     public Assessment assess(CurrentUser user) {
         return assess(user.storeId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ExpiryOverview.Counts counts(long storeId) {
+        Map<ExpiryGroup, List<Item>> groups = groups(assess(storeId));
+        return new ExpiryOverview.Counts(size(groups, ExpiryGroup.EXPIRED), size(groups, ExpiryGroup.TODAY),
+                size(groups, ExpiryGroup.CRITICAL), size(groups, ExpiryGroup.HIGH), size(groups, ExpiryGroup.MEDIUM));
+    }
+
+    private static int size(Map<ExpiryGroup, List<Item>> groups, ExpiryGroup group) {
+        return groups.getOrDefault(group, List.of()).size();
     }
 
     /** Списки сроков по группам (FR-141); группы без партий отсутствуют. */

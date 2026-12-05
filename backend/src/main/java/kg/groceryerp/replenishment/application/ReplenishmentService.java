@@ -21,6 +21,7 @@ import kg.groceryerp.expiration.api.DemandOutlook;
 import kg.groceryerp.expiration.api.DemandOutlook.ProductOutlook;
 import kg.groceryerp.purchases.api.PurchaseOrders;
 import kg.groceryerp.purchases.api.PurchaseOrders.OpenLine;
+import kg.groceryerp.replenishment.api.LowStock;
 import kg.groceryerp.replenishment.domain.ReplenishmentCalculator;
 import kg.groceryerp.replenishment.domain.ReplenishmentCalculator.Result;
 import kg.groceryerp.shared.error.BusinessException;
@@ -43,7 +44,7 @@ import tools.jackson.databind.json.JsonMapper;
  * появляется только по действию OWNER ({@link #createOrder}).
  */
 @Service
-public class ReplenishmentService {
+public class ReplenishmentService implements LowStock {
 
     static final int MAX_ORDER_LINES = 200;
 
@@ -123,6 +124,18 @@ public class ReplenishmentService {
         ReplenishmentProduct product = catalog.replenishmentProduct(user.storeId(), productId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         return calculate(user.storeId(), List.of(product)).items().getFirst();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<LowStock.Item> lowStock(long storeId) {
+        return calculate(storeId).items().stream()
+                .filter(r -> r.result().available().compareTo(r.result().reorderPoint()) <= 0)
+                .sorted(Comparator.comparing((Recommendation r) -> !r.result().urgent())
+                        .thenComparing(r -> r.product().name()))
+                .map(r -> new LowStock.Item(r.product().id(), r.product().name(), r.product().unit(),
+                        r.result().stock(), r.result().urgent()))
+                .toList();
     }
 
     @Transactional(readOnly = true)

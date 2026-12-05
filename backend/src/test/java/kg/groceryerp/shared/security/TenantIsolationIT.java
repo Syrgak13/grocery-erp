@@ -43,7 +43,10 @@ class TenantIsolationIT extends ApiIntegrationTest {
                     "amount", "1.00", "paymentMethod", "CASH", "version", 0)),
             Map.entry("PUT /api/v1/expense-categories/{id}", Map.of("name", "Взлом", "version", 0)),
             Map.entry("PUT /api/v1/purchase-orders/{id}", Map.of("supplierId", 1, "lines", List.of(), "version", 0)),
-            Map.entry("PUT /api/v1/products/{id}/replenishment", Map.of("safetyDays", 1)));
+            Map.entry("PUT /api/v1/products/{id}/replenishment", Map.of("safetyDays", 1)),
+            Map.entry("PATCH /api/v1/purchases/{id}/payment-status", Map.of("status", "PAID")),
+            Map.entry("PUT /api/v1/recurring-expenses/{id}", Map.of("categoryId", 1, "amount", "1.00",
+                    "paymentMethod", "CASH", "dayOfMonth", 1, "active", true, "version", 0)));
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -121,6 +124,14 @@ class TenantIsolationIT extends ApiIntegrationTest {
                 "lines", List.of(Map.of("productId", productB.path("id").asLong(), "quantity", "5"))));
         assertThat(orderB.status()).as(orderB.raw()).isEqualTo(201);
         long purchaseOrderB = orderB.body().path("id").asLong();
+        var recurring = api.post("/api/v1/recurring-expenses", ownerB.accessToken(), Map.of("categoryId",
+                expenseCategoryB, "amount", "700.00", "paymentMethod", "CASH", "dayOfMonth", 28));
+        assertThat(recurring.status()).as(recurring.raw()).isEqualTo(201);
+        long recurringB = recurring.body().path("id").asLong();
+        // Журнал и шаблоны расходов: чужие записи не видны (FR-212)
+        assertThat(api.get("/api/v1/audit-log", ownerA.accessToken()).body().path("items").findValuesAsString("eventType"))
+                .doesNotContain("PURCHASE_POSTED", "RECURRING_EXPENSE_CHANGED");
+        assertThat(api.get("/api/v1/recurring-expenses", ownerA.accessToken()).body().size()).isZero();
         // Пополнение: чужие товары и заказы не видны
         assertThat(api.get("/api/v1/purchase-orders", ownerA.accessToken()).body().path("items").size()).isZero();
         assertThat(api.get("/api/v1/replenishment/recommendations", ownerA.accessToken()).body().path("groups").size())
@@ -142,6 +153,8 @@ class TenantIsolationIT extends ApiIntegrationTest {
                 Map.entry("/api/v1/categories/{id}", categoryB),
                 Map.entry("/api/v1/suppliers/{id}", supplierB),
                 Map.entry("/api/v1/purchases/{id}/cancel", postedB),
+                Map.entry("/api/v1/purchases/{id}/payment-status", postedB),
+                Map.entry("/api/v1/recurring-expenses/{id}", recurringB),
                 Map.entry("/api/v1/purchases/{id}", draftB),
                 Map.entry("/api/v1/batches/{id}", batchB),
                 Map.entry("/api/v1/purchase-orders/{id}", purchaseOrderB),
@@ -191,6 +204,10 @@ class TenantIsolationIT extends ApiIntegrationTest {
         assertThat(jdbc.queryForObject("select active from supplier where id = ?", Boolean.class, supplierB)).isTrue();
         assertThat(jdbc.queryForObject("select status from purchase where id = ?", String.class, draftB)).isEqualTo("DRAFT");
         assertThat(jdbc.queryForObject("select status from purchase where id = ?", String.class, postedB)).isEqualTo("POSTED");
+        assertThat(jdbc.queryForObject("select payment_status from purchase where id = ?", String.class, postedB))
+                .isEqualTo("UNPAID");
+        assertThat(jdbc.queryForObject("select active from recurring_expense where id = ?", Boolean.class, recurringB))
+                .isTrue();
         // 3 принято − 1 списано − 1 продано + 1 возвращено магазином B
         assertThat(jdbc.queryForObject("select qty_on_hand from batch where id = ?", java.math.BigDecimal.class, batchB))
                 .isEqualByComparingTo("2");

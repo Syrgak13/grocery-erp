@@ -81,6 +81,18 @@ class DatabaseRolesIT extends PostgresIntegrationTest {
         }
     }
 
+    /** NFR-070: pg_dump под grocery_backup читает все таблицы и состояние всех последовательностей (D-064). */
+    @Test
+    void NFR_070_backupRoleCanReadEveryTableAndSequence() {
+        assertThat(jdbc.queryForList("""
+                select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                 where n.nspname = 'public' and c.relkind in ('r', 'S')
+                   and not has_table_privilege('grocery_backup', c.oid, 'SELECT')
+                """, String.class)).isEmpty();
+        assertThat(jdbc.queryForObject("select has_table_privilege('grocery_backup', 'audit_log', 'INSERT')",
+                Boolean.class)).isFalse();
+    }
+
     @Test
     void trigramExtensionIsInstalled() {
         assertThat(jdbc.queryForObject("select count(*) from pg_extension where extname = 'pg_trgm'", Long.class))

@@ -39,9 +39,23 @@ public final class AuditEventTypes {
     public static final String RETURN_POSTED = "RETURN_POSTED";
     public static final String EXPIRY_ACTION_DONE = "EXPIRY_ACTION_DONE";
     public static final String PURCHASE_ORDER_CHANGED = "PURCHASE_ORDER_CHANGED";
+    public static final String PURCHASE_PAYMENT_CHANGED = "PURCHASE_PAYMENT_CHANGED";
+    public static final String RECURRING_EXPENSE_CHANGED = "RECURRING_EXPENSE_CHANGED";
     public static final String EXPENSE_CHANGED = "EXPENSE_CHANGED";
     public static final String EXPENSE_CATEGORY_CHANGED = "EXPENSE_CATEGORY_CHANGED";
     public static final String PRODUCTS_IMPORTED = "PRODUCTS_IMPORTED";
+
+    /** Все известные типы — для проверки фильтра журнала (FR-212). */
+    public static final java.util.Set<String> ALL = java.util.Arrays.stream(AuditEventTypes.class.getFields())
+            .filter(f -> f.getType() == String.class)
+            .map(f -> {
+                try {
+                    return (String) f.get(null);
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException(e);
+                }
+            })
+            .collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     private AuditEventTypes() {
     }

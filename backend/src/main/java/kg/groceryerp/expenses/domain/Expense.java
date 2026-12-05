@@ -57,6 +57,10 @@ public class Expense {
     private Instant deletedAt;
     private Long deletedBy;
 
+    /** Шаблон, по которому ночная задача создала расход (FR-166), или {@code null}. */
+    @Column(updatable = false)
+    private Long recurringExpenseId;
+
     @Version
     private long version;
 
@@ -70,6 +74,18 @@ public class Expense {
         expense.createdAt = now;
         expense.apply(details, now);
         return expense;
+    }
+
+    /** Расход по шаблону: автор — тот, кто создал шаблон (FR-166). */
+    public static Expense fromTemplate(RecurringExpense template, LocalDate date, Instant now) {
+        Expense expense = create(template.getStoreId(), template.getCreatedBy(), new ExpenseDetails(date,
+                template.getCategoryId(), template.getAmount(), template.getPaymentMethod(), template.getComment()), now);
+        expense.recurringExpenseId = template.getId();
+        return expense;
+    }
+
+    public Long getRecurringExpenseId() {
+        return recurringExpenseId;
     }
 
     public void update(ExpenseDetails details, Instant now) {

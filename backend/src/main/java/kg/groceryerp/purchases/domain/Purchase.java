@@ -64,6 +64,13 @@ public class Purchase {
     private Instant cancelledAt;
     private Long cancelledBy;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private PaymentStatus paymentStatus = PaymentStatus.UNPAID;
+
+    private Instant paidAt;
+    private Long paidBy;
+
     @Version
     private long version;
 
@@ -130,6 +137,29 @@ public class Purchase {
         this.cancelledAt = now;
         this.cancelledBy = userId;
         this.updatedAt = now;
+    }
+
+    /** FR-046: отметить оплату можно только у проведённой приёмки; повтор того же статуса ничего не меняет. */
+    public boolean changePayment(PaymentStatus next, long userId, Instant now) {
+        if (status != PurchaseStatus.POSTED) {
+            throw new BusinessException(ErrorCode.DOCUMENT_NOT_POSTED);
+        }
+        if (paymentStatus == next) {
+            return false;
+        }
+        this.paymentStatus = next;
+        this.paidAt = next == PaymentStatus.PAID ? now : null;
+        this.paidBy = next == PaymentStatus.PAID ? userId : null;
+        this.updatedAt = now;
+        return true;
+    }
+
+    public PaymentStatus getPaymentStatus() {
+        return paymentStatus;
+    }
+
+    public Instant getPaidAt() {
+        return paidAt;
     }
 
     public void requireDraft() {

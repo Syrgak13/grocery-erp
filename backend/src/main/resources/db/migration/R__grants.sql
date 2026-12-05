@@ -12,11 +12,14 @@ GRANT USAGE ON SCHEMA public TO ${appRole}, ${readonlyRole};
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ${appRole};
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO ${appRole};
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO ${readonlyRole};
+-- pg_dump читает состояние последовательностей (резервная копия под grocery_backup, Sprint 10, D-064)
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON SEQUENCES TO ${readonlyRole};
 
 -- Уже существующие объекты
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${appRole};
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${appRole};
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${readonlyRole};
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO ${readonlyRole};
 
 -- История миграций — только для Flyway
 REVOKE ALL ON TABLE flyway_schema_history FROM ${appRole};
