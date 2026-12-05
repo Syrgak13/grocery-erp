@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
 import { problemOf } from '@/shared/api/call'
 import { problemText } from '@/shared/api/problem'
 import { isOwnerRiskBatch, type ExpiryGroup, type ExpiryThresholds, type RiskBatch, type RiskLevel } from '@/shared/api/types'
@@ -21,6 +22,8 @@ import { BatchFlags, ExplanationToggle, LevelBadge } from './RiskParts'
 import { SavedTab } from './SavedTab'
 
 type Tab = 'lists' | 'risk' | 'actions' | 'saved'
+
+export const EXPIRY_GROUP_FILTER_TEST_ID = 'expiry-group-filter'
 
 /** Раздел «Сроки» (FR-141..146, FR-181..187): списки, риск, центр действий, «сохранено». */
 export function ExpiryPage() {
@@ -88,18 +91,34 @@ function groupDays(group: ExpiryGroup, thresholds: ExpiryThresholds): number {
   return group === 'CRITICAL' ? thresholds.t1Days : group === 'HIGH' ? thresholds.t2Days : thresholds.t3Days
 }
 
-/** Списки сроков (FR-141, AC-EXP-01/02): группы по дням до срока и порогам магазина. */
+const GROUPS: readonly ExpiryGroup[] = ['EXPIRED', 'TODAY', 'CRITICAL', 'HIGH', 'MEDIUM']
+
+/**
+ * Списки сроков (FR-141, AC-EXP-01/02): группы по дням до срока и порогам магазина. `?group=EXPIRED` —
+ * только одна группа: так виджеты панели открывают список с нужным фильтром (AC-DASH-04).
+ */
 function ListsTab() {
   const { t } = useTranslation('expiry')
   const { t: tc } = useTranslation()
+  const [params, setParams] = useSearchParams()
+  const raw = params.get('group')
+  const only = GROUPS.find((group) => group === raw) ?? null
   const query = useQuery(expiryListsQuery())
   if (query.isPending) return <p className="text-muted-foreground">{tc('loading')}</p>
   if (query.isError) return <Alert variant="danger">{problemText(problemOf(query.error))}</Alert>
   const data = query.data
-  const groups = data.groups.filter((group) => group.batches.length > 0)
+  const groups = data.groups.filter((group) => group.batches.length > 0 && (only === null || group.group === only))
   return (
     <div className="flex flex-col gap-4">
       <ThresholdsLine today={data.today} thresholds={data.thresholds} />
+      {only && (
+        <div className="flex flex-wrap items-center gap-2" data-testid={EXPIRY_GROUP_FILTER_TEST_ID}>
+          <span className="text-sm">{t('filteredBy', { group: t(`groups.${only}`, { days: groupDays(only, data.thresholds) }) })}</span>
+          <Button size="sm" variant="outline" onClick={() => setParams({}, { replace: true })}>
+            {t('showAllGroups')}
+          </Button>
+        </div>
+      )}
       {groups.length === 0 && <p className="text-muted-foreground">{t('empty')}</p>}
       {groups.map((group) => (
         <Card key={group.group} data-group={group.group}>

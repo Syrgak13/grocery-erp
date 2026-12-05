@@ -4,6 +4,7 @@ import { Pencil, Plus } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { z } from 'zod'
 import { api } from '@/shared/api/client'
 import { call, problemOf } from '@/shared/api/call'
@@ -103,7 +104,9 @@ export function SuppliersPage() {
               {suppliers.map((supplier) => (
                 <TableRow key={supplier.id}>
                   <TableCell className="font-medium">
-                    {supplier.name}
+                    <Link className="text-primary underline-offset-4 hover:underline" to={`/suppliers/${supplier.id}`}>
+                      {supplier.name}
+                    </Link>
                     {!supplier.active && <Badge className="ml-2">{t('archivedBadge')}</Badge>}
                   </TableCell>
                   <TableCell>

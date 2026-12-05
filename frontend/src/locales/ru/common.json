@@ -86,7 +86,8 @@
     "expiry": "Сроки",
     "replenishment": "Пополнение",
     "orders": "Заказы поставщикам",
-    "expectedDeliveries": "Ожидаемые поставки"
+    "expectedDeliveries": "Ожидаемые поставки",
+    "audit": "Журнал"
   },
   "shell": {
     "skipToContent": "Перейти к содержимому",

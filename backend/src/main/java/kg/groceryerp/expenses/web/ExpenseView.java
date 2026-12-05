@@ -11,12 +11,14 @@ import kg.groceryerp.expenses.domain.ExpensePaymentMethod;
 @Schema(name = "ExpenseView")
 public record ExpenseView(long id, LocalDate expenseDate, long categoryId, String categoryName,
                           @Schema(type = "string", example = "5000.00") String amount,
-                          ExpensePaymentMethod paymentMethod, String comment, long version) {
+                          ExpensePaymentMethod paymentMethod, String comment, Long recurringExpenseId,
+                          long version) {
 
     static ExpenseView of(Expense expense, Map<Long, String> categoryNames) {
         return new ExpenseView(expense.getId(), expense.getExpenseDate(), expense.getCategoryId(),
                 categoryNames.getOrDefault(expense.getCategoryId(), ""), text(expense.getAmount()),
-                expense.getPaymentMethod(), expense.getComment(), expense.getVersion());
+                expense.getPaymentMethod(), expense.getComment(), expense.getRecurringExpenseId(),
+                expense.getVersion());
     }
 
     static String text(BigDecimal value) {

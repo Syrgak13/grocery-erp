@@ -103,10 +103,8 @@
   "dashboard": {
     "atRisk": "Под риском истечения",
     "expired": "Истёкших партий: {{count}}",
-    "staffTitle": "Истекающие партии",
-    "staffToday": "Истекают сегодня: {{count}}",
-    "staffSoon": "Критический срок: {{count}}",
-    "staffExpired": "Истёкшие: {{count}}",
     "open": "Открыть сроки"
-  }
+  },
+  "filteredBy": "Показана группа: {{group}}",
+  "showAllGroups": "Показать все группы"
 }

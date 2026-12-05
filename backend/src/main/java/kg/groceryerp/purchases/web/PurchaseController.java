@@ -1,9 +1,11 @@
 package kg.groceryerp.purchases.web;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.Objects;
+import kg.groceryerp.purchases.domain.PaymentStatus;
 import kg.groceryerp.purchases.application.PurchaseService;
 import kg.groceryerp.purchases.domain.Purchase;
 import kg.groceryerp.purchases.domain.PurchaseStatus;
@@ -20,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -128,6 +131,19 @@ class PurchaseController {
         String supplierName = purchase.getSupplierId() == null ? null
                 : purchases.supplierNames(user, List.of(purchase.getSupplierId())).get(purchase.getSupplierId());
         return PurchaseView.of(purchase, supplierName, purchases.batchNumbers(user, purchase),
-                purchases.orderNumber(user, purchase));
+                purchases.orderNumber(user, purchase), user.isOwner());
+    }
+
+    /** {@code PATCH /purchases/{id}/payment-status}. */
+    @Schema(name = "PaymentStatusRequest")
+    record PaymentRequest(PaymentStatus status) {
+    }
+
+    @PatchMapping("/{id}/payment-status")
+    @RequiresRole(Role.OWNER)
+    @Operation(summary = "Отметить приёмку оплаченной или неоплаченной (FR-046); только проведённую")
+    PurchaseView payment(CurrentUser user, @PathVariable long id, @RequestBody PaymentRequest request) {
+        purchases.changePayment(user, id, request == null ? null : request.status());
+        return view(user, purchases.get(user, id));
     }
 }

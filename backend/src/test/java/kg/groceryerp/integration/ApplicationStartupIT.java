@@ -32,6 +32,7 @@ class ApplicationStartupIT extends PostgresIntegrationTest {
                         "V004__suppliers_purchases_inventory.sql",
                         "V005__write_offs_counts_reconciliation.sql", "V006__sales.sql",
                         "V007__expenses_reports.sql", "V008__customer_returns.sql", "V009__expiration.sql", "V010__replenishment_orders.sql",
+                        "V011__payments_recurring_expenses.sql",
                         "R__grants.sql");
         assertThat(flyway.info().pending()).isEmpty();
     }

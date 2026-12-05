@@ -12,6 +12,7 @@ import {
   Package,
   PackageMinus,
   PackagePlus,
+  ScrollText,
   Settings,
   ReceiptText,
   ShoppingBasket,
@@ -80,6 +81,7 @@ export function AppShell() {
         { to: '/movements', label: t('nav.movements'), icon: ArrowLeftRight },
         { to: '/expenses', label: t('nav.expenses'), icon: Wallet },
         { to: '/reports', label: t('nav.reports'), icon: ChartColumn },
+        { to: '/audit-log', label: t('nav.audit'), icon: ScrollText },
         { to: '/staff', label: t('nav.staff'), icon: Users },
         { to: '/settings', label: t('nav.settings'), icon: Settings },
       ]

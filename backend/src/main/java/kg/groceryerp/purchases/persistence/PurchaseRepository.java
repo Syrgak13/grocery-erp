@@ -1,6 +1,7 @@
 package kg.groceryerp.purchases.persistence;
 
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
 import kg.groceryerp.purchases.domain.Purchase;
 import kg.groceryerp.purchases.domain.PurchaseStatus;
@@ -42,4 +43,20 @@ public interface PurchaseRepository extends Repository<Purchase, Long> {
             order by p.createdAt desc, p.id desc""")
     Page<Purchase> search(@Param("storeId") long storeId, @Param("authorId") Long authorId,
                           @Param("status") PurchaseStatus status, Pageable pageable);
+
+    /** FR-045: проведённые приёмки поставщика по дню проведения, новые сверху. */
+    @Query("""
+            select p from Purchase p where p.storeId = :storeId and p.supplierId = :supplierId
+              and p.status = kg.groceryerp.purchases.domain.PurchaseStatus.POSTED
+              and p.businessDate between :from and :to
+            order by p.businessDate desc, p.id desc""")
+    List<Purchase> postedBySupplier(@Param("storeId") long storeId, @Param("supplierId") long supplierId,
+                                    @Param("from") java.time.LocalDate from, @Param("to") java.time.LocalDate to);
+
+    /** FR-046: неоплаченные проведённые приёмки поставщика за всё время. */
+    @Query("""
+            select p from Purchase p where p.storeId = :storeId and p.supplierId = :supplierId
+              and p.status = kg.groceryerp.purchases.domain.PurchaseStatus.POSTED
+              and p.paymentStatus = kg.groceryerp.purchases.domain.PaymentStatus.UNPAID""")
+    List<Purchase> unpaidBySupplier(@Param("storeId") long storeId, @Param("supplierId") long supplierId);
 }

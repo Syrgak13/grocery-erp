@@ -122,6 +122,7 @@ export function purchase(overrides: Partial<PurchaseView> = {}): PurchaseView {
     status: 'DRAFT',
     supplier: { id: 301, name: 'ОсОО «Шоро»' },
     purchaseOrder: null,
+    paymentStatus: null,
     invoiceNumber: null,
     invoiceDate: null,
     businessDate: null,

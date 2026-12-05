@@ -175,4 +175,27 @@ final class ReportViews {
                     ReportService.DISCLAIMER);
         }
     }
+
+    /** Панель STAFF (FR-173, AC-DASH-03): единственное денежное поле — сумма своих чеков за сегодня. */
+    @Schema(name = "StaffDashboardResponse")
+    record StaffDashboardView(LocalDate businessDate, ExpiryCounts expiry, List<LowStockItem> lowStock,
+                              int lowStockTotal, long ownSaleCount, String ownRevenue) {
+
+        @Schema(name = "StaffDashboardExpiry")
+        record ExpiryCounts(int expired, int today, int critical, int high, int medium) {
+        }
+
+        @Schema(name = "StaffDashboardLowStock")
+        record LowStockItem(long productId, String name, String unit, String stock, boolean urgent) {
+        }
+
+        static StaffDashboardView of(DashboardService.StaffDashboard d) {
+            var e = d.expiry();
+            return new StaffDashboardView(d.today(),
+                    new ExpiryCounts(e.expired(), e.today(), e.critical(), e.high(), e.medium()),
+                    d.lowStock().stream().map(i -> new LowStockItem(i.productId(), i.name(), i.unit(), qty(i.stock()),
+                            i.urgent())).toList(),
+                    d.lowStockTotal(), d.ownSaleCount(), money(d.ownRevenue()));
+        }
+    }
 }

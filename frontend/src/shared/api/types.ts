@@ -87,9 +87,11 @@ export type PurchaseLineView = Nullable<
 > & { unit: Unit }
 export type PurchaseView = Omit<
   Nullable<Schemas['PurchaseView'], 'number' | 'supplier' | 'invoiceNumber' | 'invoiceDate' | 'businessDate' | 'postedAt' | 'cancelledAt'>,
-  'status' | 'lines' | 'supplier' | 'purchaseOrder'
+  'status' | 'lines' | 'supplier' | 'purchaseOrder' | 'paymentStatus'
 > & {
   status: PurchaseStatus
+  /** Оплата (FR-046): только OWNER и только у проведённой приёмки, иначе `null`. */
+  paymentStatus: PaymentStatus | null
   lines: PurchaseLineView[]
   supplier: { id: number; name: string } | null
   /** Приёмка по заказу поставщику (FR-058, Sprint 9). */
@@ -472,6 +474,8 @@ export interface ExpenseView {
   amount: string
   paymentMethod: ExpensePaymentMethod
   comment: string | null
+  /** Расход создан по шаблону (FR-166). */
+  recurringExpenseId: number | null
   version: number
 }
 
@@ -1020,4 +1024,81 @@ export interface ReceiptTemplate {
   number: number
   supplier: { id: number; name: string | null }
   lines: { productId: number; productName: string; unit: Unit; trackExpiry: boolean; quantity: string; unitCost: string | null }[]
+}
+
+// ---------------------------------------------------------------- Sprint 10: панели, журнал, оплата, шаблоны
+
+export type PaymentStatus = 'UNPAID' | 'PAID'
+
+export interface SupplierPurchaseRow {
+  id: number
+  number: number
+  businessDate: string
+  invoiceNumber: string | null
+  invoiceDate: string | null
+  totalAmount: string
+  paymentStatus: PaymentStatus
+  paidAt: string | null
+}
+
+export interface SupplierPurchaseHistory {
+  supplierId: number
+  supplierName: string
+  from: string
+  to: string
+  purchases: SupplierPurchaseRow[]
+  total: string
+  /** Неоплачено за всё время, не только за период. */
+  unpaidTotal: string
+  unpaidCount: number
+}
+
+export interface RecurringExpenseView {
+  id: number
+  categoryId: number
+  categoryName: string
+  amount: string
+  paymentMethod: ExpensePaymentMethod
+  dayOfMonth: number
+  comment: string | null
+  active: boolean
+  lastGeneratedFor: string | null
+  version: number
+}
+
+export interface RecurringExpenseRequest {
+  categoryId: number
+  amount: string
+  paymentMethod: ExpensePaymentMethod
+  dayOfMonth: number
+  comment?: string
+  active?: boolean
+  version?: number
+}
+
+export interface StaffDashboardResponse {
+  businessDate: string
+  expiry: { expired: number; today: number; critical: number; high: number; medium: number }
+  lowStock: { productId: number; name: string; unit: Unit; stock: string; urgent: boolean }[]
+  lowStockTotal: number
+  ownSaleCount: number
+  /** Единственное денежное поле: сумма собственных чеков за сегодня (AC-DASH-03). */
+  ownRevenue: string
+}
+
+export interface AuditLogEntry {
+  id: number
+  createdAt: string
+  userId: number | null
+  userName: string | null
+  eventType: string
+  entityType: string | null
+  entityId: number | null
+  oldValue: Record<string, unknown> | null
+  newValue: Record<string, unknown> | null
+}
+
+export interface AuditLogPage {
+  items: AuditLogEntry[]
+  nextCursor: string | null
 }

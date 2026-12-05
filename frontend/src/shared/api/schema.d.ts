@@ -92,6 +92,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recurring-expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Изменить шаблон; нужна version. Созданные расходы не меняются */
+        put: operations["update_2"];
+        post?: never;
+        /** Выключить шаблон (созданные расходы остаются); 204 */
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchases/{id}": {
         parameters: {
             query?: never;
@@ -102,10 +120,10 @@ export interface paths {
         /** Приёмка со строками */
         get: operations["get_3"];
         /** Изменить черновик; проведённый — 409 DOCUMENT_NOT_DRAFT (FR-053) */
-        put: operations["update_2"];
+        put: operations["update_3"];
         post?: never;
         /** Удалить черновик (FR-053) */
-        delete: operations["delete"];
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -121,7 +139,7 @@ export interface paths {
         /** Заказ со строками: заказано, принято, отменено, ожидается */
         get: operations["get_4"];
         /** Изменить черновик; не DRAFT — 409 DOCUMENT_NOT_DRAFT */
-        put: operations["update_3"];
+        put: operations["update_4"];
         post?: never;
         delete?: never;
         options?: never;
@@ -139,7 +157,7 @@ export interface paths {
         /** Карточка товара */
         get: operations["get_5"];
         /** Изменить товар; смена цены попадает в историю цен (FR-022, FR-029) */
-        put: operations["update_4"];
+        put: operations["update_5"];
         post?: never;
         delete?: never;
         options?: never;
@@ -157,7 +175,7 @@ export interface paths {
         /** Параметры пополнения товара и его поставщики (FR-028, FR-044) */
         get: operations["settings"];
         /** Изменить параметры пополнения и свой срок поставки у поставщиков (FR-028, BR-131) */
-        put: operations["update_5"];
+        put: operations["update_6"];
         post?: never;
         delete?: never;
         options?: never;
@@ -191,10 +209,10 @@ export interface paths {
         };
         get?: never;
         /** Изменить расход; нужна version, в аудит — старое и новое значение (FR-163) */
-        put: operations["update_6"];
+        put: operations["update_7"];
         post?: never;
         /** Удалить расход: мягкое удаление с записью в аудит (FR-163) */
-        delete: operations["delete_1"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -209,7 +227,7 @@ export interface paths {
         };
         get?: never;
         /** Переименовать или вернуть из архива свою категорию; стандартную — EXPENSE_CATEGORY_SYSTEM */
-        put: operations["update_7"];
+        put: operations["update_8"];
         post?: never;
         /** Убрать свою категорию в архив; стандартную нельзя (EXPENSE_CATEGORY_SYSTEM) */
         delete: operations["archive"];
@@ -227,7 +245,7 @@ export interface paths {
         };
         get?: never;
         /** Переименовать или перенести категорию */
-        put: operations["update_8"];
+        put: operations["update_9"];
         post?: never;
         delete?: never;
         options?: never;
@@ -599,6 +617,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recurring-expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Шаблоны: действующие сверху */
+        get: operations["list_6"];
+        put?: never;
+        /** Новый шаблон; день месяца 1–28. Если день уже прошёл — первый расход в следующем месяце */
+        post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchases": {
         parameters: {
             query?: never;
@@ -607,10 +643,10 @@ export interface paths {
             cookie?: never;
         };
         /** Приёмки, новые сверху; STAFF — только свои (FR-056) */
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         /** Создать черновик приёмки (FR-051) */
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -659,10 +695,10 @@ export interface paths {
             cookie?: never;
         };
         /** Заказы, новые сверху; фильтры status и supplierId (FR-057) */
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         /** Создать черновик заказа (FR-057) */
-        post: operations["create_4"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -728,10 +764,10 @@ export interface paths {
             cookie?: never;
         };
         /** Список и поиск: название, код или штрихкод; категория с подкатегориями (FR-024, FR-038) */
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         /** Создать товар (FR-021) */
-        post: operations["create_5"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -866,10 +902,10 @@ export interface paths {
             cookie?: never;
         };
         /** Расходы за период (по умолчанию — текущий месяц) и итоги по категориям (FR-164) */
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         /** Записать расход (FR-161): сумма > 0 и ≤ 10 000 000,00 */
-        post: operations["create_6"];
+        post: operations["create_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -884,10 +920,10 @@ export interface paths {
             cookie?: never;
         };
         /** Категории: стандартные, затем свои (включая архивные) */
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
         /** Своя категория (AC-EXPN-05); название уникально без учёта регистра */
-        post: operations["create_7"];
+        post: operations["create_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -902,10 +938,10 @@ export interface paths {
             cookie?: never;
         };
         /** Активные категории (плоский список; дерево строит клиент по parentId) */
-        get: operations["list_11"];
+        get: operations["list_12"];
         put?: never;
         /** Создать категорию или подкатегорию (не глубже двух уровней) */
-        post: operations["create_8"];
+        post: operations["create_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1048,6 +1084,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchases/{id}/payment-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Отметить приёмку оплаченной или неоплаченной (FR-046); только проведённую */
+        patch: operations["payment"];
+        trace?: never;
+    };
     "/api/v1/write-offs/{id}": {
         parameters: {
             query?: never;
@@ -1057,6 +1110,23 @@ export interface paths {
         };
         /** Списание со строками */
         get: operations["get_6"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Проведённые приёмки поставщика за период и неоплаченное (FR-045, FR-046) */
+        get: operations["history"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1111,7 +1181,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** Удалить черновик */
-        delete: operations["delete_2"];
+        delete: operations["delete_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1576,6 +1646,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Сроки, малый остаток и свои продажи за сегодня — без денег магазина (FR-173) */
+        get: operations["staff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard/owner": {
         parameters: {
             query?: never;
@@ -1619,6 +1706,23 @@ export interface paths {
         };
         /** Профиль: роль, права, магазин, бизнес-дата, нужно ли сменить пароль */
         get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Журнал аудита магазина с фильтрами и курсором (FR-212) */
+        get: operations["list_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1871,6 +1975,39 @@ export interface components {
             lines?: components["schemas"]["StockCountStaffLine"][];
         };
         StockCountView: components["schemas"]["StockCountOwnerView"] | components["schemas"]["StockCountStaffView"];
+        RecurringExpenseRequest: {
+            /** Format: int64 */
+            categoryId?: number;
+            /** @example 20000.00 */
+            amount?: string;
+            /** @enum {string} */
+            paymentMethod?: "CASH" | "CARD" | "TRANSFER" | "OTHER";
+            /** Format: int32 */
+            dayOfMonth?: number;
+            comment?: string;
+            active?: boolean;
+            /** Format: int64 */
+            version?: number;
+        };
+        RecurringExpenseView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            categoryId?: number;
+            categoryName?: string;
+            /** @example 20000.00 */
+            amount?: string;
+            /** @enum {string} */
+            paymentMethod?: "CASH" | "CARD" | "TRANSFER" | "OTHER";
+            /** Format: int32 */
+            dayOfMonth?: number;
+            comment?: string;
+            active?: boolean;
+            /** Format: date */
+            lastGeneratedFor?: string;
+            /** Format: int64 */
+            version?: number;
+        };
         PurchaseRequest: {
             /** Format: int64 */
             supplierId?: number;
@@ -1957,6 +2094,8 @@ export interface components {
             /** Format: int64 */
             version?: number;
             purchaseOrder?: components["schemas"]["PurchaseOrderRef"];
+            /** @description UNPAID/PAID у проведённой приёмки, только OWNER (FR-046) */
+            paymentStatus?: string | null;
         };
         PurchaseOrderRequest: {
             /** Format: int64 */
@@ -2181,6 +2320,8 @@ export interface components {
             /** @enum {string} */
             paymentMethod?: "CASH" | "CARD" | "TRANSFER" | "OTHER";
             comment?: string;
+            /** Format: int64 */
+            recurringExpenseId?: number;
             /** Format: int64 */
             version?: number;
         };
@@ -2927,6 +3068,10 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        PaymentStatusRequest: {
+            /** @enum {string} */
+            status?: "UNPAID" | "PAID";
+        };
         PageResponseWriteOffListItem: {
             items?: components["schemas"]["WriteOffListItem"][];
             /** Format: int32 */
@@ -2967,6 +3112,41 @@ export interface components {
             name?: string;
         };
         SupplierView: components["schemas"]["SupplierOwnerView"] | components["schemas"]["SupplierStaffView"];
+        SupplierPurchaseHistory: {
+            /** Format: int64 */
+            supplierId?: number;
+            supplierName?: string;
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            purchases?: components["schemas"]["SupplierPurchaseRow"][];
+            /** @example 3500.00 */
+            total?: string;
+            /**
+             * @description Неоплачено за всё время
+             * @example 1500.00
+             */
+            unpaidTotal?: string;
+            /** Format: int32 */
+            unpaidCount?: number;
+        };
+        SupplierPurchaseRow: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            /** Format: date */
+            businessDate?: string;
+            invoiceNumber?: string;
+            /** Format: date */
+            invoiceDate?: string;
+            /** @example 924.00 */
+            totalAmount?: string;
+            paymentStatus?: string;
+            /** Format: date-time */
+            paidAt?: string;
+        };
         StoreStaffView: {
             /** Format: int64 */
             id?: number;
@@ -3771,6 +3951,37 @@ export interface components {
             total?: string;
             byCategory?: components["schemas"]["ExpenseCategoryTotal"][];
         };
+        StaffDashboardExpiry: {
+            /** Format: int32 */
+            expired?: number;
+            /** Format: int32 */
+            today?: number;
+            /** Format: int32 */
+            critical?: number;
+            /** Format: int32 */
+            high?: number;
+            /** Format: int32 */
+            medium?: number;
+        };
+        StaffDashboardLowStock: {
+            /** Format: int64 */
+            productId?: number;
+            name?: string;
+            unit?: string;
+            stock?: string;
+            urgent?: boolean;
+        };
+        StaffDashboardResponse: {
+            /** Format: date */
+            businessDate?: string;
+            expiry?: components["schemas"]["StaffDashboardExpiry"];
+            lowStock?: components["schemas"]["StaffDashboardLowStock"][];
+            /** Format: int32 */
+            lowStockTotal?: number;
+            /** Format: int64 */
+            ownSaleCount?: number;
+            ownRevenue?: string;
+        };
         DashboardDay: {
             /** Format: date */
             date?: string;
@@ -3804,6 +4015,29 @@ export interface components {
             monthToDate?: components["schemas"]["DashboardFigures"];
             monthDays?: components["schemas"]["DashboardDay"][];
             disclaimer?: string;
+        };
+        AuditLogEntry: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int64 */
+            userId?: number;
+            userName?: string;
+            eventType?: string;
+            entityType?: string;
+            /** Format: int64 */
+            entityId?: number;
+            oldValue?: {
+                [key: string]: unknown;
+            };
+            newValue?: {
+                [key: string]: unknown;
+            };
+        };
+        AuditLogPage: {
+            items?: components["schemas"]["AuditLogEntry"][];
+            nextCursor?: string;
         };
     };
     responses: never;
@@ -4006,6 +4240,52 @@ export interface operations {
             };
         };
     };
+    update_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringExpenseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringExpenseView"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_3: {
         parameters: {
             query?: never;
@@ -4028,7 +4308,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4054,7 +4334,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4096,7 +4376,7 @@ export interface operations {
             };
         };
     };
-    update_3: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -4144,7 +4424,7 @@ export interface operations {
             };
         };
     };
-    update_4: {
+    update_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -4192,7 +4472,7 @@ export interface operations {
             };
         };
     };
-    update_5: {
+    update_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -4244,7 +4524,7 @@ export interface operations {
             };
         };
     };
-    update_6: {
+    update_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -4270,7 +4550,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4290,7 +4570,7 @@ export interface operations {
             };
         };
     };
-    update_7: {
+    update_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -4338,7 +4618,7 @@ export interface operations {
             };
         };
     };
-    update_8: {
+    update_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -5034,6 +5314,50 @@ export interface operations {
     };
     list_6: {
         parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringExpenseView"][];
+                };
+            };
+        };
+    };
+    create_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringExpenseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringExpenseView"];
+                };
+            };
+        };
+    };
+    list_7: {
+        parameters: {
             query?: {
                 status?: "DRAFT" | "POSTED" | "CANCELLED";
                 page?: number;
@@ -5056,7 +5380,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -5132,7 +5456,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: {
                 status?: "DRAFT" | "ORDERED" | "PARTIALLY_RECEIVED" | "RECEIVED" | "CANCELLED";
@@ -5157,7 +5481,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -5255,7 +5579,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: {
                 q?: string;
@@ -5284,7 +5608,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -5493,7 +5817,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: {
                 from?: string;
@@ -5519,7 +5843,7 @@ export interface operations {
             };
         };
     };
-    create_6: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -5543,7 +5867,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -5563,7 +5887,7 @@ export interface operations {
             };
         };
     };
-    create_7: {
+    create_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -5587,7 +5911,7 @@ export interface operations {
             };
         };
     };
-    list_11: {
+    list_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -5607,7 +5931,7 @@ export interface operations {
             };
         };
     };
-    create_8: {
+    create_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -5803,6 +6127,32 @@ export interface operations {
             };
         };
     };
+    payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseView"];
+                };
+            };
+        };
+    };
     get_6: {
         parameters: {
             query?: never;
@@ -5821,6 +6171,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WriteOffView"];
+                };
+            };
+        };
+    };
+    history: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierPurchaseHistory"];
                 };
             };
         };
@@ -5887,7 +6262,7 @@ export interface operations {
             };
         };
     };
-    delete_2: {
+    delete_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -6511,6 +6886,26 @@ export interface operations {
             };
         };
     };
+    staff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StaffDashboardResponse"];
+                };
+            };
+        };
+    };
     owner: {
         parameters: {
             query?: never;
@@ -6569,6 +6964,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    list_13: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                userId?: number;
+                eventType?: string;
+                cursor?: string;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditLogPage"];
                 };
             };
         };

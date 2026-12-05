@@ -72,7 +72,10 @@ export const routes: RouteObject[] = [
                 <Outlet />
               </RequireRole>
             ),
-            children: [{ index: true, lazy: async () => ({ Component: (await import('@/features/suppliers/SuppliersPage')).SuppliersPage }) }],
+            children: [
+              { index: true, lazy: async () => ({ Component: (await import('@/features/suppliers/SuppliersPage')).SuppliersPage }) },
+              { path: ':id', lazy: async () => ({ Component: (await import('@/features/suppliers/SupplierHistoryPage')).SupplierHistoryPage }) },
+            ],
           },
           {
             path: '/purchases',
@@ -158,6 +161,15 @@ export const routes: RouteObject[] = [
               </RequireRole>
             ),
             children: [{ index: true, lazy: async () => ({ Component: (await import('@/features/expenses/ExpensesPage')).ExpensesPage }) }],
+          },
+          {
+            path: '/audit-log',
+            element: (
+              <RequireRole role="OWNER">
+                <Outlet />
+              </RequireRole>
+            ),
+            children: [{ index: true, lazy: async () => ({ Component: (await import('@/features/audit/AuditLogPage')).AuditLogPage }) }],
           },
           {
             path: '/reports',

@@ -1,5 +1,5 @@
 # Production-подобный стек (DEPLOYMENT_ARCHITECTURE §2). Секреты — только в .env (см. .env.example).
-# Sprint 0: db, backend, nginx. Резервные копии, certbot и TLS — в спринте развёртывания.
+# db, backend, nginx; backup — профиль «backup» (Sprint 10). Certbot и TLS — при развёртывании на сервере.
 name: grocery-erp
 
 x-logging: &logging
@@ -89,8 +89,43 @@ services:
           memory: 128M
     logging: *logging
 
+  # Ежедневная зашифрованная копия (DEPLOYMENT_ARCHITECTURE §6, NFR-070–NFR-072). Включается профилем:
+  # COMPOSE_PROFILES=backup в .env. Разовая копия: docker compose run --rm backup now
+  backup:
+    build: ./infra/backup
+    image: grocery-erp-backup:local
+    profiles: [backup]
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGDATABASE: grocery
+      PGUSER: ${DB_BACKUP_USER:-grocery_backup}
+      PGPASSWORD: ${DB_BACKUP_PASSWORD}
+      BACKUP_AT: ${BACKUP_AT:-02:30}
+      BACKUP_AGE_PUBLIC_KEY: ${BACKUP_AGE_PUBLIC_KEY:-}
+      RCLONE_REMOTE: ${RCLONE_REMOTE:-}
+      RCLONE_CONFIG: /config/rclone/rclone.conf
+      XDG_CACHE_HOME: /tmp
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - backups:/backups
+      # Настройки хранилища вне сервера (rclone config); каталог создаёт автор, в репозиторий не попадает
+      - ./infra/backup/rclone:/config/rclone:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    # internal — до базы; edge — выход в интернет для выгрузки копии
+    networks: [internal, edge]
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
+
 volumes:
   pgdata: {}
+  backups: {}
 
 networks:
   edge: {}

@@ -3,7 +3,7 @@ import Big from 'big.js'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { problemOf } from '@/shared/api/call'
 import { queryRoots, suppliersQuery } from '@/shared/api/lookups'
 import { problemText } from '@/shared/api/problem'
@@ -42,7 +42,9 @@ export function ReplenishmentPage() {
   const { t: tc } = useTranslation()
   const supplierId = useId()
   const [supplier, setSupplier] = useState<SupplierFilter>(null)
-  const [urgentOnly, setUrgentOnly] = useState(false)
+  const [params] = useSearchParams()
+  // `?urgent=1` — переход с виджета панели «Срочно» (AC-DASH-04)
+  const [urgentOnly, setUrgentOnly] = useState(() => params.get('urgent') === '1')
   const query = useQuery(recommendationsQuery(supplier, urgentOnly))
   const suppliers = useQuery(suppliersQuery())
   const data = query.data

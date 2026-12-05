@@ -14,6 +14,7 @@ import kg.groceryerp.catalog.api.ProductSnapshot;
 import kg.groceryerp.inventory.api.StockReceiving;
 import kg.groceryerp.inventory.api.StockReceiving.DocumentRef;
 import kg.groceryerp.inventory.api.StockReceiving.ReceiptLine;
+import kg.groceryerp.purchases.domain.PaymentStatus;
 import kg.groceryerp.purchases.domain.Purchase;
 import kg.groceryerp.purchases.domain.PurchaseItem;
 import kg.groceryerp.purchases.domain.PurchaseLine;
@@ -29,6 +30,7 @@ import kg.groceryerp.shared.idempotency.IdempotencyService;
 import kg.groceryerp.shared.security.CurrentUser;
 import kg.groceryerp.shared.sequence.DocumentSequence;
 import kg.groceryerp.shared.time.BusinessClock;
+import kg.groceryerp.shared.time.ReportPeriod;
 import kg.groceryerp.suppliers.api.SupplierDirectory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -231,6 +233,40 @@ public class PurchaseService {
                 .entity("purchase", id)
                 .change(Map.of("status", "POSTED"), Map.of("status", "CANCELLED", "number", purchase.getNumber())));
         return new Outcome(purchase, false);
+    }
+
+    /** FR-046: отметка оплаты проведённой приёмки, только OWNER; изменение пишется в аудит. */
+    @Transactional
+    public void changePayment(CurrentUser user, long id, PaymentStatus status) {
+        if (status == null) {
+            throw BusinessException.forField(ErrorCode.VALIDATION_REQUIRED, "status");
+        }
+        Purchase purchase = purchases.lockInStore(user.storeId(), id, null)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        var before = purchase.getPaymentStatus();
+        if (purchase.changePayment(status, user.userId(), clock.now())) {
+            purchases.saveAndFlush(purchase);
+            audit.record(AuditEvent.of(user.storeId(), user.userId(), AuditEventTypes.PURCHASE_PAYMENT_CHANGED)
+                    .entity("purchase", id)
+                    .change(Map.of("paymentStatus", before.name()), Map.of("paymentStatus", status.name())));
+        }
+    }
+
+    /** История закупок у поставщика за период (FR-045) и неоплаченное за всё время (FR-046, AC-SUP-06, 07). */
+    public record SupplierHistory(long supplierId, String supplierName, ReportPeriod period,
+                                  List<Purchase> purchases, BigDecimal total, BigDecimal unpaidTotal, int unpaidCount) {
+    }
+
+    @Transactional(readOnly = true)
+    public SupplierHistory supplierHistory(CurrentUser user, long supplierId, LocalDate from, LocalDate to) {
+        var supplier = suppliers.find(user.storeId(), supplierId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        var period = ReportPeriod.resolve(from, to, clock.today());
+        List<Purchase> list = purchases.postedBySupplier(user.storeId(), supplierId, period.from(), period.to());
+        BigDecimal total = list.stream().map(Purchase::total).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+        List<Purchase> unpaid = purchases.unpaidBySupplier(user.storeId(), supplierId);
+        BigDecimal unpaidTotal = unpaid.stream().map(Purchase::total).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+        return new SupplierHistory(supplierId, supplier.name(), period, list, total, unpaidTotal, unpaid.size());
     }
 
     @Transactional(readOnly = true)

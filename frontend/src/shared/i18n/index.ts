@@ -1,5 +1,6 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import audit from '@/locales/ru/audit.json'
 import auth from '@/locales/ru/auth.json'
 import catalog from '@/locales/ru/catalog.json'
 import common from '@/locales/ru/common.json'
@@ -25,7 +26,7 @@ import validation from '@/locales/ru/validation.json'
  * загружаются сразу; разделение по маршрутам — когда это заметно скажется на размере сборки.
  */
 export const resources = {
-  ru: { common, errors, validation, auth, staff, settings, catalog, suppliers, purchases, inventory, stock, sales, returns, expenses, reports, expiry, replenishment, orders },
+  ru: { common, errors, validation, auth, staff, settings, catalog, suppliers, purchases, inventory, stock, sales, returns, expenses, reports, expiry, replenishment, orders, audit },
 } as const
 
 export const defaultNS = 'common'
@@ -34,7 +35,7 @@ void i18n.use(initReactI18next).init({
   lng: 'ru',
   fallbackLng: 'ru',
   supportedLngs: ['ru'],
-  ns: ['common', 'errors', 'validation', 'auth', 'staff', 'settings', 'catalog', 'suppliers', 'purchases', 'inventory', 'stock', 'sales', 'returns', 'expenses', 'reports', 'expiry', 'replenishment', 'orders'],
+  ns: ['common', 'errors', 'validation', 'auth', 'staff', 'settings', 'catalog', 'suppliers', 'purchases', 'inventory', 'stock', 'sales', 'returns', 'expenses', 'reports', 'expiry', 'replenishment', 'orders', 'audit'],
   defaultNS,
   resources,
   interpolation: { escapeValue: false },
