@@ -1,5 +1,5 @@
 # Сборка SPA и образ Nginx (DEPLOYMENT_ARCHITECTURE §2). Конфигурация Nginx монтируется из infra/nginx.
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-fund --no-audit
