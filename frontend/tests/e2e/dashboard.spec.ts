@@ -34,14 +34,12 @@ test('audit log filter and details; owner dashboard at 360 px without horizontal
   await page.goto('/dashboard')
   await expect(page.getByTestId('dash-expiry')).toBeVisible()
   await expect(page.getByTestId('dash-revenue-today')).toBeVisible()
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  // Код страницы передаётся строкой: tsconfig для e2e собирается без библиотеки DOM
+  const overflow = await page.evaluate<number>('document.documentElement.scrollWidth - document.documentElement.clientWidth')
   expect(overflow).toBeLessThanOrEqual(0)
-  const smallest = await page.evaluate(() => {
-    const sizes = Array.from(document.querySelectorAll('main p, main a, main span, main li'))
-      .filter((el) => (el.textContent ?? '').trim() !== '' && el.getClientRects().length > 0)
-      .map((el) => parseFloat(getComputedStyle(el).fontSize))
-    return Math.min(...sizes)
-  })
+  const smallest = await page.evaluate<number>(`Math.min(...Array.from(document.querySelectorAll('main p, main a, main span, main li'))
+    .filter((el) => (el.textContent ?? '').trim() !== '' && el.getClientRects().length > 0)
+    .map((el) => parseFloat(getComputedStyle(el).fontSize)))`)
   expect(smallest).toBeGreaterThanOrEqual(14)
 
   // AC-DASH-04: виджет «Истёкших партий» открывает список сроков с фильтром
