@@ -95,9 +95,12 @@ test('login form is usable from the keyboard in a logical order', async ({ page 
   await expect(login).toHaveAttribute('aria-invalid', 'true')
   // Фокус остаётся на первом поле с ошибкой
   await expect(login).toBeFocused()
+  // Запомнить элемент поля до ввода: при падении видно, заменено ли поле или ушёл фокус (разбор падения в CI)
+  await page.evaluate('window.__loginField = document.activeElement')
   await page.keyboard.type(owner.login)
-  // Куда ушёл ввод, если поле получило не всё (для разбора падения в CI)
-  const active = await page.evaluate<string>('document.activeElement ? document.activeElement.outerHTML.slice(0, 200) : "нет"')
+  const active = await page.evaluate<string>(
+    '(() => { const a = document.activeElement, f = window.__loginField; return "фокус: " + (a ? a.tagName + " name=" + a.getAttribute("name") : "нет") + "; поле то же: " + (a === f) + "; старое поле в DOM: " + (f ? f.isConnected : "нет") + "; значение старого: " + (f ? f.value : "") + "; путь: " + location.pathname })()',
+  )
   await expect(login, `фокус после ввода: ${active}`).toHaveValue(owner.login)
   await page.keyboard.press('Tab')
   await expect(page.getByRole('textbox', { name: 'Пароль' })).toBeFocused()
