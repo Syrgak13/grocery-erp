@@ -5,8 +5,10 @@ import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import kg.groceryerp.sales.api.SalesFigures;
 import kg.groceryerp.sales.api.SalesFigures.Grouping;
 import kg.groceryerp.sales.api.SalesFigures.Row;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -70,6 +72,23 @@ public class SalesReportQueries {
             }
         };
         return jdbc.query(sql, params, SalesReportQueries::row);
+    }
+
+    /** Продажи партий по дням за вычетом возвращённого в партию (BR-167). */
+    public List<SalesFigures.BatchSale> batchSales(long storeId, Collection<Long> batchIds, LocalDate from,
+                                                   LocalDate to) {
+        return jdbc.query("""
+                SELECT a.batch_id, si.business_date, sum(a.quantity - a.returned_qty) AS qty,
+                       sum((a.quantity - a.returned_qty) * si.unit_cost) AS cost
+                FROM sale_batch_allocation a
+                JOIN sale_item si ON si.id = a.sale_item_id AND si.store_id = a.store_id
+                WHERE a.store_id = :storeId AND a.batch_id IN (:batchIds) AND si.business_date BETWEEN :from AND :to
+                GROUP BY a.batch_id, si.business_date
+                HAVING sum(a.quantity - a.returned_qty) > 0
+                ORDER BY si.business_date, a.batch_id""",
+                params(storeId, from, to).addValue("batchIds", batchIds),
+                (rs, n) -> new SalesFigures.BatchSale(rs.getLong("batch_id"), rs.getDate("business_date").toLocalDate(),
+                        rs.getBigDecimal("qty"), rs.getBigDecimal("cost")));
     }
 
     private static MapSqlParameterSource params(long storeId, LocalDate from, LocalDate to) {

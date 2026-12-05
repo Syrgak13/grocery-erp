@@ -29,6 +29,15 @@ public interface StoreDirectory {
 
     ReturnRules returnRules(long storeId);
 
+    /**
+     * Правила оценки сроков (BR-160, BR-161, BR-165): пороги уровней T1 ≤ T2 ≤ T3 в днях, окно средних продаж
+     * в днях и продажа в день срока (BR-020).
+     */
+    record ExpiryRules(int t1Days, int t2Days, int t3Days, int riskWindowDays, boolean blockOnExpiryDay) {
+    }
+
+    ExpiryRules expiryRules(long storeId);
+
     /** Действующие магазины — для фоновых задач без пользователя (ночная сверка, FR-075). */
     java.util.List<Long> activeStoreIds();
 }

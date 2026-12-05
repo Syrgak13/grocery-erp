@@ -37,6 +37,7 @@ public final class AuditEventTypes {
     public static final String BATCH_MARKDOWN_CLEARED = "BATCH_MARKDOWN_CLEARED";
     public static final String SALE_POSTED = "SALE_POSTED";
     public static final String RETURN_POSTED = "RETURN_POSTED";
+    public static final String EXPIRY_ACTION_DONE = "EXPIRY_ACTION_DONE";
     public static final String EXPENSE_CHANGED = "EXPENSE_CHANGED";
     public static final String EXPENSE_CATEGORY_CHANGED = "EXPENSE_CATEGORY_CHANGED";
     public static final String PRODUCTS_IMPORTED = "PRODUCTS_IMPORTED";

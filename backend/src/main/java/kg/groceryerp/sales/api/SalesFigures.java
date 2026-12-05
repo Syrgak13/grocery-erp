@@ -39,4 +39,14 @@ public interface SalesFigures {
      * категории живут в каталоге, а продажи читают только свои таблицы.
      */
     List<Row> grouped(long storeId, LocalDate from, LocalDate to, Grouping grouping, Map<Long, Long> categoryOfProduct);
+
+    /**
+     * Продано из партии за день (за вычетом возвращённого в неё) и себестоимость этих единиц по строкам
+     * чеков — для оценки «сохранено от просрочки» (BR-167).
+     */
+    record BatchSale(long batchId, LocalDate day, BigDecimal quantity, BigDecimal cost) {
+    }
+
+    /** Продажи партий по дням продажи в периоде включительно, по возрастанию дня. */
+    List<BatchSale> batchSales(long storeId, java.util.Collection<Long> batchIds, LocalDate from, LocalDate to);
 }

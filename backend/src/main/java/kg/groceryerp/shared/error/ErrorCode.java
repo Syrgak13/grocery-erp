@@ -106,7 +106,10 @@ public enum ErrorCode {
     // Sprint 7: возвраты (API.md §5.8, AC-RET-01, 05, 06; D-061)
     RETURN_QTY_EXCEEDED(HttpStatus.UNPROCESSABLE_CONTENT),
     RETURN_WINDOW_EXPIRED(HttpStatus.UNPROCESSABLE_CONTENT),
-    RETURN_REQUIRES_OWNER(HttpStatus.FORBIDDEN);
+    RETURN_REQUIRES_OWNER(HttpStatus.FORBIDDEN),
+    // Sprint 8: сроки годности и центр действий (D-062)
+    EXPIRY_ACTION_LINK_INVALID(HttpStatus.UNPROCESSABLE_CONTENT),
+    EXPIRY_MARKDOWN_MISSING(HttpStatus.UNPROCESSABLE_CONTENT);
 
     private final HttpStatus status;
 
