@@ -17,10 +17,11 @@ const buttonVariants = cva(
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-10 px-4',
-        sm: 'h-8 px-3',
+        // pointer-coarse — сенсорный экран: цели не меньше 44 × 44 px (NFR-043)
+        default: 'h-10 px-4 pointer-coarse:h-11',
+        sm: 'h-8 px-3 pointer-coarse:h-11',
         lg: 'h-12 px-6 text-base',
-        icon: 'size-10',
+        icon: 'size-10 pointer-coarse:size-11',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },

@@ -92,7 +92,7 @@
   "shell": {
     "skipToContent": "Перейти к содержимому",
     "businessDate": "Бизнес-дата: {{date}}",
-    "profileMenu": "Меню профиля",
+    "profileMenu": "{{name}} — меню профиля",
     "profile": "Профиль",
     "logout": "Выйти",
     "logoutAll": "Выйти на всех устройствах",

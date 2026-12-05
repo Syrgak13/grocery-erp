@@ -152,7 +152,7 @@ function ProfileMenu({ fullName, role, onLogout, onLogoutAll }: { fullName: stri
     <AlertDialog>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" aria-label={t('shell.profileMenu')}>
+          <Button variant="ghost" size="sm" aria-label={t('shell.profileMenu', { name: fullName })}>
             <CircleUser aria-hidden="true" />
             <span className="hidden max-w-40 truncate sm:inline">{fullName}</span>
           </Button>

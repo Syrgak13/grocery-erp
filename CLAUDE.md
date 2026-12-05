@@ -71,6 +71,8 @@ cd frontend && npm run typecheck && npm run lint && npm test && npm run build &&
 cd frontend && npm run gen:api                       # типы клиента из docs/api/openapi.json
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up db   # только БД для разработки
 docker compose up --build                            # весь стек (нужен .env, см. .env.example)
+infra/demo/generate.sh                               # демо-магазин за 3 года через API (D-065; только не на настоящей базе)
+infra/load/run.sh                                    # нагрузочный тест k6 против запущенного стека (docs/testing/LOAD_TEST.md)
 ```
 
 - Frontend собирается на Node 24 LTS / npm 11 (`frontend/.nvmrc`, D-052).
