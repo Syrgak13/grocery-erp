@@ -83,7 +83,10 @@
     "expenses": "Расходы",
     "reports": "Отчёты",
     "returns": "Возвраты",
-    "expiry": "Сроки"
+    "expiry": "Сроки",
+    "replenishment": "Пополнение",
+    "orders": "Заказы поставщикам",
+    "expectedDeliveries": "Ожидаемые поставки"
   },
   "shell": {
     "skipToContent": "Перейти к содержимому",
@@ -98,7 +101,7 @@
   },
   "placeholder": {
     "dashboardTitle": "Панель",
-    "dashboardDescription": "Продажи за сегодня и за месяц, склад и сверка остатков. Виджеты сроков и пополнения появятся в следующих спринтах.",
+    "dashboardDescription": "Продажи, склад, сроки годности и пополнение.",
     "todayTitle": "Сегодня",
     "todayDescription": "Задачи смены появятся вместе с кассой и учётом сроков годности.",
     "gettingStarted": "Начало работы",

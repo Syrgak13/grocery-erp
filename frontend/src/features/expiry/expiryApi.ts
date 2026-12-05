@@ -80,7 +80,7 @@ export function setMarkdown(batchId: number, price: string): Promise<unknown> {
 }
 
 /** Списание всей партии готовым документом списания (Sprint 4); ключ идемпотентности — от вызывающего. */
-export function writeOffBatch(batchId: number, quantity: string, reason: 'EXPIRED' | 'SPOILED', key: string): Promise<WriteOffView> {
+export function writeOffBatch(batchId: number, quantity: string, reason: 'EXPIRED' | 'SPOILED' | 'RETURN_TO_SUPPLIER', key: string): Promise<WriteOffView> {
   return call<WriteOffView>(
     api.POST('/api/v1/write-offs', {
       params: { header: { 'Idempotency-Key': key } },

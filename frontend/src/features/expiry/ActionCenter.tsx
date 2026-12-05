@@ -23,7 +23,7 @@ export const ACTION_ITEM_TEST_ID = 'expiry-action-item'
 /**
  * Центр действий (FR-142, FR-143, AC-EXP-03/04): рекомендации с объяснением. «Уценить» и «Списать»
  * проводят те же документы, что и формы Sprint 4–5, и затем отмечают действие со ссылкой;
- * «Выложить вперёд» и «Вернуть поставщику» (до Sprint 9) — отметка.
+ * «Вернуть поставщику» — списание с причиной RETURN_TO_SUPPLIER (BR-100, D-063); «Выложить вперёд» — отметка.
  */
 export function ActionCenter() {
   const { t } = useTranslation('expiry')
@@ -109,7 +109,7 @@ function DoneLine({ mark }: { mark: ExpiryActionDone }) {
   )
 }
 
-/** Диалог уценки, списания или ручной отметки возврата поставщику. */
+/** Диалог уценки, списания или возврата поставщику (списание с причиной RETURN_TO_SUPPLIER). */
 function ActionDialog({ batch, action, onClose }: { batch: RiskBatch; action: ExpiryAction; onClose: () => void }) {
   const { t } = useTranslation('expiry')
   const { t: tc } = useTranslation()
@@ -120,7 +120,8 @@ function ActionDialog({ batch, action, onClose }: { batch: RiskBatch; action: Ex
   // Списание уже проведено, а отметка не удалась: повтор только отмечает, второй документ не создаётся
   const writtenOff = useRef<number | null>(null)
   const [value, setValue] = useState('')
-  const reason = batch.level === 'EXPIRED' ? 'EXPIRED' : 'SPOILED'
+  const writesOff = action === 'WRITE_OFF' || action === 'RETURN_TO_SUPPLIER'
+  const reason = action === 'RETURN_TO_SUPPLIER' ? 'RETURN_TO_SUPPLIER' : batch.level === 'EXPIRED' ? 'EXPIRED' : 'SPOILED'
   const priceValid = /^\d+([.,]\d{1,2})?$/.test(value.trim()) && new Big(value.trim().replace(',', '.') || '0').gt(0)
 
   const run = useMutation({
@@ -129,11 +130,14 @@ function ActionDialog({ batch, action, onClose }: { batch: RiskBatch; action: Ex
         await setMarkdown(batch.batchId, value.trim().replace(',', '.'))
         return markAction({ batchId: batch.batchId, action })
       }
-      if (action === 'WRITE_OFF') {
-        writtenOff.current ??= (await writeOffBatch(batch.batchId, batch.qtyOnHand, reason, key.current)).id
-        return markAction({ batchId: batch.batchId, action, linkedDocType: 'WRITE_OFF', linkedDocId: writtenOff.current })
-      }
-      return markAction({ batchId: batch.batchId, action, ...(value.trim() ? { comment: value.trim() } : {}) })
+      writtenOff.current ??= (await writeOffBatch(batch.batchId, batch.qtyOnHand, reason, key.current)).id
+      return markAction({
+        batchId: batch.batchId,
+        action,
+        linkedDocType: 'WRITE_OFF',
+        linkedDocId: writtenOff.current,
+        ...(value.trim() ? { comment: value.trim() } : {}),
+      })
     },
     onSuccess: () => {
       toast.success(t('marked'))
@@ -159,7 +163,7 @@ function ActionDialog({ batch, action, onClose }: { batch: RiskBatch; action: Ex
       ? t('dialog.markdownDescription')
       : action === 'WRITE_OFF'
         ? t('dialog.writeOffDescription', { qty: qty(batch.qtyOnHand, batch.product.unit), reason: t(`dialog.reason${reason}`) })
-        : t('dialog.returnDescription')
+        : t('dialog.returnDescription', { qty: qty(batch.qtyOnHand, batch.product.unit) })
   const disabled = run.isPending || (action === 'MARKDOWN' && !priceValid)
 
   return (
@@ -186,7 +190,7 @@ function ActionDialog({ batch, action, onClose }: { batch: RiskBatch; action: Ex
           <Button variant="outline" onClick={onClose}>
             {tc('actions.cancel')}
           </Button>
-          <Button variant={action === 'WRITE_OFF' ? 'destructive' : 'default'} disabled={disabled} onClick={() => run.mutate()}>
+          <Button variant={writesOff ? 'destructive' : 'default'} disabled={disabled} onClick={() => run.mutate()}>
             {t('dialog.confirm')}
           </Button>
         </DialogFooter>

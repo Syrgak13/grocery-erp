@@ -111,6 +111,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Заказ со строками: заказано, принято, отменено, ожидается */
+        get: operations["get_4"];
+        /** Изменить черновик; не DRAFT — 409 DOCUMENT_NOT_DRAFT */
+        put: operations["update_3"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{id}": {
         parameters: {
             query?: never;
@@ -119,9 +137,27 @@ export interface paths {
             cookie?: never;
         };
         /** Карточка товара */
-        get: operations["get_4"];
+        get: operations["get_5"];
         /** Изменить товар; смена цены попадает в историю цен (FR-022, FR-029) */
-        put: operations["update_3"];
+        put: operations["update_4"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/replenishment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Параметры пополнения товара и его поставщики (FR-028, FR-044) */
+        get: operations["settings"];
+        /** Изменить параметры пополнения и свой срок поставки у поставщиков (FR-028, BR-131) */
+        put: operations["update_5"];
         post?: never;
         delete?: never;
         options?: never;
@@ -155,7 +191,7 @@ export interface paths {
         };
         get?: never;
         /** Изменить расход; нужна version, в аудит — старое и новое значение (FR-163) */
-        put: operations["update_4"];
+        put: operations["update_6"];
         post?: never;
         /** Удалить расход: мягкое удаление с записью в аудит (FR-163) */
         delete: operations["delete_1"];
@@ -173,7 +209,7 @@ export interface paths {
         };
         get?: never;
         /** Переименовать или вернуть из архива свою категорию; стандартную — EXPENSE_CATEGORY_SYSTEM */
-        put: operations["update_5"];
+        put: operations["update_7"];
         post?: never;
         /** Убрать свою категорию в архив; стандартную нельзя (EXPENSE_CATEGORY_SYSTEM) */
         delete: operations["archive"];
@@ -191,7 +227,7 @@ export interface paths {
         };
         get?: never;
         /** Переименовать или перенести категорию */
-        put: operations["update_6"];
+        put: operations["update_8"];
         post?: never;
         delete?: never;
         options?: never;
@@ -546,6 +582,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/replenishment/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Черновик заказа из выбранных рекомендаций (FR-194, FR-195); автоматических заказов нет (BR-178) */
+        post: operations["order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchases": {
         parameters: {
             query?: never;
@@ -598,6 +651,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Заказы, новые сверху; фильтры status и supplierId (FR-057) */
+        get: operations["list_7"];
+        put?: never;
+        /** Создать черновик заказа (FR-057) */
+        post: operations["create_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Новая ожидаемая дата открытого заказа (BR-152) */
+        post: operations["reschedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** DRAFT → ORDERED; expectedDate обязательна (FR-057) */
+        post: operations["order_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Отменить черновик или непринятый остаток (BR-153) */
+        post: operations["cancel_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products": {
         parameters: {
             query?: never;
@@ -606,10 +728,10 @@ export interface paths {
             cookie?: never;
         };
         /** Список и поиск: название, код или штрихкод; категория с подкатегориями (FR-024, FR-038) */
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         /** Создать товар (FR-021) */
-        post: operations["create_4"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -744,10 +866,10 @@ export interface paths {
             cookie?: never;
         };
         /** Расходы за период (по умолчанию — текущий месяц) и итоги по категориям (FR-164) */
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         /** Записать расход (FR-161): сумма > 0 и ≤ 10 000 000,00 */
-        post: operations["create_5"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -762,10 +884,10 @@ export interface paths {
             cookie?: never;
         };
         /** Категории: стандартные, затем свои (включая архивные) */
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         /** Своя категория (AC-EXPN-05); название уникально без учёта регистра */
-        post: operations["create_6"];
+        post: operations["create_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -780,10 +902,10 @@ export interface paths {
             cookie?: never;
         };
         /** Активные категории (плоский список; дерево строит клиент по parentId) */
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
         /** Создать категорию или подкатегорию (не глубже двух уровней) */
-        post: operations["create_7"];
+        post: operations["create_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -934,7 +1056,7 @@ export interface paths {
             cookie?: never;
         };
         /** Списание со строками */
-        get: operations["get_5"];
+        get: operations["get_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -985,7 +1107,7 @@ export interface paths {
             cookie?: never;
         };
         /** Инвентаризация со строками: учёт сейчас и в момент ввода факта */
-        get: operations["get_6"];
+        get: operations["get_7"];
         put?: never;
         post?: never;
         /** Удалить черновик */
@@ -1003,7 +1125,7 @@ export interface paths {
             cookie?: never;
         };
         /** Продажа с распределением по партиям; STAFF — только свой чек за сегодня (AC-POS-08) */
-        get: operations["get_7"];
+        get: operations["get_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1071,7 +1193,7 @@ export interface paths {
             cookie?: never;
         };
         /** Возврат со строками и партиями; STAFF — только свой за сегодня */
-        get: operations["get_8"];
+        get: operations["get_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1191,6 +1313,91 @@ export interface paths {
         };
         /** Скидки по дням или кассирам (FR-107): на строку, на чек, уценка партий */
         get: operations["discounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/replenishment/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Для панели: рекомендации, срочные, поставки на сегодня, просроченные заказы (FR-172) */
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/replenishment/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Рекомендации по поставщикам, срочные сверху (FR-191, FR-193); supplierId=0 — «Без поставщика» */
+        get: operations["recommendations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/replenishment/recommendations/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Рекомендация товара с полным объяснением (FR-192), в том числе «заказ не нужен» */
+        get: operations["recommendation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/receipt-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Строки для приёмки по открытому заказу (FR-058); последняя цена — только OWNER */
+        get: operations["receiptLines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/expected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ожидаемые поставки с отметкой просроченных (FR-059, BR-152) */
+        get: operations["expected"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1343,7 +1550,7 @@ export interface paths {
             cookie?: never;
         };
         /** Сумма под риском по уровням, число истёкших партий — для панели (FR-172) */
-        get: operations["summary"];
+        get: operations["summary_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1673,6 +1880,11 @@ export interface components {
             lines?: components["schemas"]["PurchaseRequestLine"][];
             /** Format: int64 */
             version?: number;
+            /**
+             * Format: int64
+             * @description Заказ поставщику, по которому принимается товар (FR-058); только при создании
+             */
+            purchaseOrderId?: number;
         };
         PurchaseRequestLine: {
             /** Format: int64 */
@@ -1710,6 +1922,12 @@ export interface components {
             /** Format: int64 */
             batchNumber?: number;
         };
+        PurchaseOrderRef: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+        };
         PurchaseSupplierRef: {
             /** Format: int64 */
             id?: number;
@@ -1736,6 +1954,74 @@ export interface components {
             postedAt?: string;
             /** Format: date-time */
             cancelledAt?: string;
+            /** Format: int64 */
+            version?: number;
+            purchaseOrder?: components["schemas"]["PurchaseOrderRef"];
+        };
+        PurchaseOrderRequest: {
+            /** Format: int64 */
+            supplierId?: number;
+            /** Format: date */
+            expectedDate?: string;
+            comment?: string;
+            lines?: components["schemas"]["PurchaseOrderRequestLine"][];
+            /** Format: int64 */
+            version?: number;
+        };
+        PurchaseOrderRequestLine: {
+            /** Format: int64 */
+            productId?: number;
+            /** @example 48 */
+            quantity?: string;
+        };
+        PurchaseOrderLineView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int32 */
+            lineNo?: number;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            /** @example 48.000 */
+            orderedQty?: string;
+            /** @example 0.000 */
+            receivedQty?: string;
+            /** @example 0.000 */
+            cancelledQty?: string;
+            /** @example 48.000 */
+            expectedQty?: string;
+            /** @example 48.000 */
+            recommendedQty?: string | null;
+            /** @description Снимок объяснения рекомендации (FR-194), как в /replenishment */
+            explanation?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        PurchaseOrderSupplier: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+        };
+        PurchaseOrderView: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            status?: string;
+            supplier?: components["schemas"]["PurchaseOrderSupplier"];
+            /** Format: date */
+            expectedDate?: string;
+            /** Format: int32 */
+            overdueDays?: number;
+            comment?: string;
+            lines?: components["schemas"]["PurchaseOrderLineView"][];
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            orderedAt?: string;
+            /** Format: date-time */
+            closedAt?: string;
             /** Format: int64 */
             version?: number;
         };
@@ -1806,6 +2092,63 @@ export interface components {
             lastPurchasePrice?: string | null;
             /** @example 33.33 */
             markupPct?: string | null;
+        };
+        ProductReplenishmentRequest: {
+            /** Format: int64 */
+            preferredSupplierId?: number;
+            /** Format: int32 */
+            safetyDays?: number;
+            /** @example 12 */
+            orderMultiple?: string | null;
+            /** @example 24 */
+            minOrderQty?: string | null;
+            suppliers?: components["schemas"]["ProductSupplierLead"][];
+        };
+        ProductSupplierLead: {
+            /** Format: int64 */
+            supplierId?: number;
+            /** Format: int32 */
+            leadTimeDays?: number;
+        };
+        ProductReplenishmentDefaults: {
+            /** Format: int32 */
+            leadTimeDays?: number;
+            /** Format: int32 */
+            orderCycleDays?: number;
+            /** Format: int32 */
+            safetyDays?: number;
+        };
+        ProductReplenishmentView: {
+            /** Format: int64 */
+            productId?: number;
+            unit?: string;
+            trackExpiry?: boolean;
+            /** Format: int32 */
+            shelfLifeDays?: number;
+            /** Format: int64 */
+            preferredSupplierId?: number;
+            /** Format: int32 */
+            safetyDays?: number;
+            /** @example 12.000 */
+            orderMultiple?: string | null;
+            /** @example 24.000 */
+            minOrderQty?: string | null;
+            defaults?: components["schemas"]["ProductReplenishmentDefaults"];
+            suppliers?: components["schemas"]["ProductSupplierLink"][];
+        };
+        ProductSupplierLink: {
+            /** Format: int64 */
+            supplierId?: number;
+            name?: string;
+            active?: boolean;
+            /** Format: int32 */
+            leadTimeDays?: number;
+            /** Format: int32 */
+            supplierLeadTimeDays?: number;
+            /** @example 38.5000 */
+            lastPurchasePrice?: string | null;
+            /** Format: date-time */
+            lastPurchaseAt?: string;
         };
         FavoriteRequest: {
             favorite?: boolean;
@@ -2477,9 +2820,30 @@ export interface components {
             lines?: components["schemas"]["ReturnStaffLine"][];
         };
         ReturnView: components["schemas"]["ReturnOwnerView"] | components["schemas"]["ReturnStaffView"];
+        ReplenishmentOrderLine: {
+            /** Format: int64 */
+            productId?: number;
+            /** @example 36 */
+            quantity?: string;
+        };
+        ReplenishmentOrderRequest: {
+            /** Format: int64 */
+            supplierId?: number;
+            /** Format: date */
+            expectedDate?: string;
+            lines?: components["schemas"]["ReplenishmentOrderLine"][];
+        };
+        ReplenishmentOrderCreated: {
+            /** Format: int64 */
+            orderId?: number;
+        };
         PostPurchaseRequest: {
             confirmZeroCost?: boolean;
             confirmSuspiciousExpiry?: boolean;
+        };
+        PurchaseOrderDateRequest: {
+            /** Format: date */
+            expectedDate?: string;
         };
         ProductRequest: {
             name?: string;
@@ -2929,6 +3293,62 @@ export interface components {
             totals?: components["schemas"]["SalesReportRow"];
             disclaimer?: string;
         };
+        ReplenishmentSummary: {
+            /** Format: date */
+            today?: string;
+            /** Format: int32 */
+            recommendations?: number;
+            /** Format: int32 */
+            urgent?: number;
+            /** Format: int32 */
+            expectedToday?: number;
+            /** Format: int32 */
+            overdueOrders?: number;
+        };
+        ReplenishmentExplanation: {
+            code?: string;
+            params?: {
+                [key: string]: unknown;
+            };
+        };
+        ReplenishmentGroup: {
+            supplier?: components["schemas"]["ReplenishmentSupplierRef"];
+            items?: components["schemas"]["ReplenishmentRecommendation"][];
+        };
+        ReplenishmentProductRef: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int32 */
+            code?: number;
+            name?: string;
+            unit?: string;
+        };
+        ReplenishmentRecommendation: {
+            product?: components["schemas"]["ReplenishmentProductRef"];
+            supplier?: components["schemas"]["ReplenishmentSupplierRef"];
+            supplierSource?: string;
+            recommended?: boolean;
+            /** @example 48.000 */
+            quantity?: string;
+            urgent?: boolean;
+            lowData?: boolean;
+            flags?: string[];
+            explanation?: components["schemas"]["ReplenishmentExplanation"];
+        };
+        ReplenishmentRecommendations: {
+            /** Format: date */
+            today?: string;
+            /** Format: int32 */
+            total?: number;
+            /** Format: int32 */
+            urgent?: number;
+            groups?: components["schemas"]["ReplenishmentGroup"][];
+        };
+        ReplenishmentSupplierRef: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+        };
         PageResponsePurchaseListItem: {
             items?: components["schemas"]["PurchaseListItem"][];
             /** Format: int32 */
@@ -2958,6 +3378,80 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             postedAt?: string;
+        };
+        PageResponsePurchaseOrderListItem: {
+            items?: components["schemas"]["PurchaseOrderListItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PurchaseOrderListItem: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            number?: number;
+            status?: string;
+            supplier?: components["schemas"]["PurchaseOrderSupplier"];
+            /** Format: date */
+            expectedDate?: string;
+            /** Format: int32 */
+            overdueDays?: number;
+            /** Format: int32 */
+            lineCount?: number;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        ReceiptTemplate: {
+            /** Format: int64 */
+            orderId?: number;
+            /** Format: int64 */
+            number?: number;
+            supplier?: components["schemas"]["PurchaseOrderSupplier"];
+            lines?: components["schemas"]["ReceiptTemplateLine"][];
+        };
+        ReceiptTemplateLine: {
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            trackExpiry?: boolean;
+            /** @example 40.000 */
+            quantity?: string;
+            /** @example 38.5000 */
+            unitCost?: string | null;
+        };
+        ExpectedDeliveries: {
+            /** Format: date */
+            today?: string;
+            items?: components["schemas"]["ExpectedDelivery"][];
+        };
+        ExpectedDelivery: {
+            /** Format: int64 */
+            orderId?: number;
+            /** Format: int64 */
+            number?: number;
+            status?: string;
+            supplier?: components["schemas"]["PurchaseOrderSupplier"];
+            /** Format: date */
+            expectedDate?: string;
+            /** Format: int32 */
+            overdueDays?: number;
+            /** @description Просрочка больше настройки магазина: заказ не учитывается в пополнении (BR-152) */
+            ignored?: boolean;
+            lines?: components["schemas"]["ExpectedDeliveryLine"][];
+        };
+        ExpectedDeliveryLine: {
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            /** @example 40.000 */
+            expectedQty?: string;
         };
         PageResponseProductView: {
             items?: components["schemas"]["ProductView"][];
@@ -3597,12 +4091,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ProductView"];
+                    "*/*": components["schemas"]["PurchaseOrderView"];
                 };
             };
         };
     };
     update_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseOrderView"];
+                };
+            };
+        };
+    };
+    get_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductView"];
+                };
+            };
+        };
+    };
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -3624,6 +4166,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProductOwnerView"];
+                };
+            };
+        };
+    };
+    settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductReplenishmentView"];
+                };
+            };
+        };
+    };
+    update_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductReplenishmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductReplenishmentView"];
                 };
             };
         };
@@ -3654,7 +4244,7 @@ export interface operations {
             };
         };
     };
-    update_4: {
+    update_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -3700,7 +4290,7 @@ export interface operations {
             };
         };
     };
-    update_5: {
+    update_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3748,7 +4338,7 @@ export interface operations {
             };
         };
     };
-    update_6: {
+    update_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -4418,6 +5008,30 @@ export interface operations {
             };
         };
     };
+    order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplenishmentOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReplenishmentOrderCreated"];
+                };
+            };
+        };
+    };
     list_6: {
         parameters: {
             query?: {
@@ -4521,6 +5135,129 @@ export interface operations {
     list_7: {
         parameters: {
             query?: {
+                status?: "DRAFT" | "ORDERED" | "PARTIALLY_RECEIVED" | "RECEIVED" | "CANCELLED";
+                supplierId?: number;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponsePurchaseOrderListItem"];
+                };
+            };
+        };
+    };
+    create_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseOrderView"];
+                };
+            };
+        };
+    };
+    reschedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderDateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseOrderView"];
+                };
+            };
+        };
+    };
+    order_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderDateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseOrderView"];
+                };
+            };
+        };
+    };
+    cancel_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseOrderView"];
+                };
+            };
+        };
+    };
+    list_8: {
+        parameters: {
+            query?: {
                 q?: string;
                 categoryId?: number;
                 active?: boolean;
@@ -4547,7 +5284,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -4756,7 +5493,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: {
                 from?: string;
@@ -4782,7 +5519,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -4806,7 +5543,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -4826,7 +5563,7 @@ export interface operations {
             };
         };
     };
-    create_6: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -4850,7 +5587,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -4870,7 +5607,7 @@ export interface operations {
             };
         };
     };
-    create_7: {
+    create_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -5066,7 +5803,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -5128,7 +5865,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -5170,7 +5907,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -5256,7 +5993,7 @@ export interface operations {
             };
         };
     };
-    get_8: {
+    get_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -5447,6 +6184,114 @@ export interface operations {
             };
         };
     };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReplenishmentSummary"];
+                };
+            };
+        };
+    };
+    recommendations: {
+        parameters: {
+            query?: {
+                supplierId?: number;
+                urgentOnly?: boolean;
+                categoryId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReplenishmentRecommendations"];
+                };
+            };
+        };
+    };
+    recommendation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReplenishmentRecommendation"];
+                };
+            };
+        };
+    };
+    receiptLines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReceiptTemplate"];
+                };
+            };
+        };
+    };
+    expected: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpectedDeliveries"];
+                };
+            };
+        };
+    };
     priceHistory: {
         parameters: {
             query?: never;
@@ -5626,7 +6471,7 @@ export interface operations {
             };
         };
     };
-    summary: {
+    summary_1: {
         parameters: {
             query?: never;
             header?: never;

@@ -32,10 +32,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { toast } from '@/shared/ui/toast'
 import { AdjustDialog } from './AdjustDialog'
 import { BatchesTable } from './BatchesTable'
+import { ReplenishmentSettings } from './ReplenishmentSettings'
 import { catalogKeys, priceHistoryQuery, productQuery } from './catalogApi'
 import { MovementsTable } from './MovementsTable'
 
-type Tab = 'overview' | 'batches' | 'movements' | 'prices'
+type Tab = 'overview' | 'batches' | 'movements' | 'prices' | 'replenishment'
 
 /** P03a. Карточка товара (FR-025): показатели, штрихкоды, история цен (только OWNER, FR-029). */
 export function ProductDetailPage() {
@@ -48,7 +49,11 @@ export function ProductDetailPage() {
   const [params, setParams] = useSearchParams()
   const requested = params.get('tab')
   const tab: Tab =
-    requested === 'batches' || requested === 'movements' ? requested : isOwner && requested === 'prices' ? 'prices' : 'overview'
+    requested === 'batches' || requested === 'movements'
+      ? requested
+      : isOwner && (requested === 'prices' || requested === 'replenishment')
+        ? requested
+        : 'overview'
 
   const back = (
     <Link to="/catalog/products" className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline">
@@ -81,7 +86,12 @@ export function ProductDetailPage() {
     { key: 'overview', label: t('detail.tabs.overview') },
     { key: 'batches', label: t('detail.tabs.batches') },
     { key: 'movements', label: t('detail.tabs.movements') },
-    ...(isOwner ? [{ key: 'prices' as const, label: t('detail.tabs.prices') }] : []),
+    ...(isOwner
+      ? [
+          { key: 'prices' as const, label: t('detail.tabs.prices') },
+          { key: 'replenishment' as const, label: t('detail.tabs.replenishment') },
+        ]
+      : []),
   ]
 
   return (
@@ -139,6 +149,7 @@ export function ProductDetailPage() {
       {tab === 'batches' && <BatchesTable productId={product.id} unit={product.unit} />}
       {tab === 'movements' && <MovementsTable productId={product.id} />}
       {tab === 'prices' && <PriceHistory id={product.id} />}
+      {tab === 'replenishment' && <ReplenishmentSettings productId={product.id} canEdit={product.active} />}
     </div>
   )
 }

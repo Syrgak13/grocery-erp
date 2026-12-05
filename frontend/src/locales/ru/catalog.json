@@ -55,7 +55,8 @@
       "overview": "Обзор",
       "prices": "История цен",
       "batches": "Партии",
-      "movements": "Движения"
+      "movements": "Движения",
+      "replenishment": "Пополнение"
     },
     "unit": "Единица",
     "trackExpiry": "Учёт сроков",

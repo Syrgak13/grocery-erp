@@ -11,6 +11,9 @@ export const queryRoots = {
   products: ['products'] as const,
   suppliers: ['suppliers'] as const,
   inventory: ['inventory'] as const,
+  /** Пополнение и заказы зависят друг от друга (E в формуле, Sprint 9): сбрасываются вместе. */
+  replenishment: ['replenishment'] as const,
+  purchaseOrders: ['purchase-orders'] as const,
 }
 
 /** Поиск товара по названию, коду или штрихкоду — первые 8 действующих. */
