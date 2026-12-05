@@ -32,6 +32,7 @@ export default defineConfig({
   use: {
     baseURL: externalBaseUrl ?? 'http://localhost:4173',
     trace: 'off',
+    screenshot: 'only-on-failure',
   },
   projects: [
     {

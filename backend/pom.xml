@@ -164,6 +164,61 @@
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
+            <!-- NFR-050: покрытие строк юнит- и интеграционными тестами (оба пишут в target/jacoco.exec).
+                 Порог 80% — для пакетов с алгоритмами: себестоимость, FEFO, остатки, скидки, возвраты, риск, пополнение. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.16</version>
+                <executions>
+                    <execution>
+                        <id>agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                        <configuration>
+                            <append>true</append>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <rule>
+                                    <element>PACKAGE</element>
+                                    <includes>
+                                        <include>kg.groceryerp.finance.*</include>
+                                        <include>kg.groceryerp.inventory.*</include>
+                                        <include>kg.groceryerp.sales.*</include>
+                                        <include>kg.groceryerp.returns.*</include>
+                                        <include>kg.groceryerp.expiration.*</include>
+                                        <include>kg.groceryerp.replenishment.*</include>
+                                        <include>kg.groceryerp.purchases.*</include>
+                                    </includes>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.80</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 

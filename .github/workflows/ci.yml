@@ -34,6 +34,19 @@ jobs:
       # OpenApiDriftIT падает, если docs/api/openapi.json не совпадает с кодом (NFR-052).
       - name: Build and test
         run: ./mvnw -B -ntp verify
+      # NFR-050: покрытие строк (порог 80% по пакетам алгоритмов проверяет jacoco:check в verify)
+      - name: Coverage summary
+        if: always()
+        run: |
+          awk -F, 'NR>1 {m+=$8; c+=$9} END {if (m+c) printf "Покрытие строк backend: %.1f%%\n", 100*c/(m+c)}' \
+            target/site/jacoco/jacoco.csv | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-coverage
+          path: backend/target/site/jacoco
+          retention-days: 14
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -115,6 +128,14 @@ jobs:
           # Пополнение (Sprint 9): сдвиг продаж e2e в прошлое через psql в контейнере db (tests/e2e/db.ts)
           E2E_DB_EXEC: "1"
         run: npx playwright test --trace off
+      # При падении — снимок экрана и состояние страницы для разбора
+      - name: Upload Playwright failure context
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-failures
+          path: frontend/test-results/
+          retention-days: 7
       # NFR-090: короткий набор (вход, касса, пополнение) в Firefox и WebKit; полный набор — только Chromium
       - name: Install Playwright Firefox and WebKit
         working-directory: frontend
@@ -131,6 +152,9 @@ jobs:
           E2E_DB_EXEC: "1"
           E2E_EXTRA_BROWSERS: "1"
         run: npx playwright test --trace off --project firefox --project webkit
+      # NFR-011: 60 продаж, затем backend убивается сигналом KILL; после перезапуска все подтверждённые чеки на месте
+      - name: Crash after commit check
+        run: infra/e2e/crash-check.sh
       # NFR-070–NFR-072: копия контейнером backup и восстановление в пустую базу с проверкой числа строк
       - name: Backup and restore check
         run: infra/backup/check-restore.sh

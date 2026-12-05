@@ -49,7 +49,7 @@ import { Receipt } from './Receipt'
 import { favoritesQuery, lookupProduct, mySummaryQuery, postSale, quote, salesKeys, storeQuery } from './salesApi'
 
 const QUOTE_DELAY_MS = 300
-const selectClass = 'h-9 rounded-md border border-input bg-card px-2 text-sm'
+const selectClass = 'h-9 rounded-md border border-input bg-card px-2 text-sm pointer-coarse:h-11'
 
 function useDebounced<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = useState(value)
@@ -251,7 +251,7 @@ export function PosPage() {
               {staffLimit && <p className="text-xs text-muted-foreground">{t('pos.limit', { limit: staffLimit })}</p>}
               {quoteProblem && errorLine === null && <Alert variant="danger">{problemText(quoteProblem)}</Alert>}
               <Button size="lg" className="h-16 text-lg" disabled={!canPay} onClick={() => setPaying(true)}>
-                {t('pos.pay')} <span className="text-xs opacity-80">{t('pos.payHint')}</span>
+                {t('pos.pay')} <span className="text-xs font-normal">{t('pos.payHint')}</span>
               </Button>
               {quoteProblem && <p className="text-center text-xs text-muted-foreground">{t('pos.fixLines')}</p>}
               {cart.lines.length > 0 && !locked && (
