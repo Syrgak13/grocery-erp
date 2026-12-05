@@ -102,6 +102,12 @@ class TenantIsolationIT extends ApiIntegrationTest {
         assertThat(foreignReturn.code()).isEqualTo("NOT_FOUND");
         assertThat(api.get("/api/v1/returns", ownerA.accessToken()).body().path("items").size()).isZero();
         assertThat(api.get("/api/v1/sales/returnable?number=1", ownerA.accessToken()).code()).isEqualTo("NOT_FOUND");
+        // Сроки: чужая партия не видна в списках и риске, отметка действия по ней — 404
+        assertThat(api.get("/api/v1/expiry/risk", ownerA.accessToken()).body().path("batches").size()).isZero();
+        assertThat(api.get("/api/v1/expiry/batches", ownerA.accessToken()).body().path("groups").size()).isZero();
+        assertThat(api.post("/api/v1/expiry/actions", ownerA.accessToken(), Map.of("batchId", batchB,
+                "action", "MOVE_FRONT")).code()).isEqualTo("NOT_FOUND");
+        assertThat(api.get("/api/v1/expiry/risk", ownerB.accessToken()).body().path("batches").size()).isEqualTo(1);
         long expenseCategoryB = api.post("/api/v1/expense-categories", ownerB.accessToken(), Map.of("name", "Охрана"))
                 .body().path("id").asLong();
         var expense = api.post("/api/v1/expenses", ownerB.accessToken(), Map.of("expenseDate",

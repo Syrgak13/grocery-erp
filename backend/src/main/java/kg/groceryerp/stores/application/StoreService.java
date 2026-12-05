@@ -138,4 +138,12 @@ public class StoreService implements StoreDirectory {
         StoreSettingsValues values = loadSettings(storeId).values();
         return new ReturnRules(values.returnWindowDays(), values.blockOnExpiryDay());
     }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public ExpiryRules expiryRules(long storeId) {
+        StoreSettingsValues values = loadSettings(storeId).values();
+        return new ExpiryRules(values.expiryT1Days(), values.expiryT2Days(), values.expiryT3Days(),
+                values.riskWindowDays(), values.blockOnExpiryDay());
+    }
 }

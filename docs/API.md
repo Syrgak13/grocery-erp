@@ -367,7 +367,9 @@ RFC 9457 Problem Details (`application/problem+json`) с расширениям�
 | GET | `/expiry/saved?from=&to=` | O | «Сохранено от просрочки» (FR-186), с формулой |
 | POST | `/expiry/recalculate` | O | Пересчёт по запросу (FR-144), не чаще 1 раза в минуту |
 
-`RiskBatchResponse` (OWNER): `batchId`, `batchNumber`, `product {id, name, unit}`, `expiryDate`, `sellDays`, `qtyOnHand`, `expectedSold`, `riskQty`, `level`, `valueAtCost`, `valueAtRetail`, `recommendedAction`, `explanation { code, params }`. STAFF — без `valueAtCost`, `valueAtRetail`.
+`RiskBatch` (OWNER): `batchId`, `batchNumber`, `product {id, name, unit}`, `expiryDate`, `daysLeft`, `sellDays`, `qtyOnHand`, `expectedSold`, `riskQty`, `level`, `group`, `blocked`, `markedDown`, `dailyDemand`, `lowData`, `avgCost`, `price`, `valueAtCost`, `valueAtRetail`, `recommendedActions[]`, `explanation { code, params }` (коды `EXPIRED`, `BLOCKED`, `NO_SALES`, `AT_RISK`, `NO_RISK`). STAFF — без `avgCost`, `price`, `valueAtCost`, `valueAtRetail` и денег в `params` (D-062).
+
+Уточнения Sprint 8 (D-062): `POST /expiry/actions` доступен всем ролям, право проверяется по действию (`MOVE_FRONT` — все, `WRITE_OFF` — `stock.writeoff`, `MARKDOWN` и `RETURN_TO_SUPPLIER` — OWNER); тело `{ batchId, action, linkedDocType?, linkedDocId?, comment? }`; 201 — новая отметка, 200 — уже была. Ошибки: 422 `EXPIRY_ACTION_LINK_INVALID`, 422 `EXPIRY_MARKDOWN_MISSING`, 429 `RATE_LIMITED` у `/expiry/recalculate`.
 
 ### 5.10. Пополнение (`replenishment`)
 

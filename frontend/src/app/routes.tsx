@@ -39,6 +39,7 @@ export const routes: RouteObject[] = [
           { path: '/pos', lazy: async () => ({ Component: (await import('@/features/sales/PosPage')).PosPage }) },
           { path: '/sales', lazy: async () => ({ Component: (await import('@/features/sales/SalesListPage')).SalesListPage }) },
           { path: '/sales/:id', lazy: async () => ({ Component: (await import('@/features/sales/SaleDetailPage')).SaleDetailPage }) },
+          { path: '/expiry', lazy: async () => ({ Component: (await import('@/features/expiry/ExpiryPage')).ExpiryPage }) },
           { path: '/returns', lazy: async () => ({ Component: (await import('@/features/returns/ReturnsPage')).ReturnsPage }) },
           { path: '/returns/new', lazy: async () => ({ Component: (await import('@/features/returns/NewReturnPage')).NewReturnPage }) },
           { path: '/returns/:id', lazy: async () => ({ Component: (await import('@/features/returns/ReturnDetailPage')).ReturnDetailPage }) },

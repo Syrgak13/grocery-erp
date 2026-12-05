@@ -30,4 +30,10 @@ public class SalesFiguresService implements SalesFigures {
                              Map<Long, Long> categoryOfProduct) {
         return queries.grouped(storeId, from, to, grouping, categoryOfProduct);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<BatchSale> batchSales(long storeId, java.util.Collection<Long> batchIds, LocalDate from, LocalDate to) {
+        return batchIds.isEmpty() ? List.of() : queries.batchSales(storeId, batchIds, from, to);
+    }
 }

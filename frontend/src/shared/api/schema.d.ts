@@ -701,6 +701,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/expiry/recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Пересчитать сейчас и записать переходы в CRITICAL/HIGH; не чаще раза в минуту (FR-144) */
+        post: operations["recalculate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expiry/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Центр действий: рекомендации по партиям и выполненные отметки (FR-142); STAFF — «выложить вперёд», списание — с правом stock.writeoff */
+        get: operations["actions"];
+        put?: never;
+        /** Отметить действие выполненным: 201 — новая отметка, 200 — уже была (FR-143). Уценка и возврат поставщику — OWNER, списание — с правом stock.writeoff */
+        post: operations["mark"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/expenses": {
         parameters: {
             query?: never;
@@ -1258,6 +1293,74 @@ export interface paths {
         };
         /** Журнал движений, новые сверху; STAFF — без стоимостей (FR-071, FR-074) */
         get: operations["movements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expiry/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** «Сохранено от просрочки» за период — оценка с формулой (FR-186, BR-167) */
+        get: operations["saved"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expiry/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Оценка риска партий с объяснением; фильтры level и categoryId (0 — без категории) (FR-181–FR-185) */
+        get: operations["risk"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expiry/risk/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Сумма под риском по уровням, число истёкших партий — для панели (FR-172) */
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expiry/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Списки сроков: истёкшие, истекают сегодня, до порогов T1, T2, T3 (FR-141, FR-146) */
+        get: operations["batches_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2405,6 +2508,45 @@ export interface components {
             importNumber?: number;
             dryRun?: boolean;
         };
+        RecalculateResponse: {
+            /** Format: date-time */
+            recalculatedAt?: string;
+            /** Format: int32 */
+            newEvents?: number;
+        };
+        ExpiryActionRequest: {
+            /** Format: int64 */
+            batchId?: number;
+            /** @enum {string} */
+            action?: "WRITE_OFF" | "MARKDOWN" | "MOVE_FRONT" | "RETURN_TO_SUPPLIER";
+            /** @enum {string|null} */
+            linkedDocType?: "WRITE_OFF" | null;
+            /** Format: int64 */
+            linkedDocId?: number | null;
+            comment?: string | null;
+        };
+        ExpiryActionDone: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            batchId?: number;
+            /** @enum {string} */
+            action?: "WRITE_OFF" | "MARKDOWN" | "MOVE_FRONT" | "RETURN_TO_SUPPLIER";
+            /** @enum {string} */
+            levelAtAction?: "EXPIRED" | "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
+            /** Format: date-time */
+            doneAt?: string;
+            doneBy?: components["schemas"]["ExpiryActionUser"];
+            linkedDocType?: string | null;
+            /** Format: int64 */
+            linkedDocId?: number | null;
+            comment?: string | null;
+        };
+        ExpiryActionUser: {
+            /** Format: int64 */
+            id?: number;
+            fullName?: string;
+        };
         CategoryRequest: {
             /** Format: int64 */
             parentId?: number;
@@ -2938,6 +3080,177 @@ export interface components {
             totalItems?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        SavedResponse: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            /** @example 160.00 */
+            total?: string;
+            rows?: components["schemas"]["SavedRow"][];
+        };
+        SavedRow: {
+            /** Format: int64 */
+            batchId?: number;
+            /** Format: int64 */
+            batchNumber?: number;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            unit?: string;
+            /** @enum {string} */
+            level?: "EXPIRED" | "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
+            /** Format: date */
+            eventDate?: string;
+            /** @example 4.000 */
+            riskQtyAtEvent?: string;
+            /** @example 5.000 */
+            soldAfter?: string;
+            /** @example 4.000 */
+            counted?: string;
+            /** @example 160.00 */
+            saved?: string;
+        };
+        ExpiryThresholds: {
+            /** Format: int32 */
+            t1Days?: number;
+            /** Format: int32 */
+            t2Days?: number;
+            /** Format: int32 */
+            t3Days?: number;
+            /** Format: int32 */
+            windowDays?: number;
+            blockOnExpiryDay?: boolean;
+        };
+        RiskBatchOwner: {
+            /** Format: int64 */
+            batchId?: number;
+            /** Format: int64 */
+            batchNumber?: number;
+            product?: components["schemas"]["RiskProduct"];
+            /** Format: date */
+            expiryDate?: string;
+            /** Format: int32 */
+            daysLeft?: number;
+            /** Format: int32 */
+            sellDays?: number;
+            /** @example 10.000 */
+            qtyOnHand?: string;
+            /** @example 6.000 */
+            expectedSold?: string;
+            /** @example 4.000 */
+            riskQty?: string;
+            /** @enum {string} */
+            level?: "EXPIRED" | "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
+            /** @enum {string|null} */
+            group?: "EXPIRED" | "TODAY" | "CRITICAL" | "HIGH" | "MEDIUM" | null;
+            blocked?: boolean;
+            markedDown?: boolean;
+            /** @example 1.5000 */
+            dailyDemand?: string;
+            lowData?: boolean;
+            recommendedActions?: ("WRITE_OFF" | "MARKDOWN" | "MOVE_FRONT" | "RETURN_TO_SUPPLIER")[];
+            explanation?: components["schemas"]["RiskExplanation"];
+            /** @example 40.0000 */
+            avgCost?: string;
+            /** @example 55.00 */
+            price?: string;
+            /** @example 160.00 */
+            valueAtCost?: string;
+            /** @example 220.00 */
+            valueAtRetail?: string;
+        };
+        RiskBatchStaff: {
+            /** Format: int64 */
+            batchId?: number;
+            /** Format: int64 */
+            batchNumber?: number;
+            product?: components["schemas"]["RiskProduct"];
+            /** Format: date */
+            expiryDate?: string;
+            /** Format: int32 */
+            daysLeft?: number;
+            /** Format: int32 */
+            sellDays?: number;
+            /** @example 10.000 */
+            qtyOnHand?: string;
+            /** @example 6.000 */
+            expectedSold?: string;
+            /** @example 4.000 */
+            riskQty?: string;
+            /** @enum {string} */
+            level?: "EXPIRED" | "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
+            /** @enum {string|null} */
+            group?: "EXPIRED" | "TODAY" | "CRITICAL" | "HIGH" | "MEDIUM" | null;
+            blocked?: boolean;
+            markedDown?: boolean;
+            /** @example 1.5000 */
+            dailyDemand?: string;
+            lowData?: boolean;
+            recommendedActions?: ("WRITE_OFF" | "MARKDOWN" | "MOVE_FRONT" | "RETURN_TO_SUPPLIER")[];
+            explanation?: components["schemas"]["RiskExplanation"];
+        };
+        RiskBatchView: components["schemas"]["RiskBatchOwner"] | components["schemas"]["RiskBatchStaff"];
+        RiskExplanation: {
+            code?: string;
+            params?: {
+                [key: string]: string;
+            };
+        };
+        RiskProduct: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            unit?: string;
+        };
+        RiskResponse: {
+            /** Format: date */
+            today?: string;
+            thresholds?: components["schemas"]["ExpiryThresholds"];
+            batches?: components["schemas"]["RiskBatchView"][];
+        };
+        RiskLevelTotal: {
+            /** @enum {string} */
+            level?: "EXPIRED" | "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
+            /** Format: int32 */
+            batchCount?: number;
+            /** @example 160.00 */
+            valueAtCost?: string;
+            /** @example 220.00 */
+            valueAtRetail?: string;
+        };
+        RiskSummaryResponse: {
+            /** Format: date */
+            today?: string;
+            levels?: components["schemas"]["RiskLevelTotal"][];
+            /** @example 480.00 */
+            atRiskValueAtCost?: string;
+            /** Format: int32 */
+            expiredBatchCount?: number;
+            /** Format: int32 */
+            todayBatchCount?: number;
+        };
+        ExpiryGroupView: {
+            /** @enum {string} */
+            group?: "EXPIRED" | "TODAY" | "CRITICAL" | "HIGH" | "MEDIUM";
+            batches?: components["schemas"]["RiskBatchView"][];
+        };
+        ExpiryListsResponse: {
+            /** Format: date */
+            today?: string;
+            thresholds?: components["schemas"]["ExpiryThresholds"];
+            groups?: components["schemas"]["ExpiryGroupView"][];
+        };
+        ExpiryActionItem: {
+            batch?: components["schemas"]["RiskBatchView"];
+            availableActions?: ("WRITE_OFF" | "MARKDOWN" | "MOVE_FRONT" | "RETURN_TO_SUPPLIER")[];
+            done?: components["schemas"]["ExpiryActionDone"][];
+        };
+        ExpiryActionsResponse: {
+            /** Format: date */
+            today?: string;
+            items?: components["schemas"]["ExpiryActionItem"][];
         };
         ExpenseCategoryTotal: {
             /** Format: int64 */
@@ -4379,6 +4692,70 @@ export interface operations {
             };
         };
     };
+    recalculate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecalculateResponse"];
+                };
+            };
+        };
+    };
+    actions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpiryActionsResponse"];
+                };
+            };
+        };
+    };
+    mark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ExpiryActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpiryActionDone"];
+                };
+            };
+        };
+    };
     list_8: {
         parameters: {
             query?: {
@@ -5199,6 +5576,92 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseMovementView"];
+                };
+            };
+        };
+    };
+    saved: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SavedResponse"];
+                };
+            };
+        };
+    };
+    risk: {
+        parameters: {
+            query?: {
+                level?: "EXPIRED" | "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
+                categoryId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiskResponse"];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiskSummaryResponse"];
+                };
+            };
+        };
+    };
+    batches_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpiryListsResponse"];
                 };
             };
         };
