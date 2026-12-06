@@ -190,6 +190,7 @@ function SalesWidgets() {
   if (query.isError) return <Alert variant="danger">{problemText(problemOf(query.error))}</Alert>
   const data = query.data
   const max = data.monthDays.reduce((top, day) => (new Big(day.salesRevenue).gt(top) ? new Big(day.salesRevenue) : top), new Big(0))
+  const best = max.gt(0) ? data.monthDays.find((day) => new Big(day.salesRevenue).eq(max)) : undefined
   return (
     <section className="flex flex-col gap-3" aria-label={t('dashboard.title')}>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -215,16 +216,32 @@ function SalesWidgets() {
       </div>
       {data.monthDays.length > 0 && (
         <Card>
-          <CardContent className="flex flex-col gap-1 pt-4">
-            <h2 className="text-sm font-semibold">{t('dashboard.byDay')}</h2>
-            <ul className="flex flex-col gap-1 text-sm">
+          <CardContent className="flex flex-col gap-4 pt-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-base font-bold">{t('dashboard.byDay')}</h2>
+              {best && (
+                <p className="text-sm text-muted-foreground">
+                  {t('dashboard.bestDay', { date: formatBusinessDate(best.date), value: formatAmount(best.salesRevenue) })}
+                </p>
+              )}
+            </div>
+            {/* Столбцы по дням; самый выручный день — насыщенным цветом. Сумма и дата — для экранного диктора. */}
+            <ul className="flex h-48 justify-around gap-1 sm:gap-1.5">
               {data.monthDays.map((day) => {
-                const width = max.gt(0) ? new Big(day.salesRevenue).div(max).times(100).toFixed(1) : '0'
+                const revenue = new Big(day.salesRevenue)
+                const height = max.gt(0) ? revenue.div(max).times(100).toFixed(1) : '0'
+                const top = max.gt(0) && revenue.eq(max)
                 return (
-                  <li key={day.date} className="grid grid-cols-[5.5rem_1fr_6.5rem] items-center gap-2">
-                    <span className="tabular-nums">{formatBusinessDate(day.date)}</span>
-                    <span className="h-2.5 rounded-full bg-primary" style={{ width: `${width}%` }} aria-hidden="true" />
-                    <span className="text-right tabular-nums">{formatAmount(day.salesRevenue)}</span>
+                  <li key={day.date} className="flex min-w-0 max-w-16 flex-1 flex-col items-center gap-1.5">
+                    <span className="flex w-full flex-1 items-end" aria-hidden="true">
+                      <span className={top ? 'w-full rounded-t-md bg-primary' : 'w-full rounded-t-md bg-primary/35'} style={{ height: `${height}%` }} />
+                    </span>
+                    <span className="text-[11px] leading-none text-muted-foreground tabular-nums" aria-hidden="true">
+                      {Number(day.date.slice(8, 10))}
+                    </span>
+                    <span className="sr-only">
+                      {formatBusinessDate(day.date)} {formatAmount(day.salesRevenue)}
+                    </span>
                   </li>
                 )
               })}

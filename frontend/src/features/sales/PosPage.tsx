@@ -227,9 +227,10 @@ export function PosPage() {
           />
         </div>
         <div className="flex flex-col gap-4">
-          <Card>
-            <CardContent className="flex flex-col gap-3 pt-4">
-              <p className="text-sm text-muted-foreground">{t('pos.summaryLines', { count: cart.lines.length })}</p>
+          {/* Итог чека — тёмная панель с лаймовой суммой и кнопкой оплаты (D-066) */}
+          <Card className="border-sidebar bg-sidebar text-white">
+            <CardContent className="flex flex-col gap-3 pt-5">
+              <p className="text-sm text-sidebar-foreground">{t('pos.summaryLines', { count: cart.lines.length })}</p>
               <div className="flex justify-between text-sm">
                 <span>{t('pos.gross')}</span>
                 <span className="tabular-nums">{fresh ? formatMoney(fresh.grossAmount) : t('pos.preliminary')}</span>
@@ -240,22 +241,22 @@ export function PosPage() {
               </div>
               <div className="flex items-baseline justify-between">
                 <span className="font-semibold">{t('pos.toPay')}</span>
-                <span className="text-4xl font-extrabold tracking-tight text-primary tabular-nums" data-testid="pos-total">
+                <span className="text-4xl font-extrabold tracking-tight text-accent tabular-nums" data-testid="pos-total">
                   {formatMoney(displayTotal)}
                 </span>
               </div>
               {!fresh && cart.lines.length > 0 && !quoteProblem && (
-                <p className="text-right text-xs text-muted-foreground">{t('pos.recalculating')}</p>
+                <p className="text-right text-xs text-sidebar-foreground">{t('pos.recalculating')}</p>
               )}
               <ReceiptDiscount cart={cart} locked={locked} onChange={setCart} />
-              {staffLimit && <p className="text-xs text-muted-foreground">{t('pos.limit', { limit: staffLimit })}</p>}
+              {staffLimit && <p className="text-xs text-sidebar-foreground">{t('pos.limit', { limit: staffLimit })}</p>}
               {quoteProblem && errorLine === null && <Alert variant="danger">{problemText(quoteProblem)}</Alert>}
-              <Button size="lg" className="h-16 rounded-xl text-lg font-bold" disabled={!canPay} onClick={() => setPaying(true)}>
+              <Button size="lg" className="h-16 rounded-xl bg-accent text-lg font-bold text-accent-foreground hover:bg-accent/85" disabled={!canPay} onClick={() => setPaying(true)}>
                 {t('pos.pay')} <span className="text-xs font-normal">{t('pos.payHint')}</span>
               </Button>
-              {quoteProblem && <p className="text-center text-xs text-muted-foreground">{t('pos.fixLines')}</p>}
+              {quoteProblem && <p className="text-center text-xs text-sidebar-foreground">{t('pos.fixLines')}</p>}
               {cart.lines.length > 0 && !locked && (
-                <Button variant="ghost" onClick={() => setCart(EMPTY_CART)}>
+                <Button variant="ghost" className="text-white hover:bg-sidebar-hover hover:text-white" onClick={() => setCart(EMPTY_CART)}>
                   {t('pos.clear')}
                 </Button>
               )}

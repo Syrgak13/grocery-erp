@@ -93,7 +93,8 @@
     "vsLastWeek": "{{change}} % к прошлой неделе ({{value}})",
     "monthHint": "Чеков: {{count}} · прибыль {{profit}}",
     "byDay": "Выручка по дням месяца",
-    "returnsToday": "Возвраты {{value}} · чистая выручка {{net}}"
+    "returnsToday": "Возвраты {{value}} · чистая выручка {{net}}",
+    "bestDay": "Лучший день — {{date}}: {{value}} сом"
   },
   "staff": {
     "mySales": "Мои продажи сегодня",
