@@ -252,7 +252,7 @@ export function PosPage() {
                 <p className="text-right text-xs text-muted-foreground">{t('pos.recalculating')}</p>
               )}
               <ReceiptDiscount cart={cart} locked={locked} onChange={setCart} />
-              {staffLimit && <p className="text-xs text-muted-foreground">{t('pos.limit', { limit: staffLimit })}</p>}
+              {staffLimit && <p className="text-xs text-muted-foreground">{t('pos.limit', { limit: formatAmount(staffLimit) })}</p>}
               {quoteProblem && errorLine === null && <Alert variant="danger">{problemText(quoteProblem)}</Alert>}
               <Button size="lg" className="h-16 rounded-xl text-lg font-bold" disabled={!canPay} onClick={() => setPaying(true)}>
                 {t('pos.pay')} <span className="text-xs font-normal">{t('pos.payHint')}</span>
