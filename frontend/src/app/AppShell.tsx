@@ -147,7 +147,7 @@ export function AppShell() {
   const navLink = ({ isActive }: { isActive: boolean }) =>
     cn(
       'flex items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold',
-      isActive ? 'bg-accent text-accent-foreground' : 'text-sidebar-foreground hover:bg-sidebar-hover hover:text-white',
+      isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
     )
 
   return (
@@ -155,34 +155,30 @@ export function AppShell() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2">
         {t('shell.skipToContent')}
       </a>
-      {/* На широком экране логотип стоит над тёмным меню и продолжает его колонку */}
-      <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b bg-card pr-4 md:border-b-0 md:bg-background md:pr-8">
-        <div className="flex h-full min-w-0 items-center gap-3">
-          <Link
-            to="/"
-            className="flex h-full shrink-0 items-center gap-2.5 pl-4 text-lg font-extrabold tracking-tight text-foreground md:w-60 md:bg-sidebar md:px-5 md:text-white"
-          >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-accent text-accent-foreground" aria-hidden="true">
+      <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b bg-card px-4 md:px-6">
+        <div className="flex min-w-0 items-center gap-4">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 text-lg font-extrabold tracking-tight text-foreground">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground" aria-hidden="true">
               <ShoppingBasket className="size-5" />
             </span>
             {t('app.name')}
           </Link>
-          <span className="truncate text-sm font-semibold text-muted-foreground md:pl-5">{user.store.name}</span>
+          <span className="truncate text-sm font-semibold text-muted-foreground">{user.store.name}</span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="hidden rounded-full border bg-card px-3 py-1.5 text-sm text-muted-foreground sm:inline">
+          <span className="hidden rounded-full bg-muted px-3 py-1.5 text-sm font-medium text-muted-foreground sm:inline">
             {t('shell.businessDate', { date: formatBusinessDate(user.businessDate) })}
           </span>
           <ProfileMenu fullName={user.fullName} role={t(`roles.${user.role}`)} onLogout={() => void logout()} onLogoutAll={() => void logout(true)} />
         </div>
       </header>
       <div className="flex flex-1 flex-col md:flex-row">
-        <nav aria-label={t('nav.label')} className="bg-sidebar md:w-60 md:shrink-0">
-          <div className="flex gap-1 overflow-x-auto p-2 md:sticky md:top-16 md:max-h-[calc(100vh-4rem)] md:flex-col md:gap-4 md:overflow-y-auto md:px-3 md:pb-6 md:pt-2">
+        <nav aria-label={t('nav.label')} className="border-b bg-card md:w-60 md:shrink-0 md:border-b-0 md:border-r">
+          <div className="flex gap-1 overflow-x-auto p-2 md:sticky md:top-16 md:max-h-[calc(100vh-4rem)] md:flex-col md:gap-4 md:overflow-y-auto md:px-3 md:py-4">
             {groups.map((group) => (
               <div key={group.items[0]?.to} className="flex gap-1 md:flex-col">
                 {group.label && (
-                  <p className="hidden px-3 pb-1 text-xs font-bold uppercase tracking-wider text-sidebar-foreground md:block">{group.label}</p>
+                  <p className="hidden px-3 pb-1 text-xs font-bold uppercase tracking-wider text-subtle-foreground md:block">{group.label}</p>
                 )}
                 <ul className="flex gap-1 md:flex-col" aria-label={group.label}>
                   {group.items.map((item) => (

@@ -10,6 +10,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+        // Лаймовый акцент «Свежего рынка» (D-066): тёмный текст 13,8:1
+        accent: 'bg-accent text-accent-foreground hover:bg-accent/85',
         destructive: 'bg-destructive text-destructive-foreground hover:bg-danger-fg',
         outline: 'border border-input bg-card hover:bg-muted',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-border',

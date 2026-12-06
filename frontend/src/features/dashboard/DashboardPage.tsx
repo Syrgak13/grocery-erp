@@ -52,7 +52,7 @@ export function DashboardPage() {
   }
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={t('placeholder.dashboardTitle')} description={t('placeholder.dashboardDescription')} />
+      <PageHeader title={t('placeholder.dashboardTitle')} description={t('placeholder.dashboardDescription')} actions={<NewPurchaseButton />} />
       <ReconciliationBanner />
       <SalesWidgets />
       <div className="grid gap-4 md:grid-cols-2">
@@ -81,6 +81,16 @@ export function DashboardPage() {
         </Card>
       </div>
     </div>
+  )
+}
+
+/** Лаймовая кнопка быстрого действия в шапке панели, как «Новый приход» в макете (D-066). */
+function NewPurchaseButton() {
+  const { t } = useTranslation('purchases')
+  return (
+    <Button asChild variant="accent">
+      <Link to="/purchases/new">{t('list.add')}</Link>
+    </Button>
   )
 }
 
@@ -194,7 +204,7 @@ function SalesWidgets() {
   return (
     <section className="flex flex-col gap-3" aria-label={t('dashboard.title')}>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Widget title={t('dashboard.revenueToday')} value={formatMoney(data.today.salesRevenue)} testId="dash-revenue-today">
+        <Widget title={t('dashboard.revenueToday')} value={formatMoney(data.today.salesRevenue)} testId="dash-revenue-today" highlight>
           <Compare current={data.today.salesRevenue} previous={data.sameDayLastWeek.salesRevenue} />
           {new Big(data.today.returns).gt(0) && (
             <p className="text-sm text-muted-foreground" data-testid={DASH_RETURNS_TEST_ID}>
@@ -210,7 +220,7 @@ function SalesWidgets() {
         <Widget title={t('dashboard.profitToday')} value={formatMoney(data.today.grossProfit)}>
           <Compare current={data.today.grossProfit} previous={data.sameDayLastWeek.grossProfit} />
         </Widget>
-        <Widget title={t('dashboard.month')} value={formatMoney(data.monthToDate.salesRevenue)} highlight>
+        <Widget title={t('dashboard.month')} value={formatMoney(data.monthToDate.salesRevenue)}>
           <MonthHint figures={data.monthToDate} />
         </Widget>
       </div>
@@ -234,7 +244,7 @@ function SalesWidgets() {
                 return (
                   <li key={day.date} className="flex min-w-0 max-w-16 flex-1 flex-col items-center gap-1.5">
                     <span className="flex w-full flex-1 items-end" aria-hidden="true">
-                      <span className={top ? 'w-full rounded-t-md bg-primary' : 'w-full rounded-t-md bg-primary/35'} style={{ height: `${height}%` }} />
+                      <span className={top ? 'w-full rounded-t-lg bg-primary' : 'w-full rounded-t-lg bg-primary/15'} style={{ height: `${height}%` }} />
                     </span>
                     <span className="text-[11px] leading-none text-muted-foreground tabular-nums" aria-hidden="true">
                       {Number(day.date.slice(8, 10))}

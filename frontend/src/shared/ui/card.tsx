@@ -3,7 +3,7 @@ import { cn } from '@/shared/lib/cn'
 
 // Карточка shadcn/ui: белая поверхность, граница border, радиус lg.
 export function Card({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('rounded-2xl border border-border/70 bg-card text-card-foreground shadow-[0_1px_2px_rgba(14,26,20,0.05),0_8px_24px_rgba(14,26,20,0.06)]', className)} {...props} />
+  return <div className={cn('rounded-[20px] border border-border/70 bg-card text-card-foreground shadow-[0_1px_2px_rgba(14,26,20,0.05),0_8px_24px_rgba(14,26,20,0.06)]', className)} {...props} />
 }
 
 export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
