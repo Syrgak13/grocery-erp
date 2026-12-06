@@ -46,7 +46,10 @@
   --info-icon: #0369a1;
   --neutral-fg: #34443a;
   --neutral-bg: #e9eee5;
-  --radius: 0.75rem;
+  --radius: 0.875rem;
+  --sidebar: #0f2a1e;
+  --sidebar-foreground: #b9ccbf;
+  --sidebar-hover: #1a3a2b;
 }
 
 @theme inline {
@@ -91,6 +94,9 @@
   --color-info-icon: var(--info-icon);
   --color-neutral-fg: var(--neutral-fg);
   --color-neutral-bg: var(--neutral-bg);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-hover: var(--sidebar-hover);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -108,6 +114,11 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
   }
 }
 

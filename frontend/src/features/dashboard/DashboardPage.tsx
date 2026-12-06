@@ -209,7 +209,7 @@ function SalesWidgets() {
         <Widget title={t('dashboard.profitToday')} value={formatMoney(data.today.grossProfit)}>
           <Compare current={data.today.grossProfit} previous={data.sameDayLastWeek.grossProfit} />
         </Widget>
-        <Widget title={t('dashboard.month')} value={formatMoney(data.monthToDate.salesRevenue)}>
+        <Widget title={t('dashboard.month')} value={formatMoney(data.monthToDate.salesRevenue)} highlight>
           <MonthHint figures={data.monthToDate} />
         </Widget>
       </div>
@@ -223,7 +223,7 @@ function SalesWidgets() {
                 return (
                   <li key={day.date} className="grid grid-cols-[5.5rem_1fr_6.5rem] items-center gap-2">
                     <span className="tabular-nums">{formatBusinessDate(day.date)}</span>
-                    <span className="h-2 rounded bg-primary/70" style={{ width: `${width}%` }} aria-hidden="true" />
+                    <span className="h-2.5 rounded-full bg-primary" style={{ width: `${width}%` }} aria-hidden="true" />
                     <span className="text-right tabular-nums">{formatAmount(day.salesRevenue)}</span>
                   </li>
                 )
@@ -237,12 +237,13 @@ function SalesWidgets() {
   )
 }
 
-function Widget({ title, value, testId, children }: { title: string; value: string; testId?: string; children: ReactNode }) {
+function Widget({ title, value, testId, highlight, children }: { title: string; value: string; testId?: string; highlight?: boolean; children: ReactNode }) {
+  // Акцентная карточка: основной цвет, весь текст белый (контраст 5,39:1)
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-1 pt-4">
-        <p className="text-sm text-muted-foreground">{title}</p>
-        <p className="text-2xl font-semibold tabular-nums" data-testid={testId}>
+    <Card className={highlight ? 'border-primary bg-primary text-primary-foreground [&_p]:text-primary-foreground' : undefined}>
+      <CardContent className="flex flex-col gap-1 pt-5">
+        <p className="text-sm font-medium text-muted-foreground">{title}</p>
+        <p className="text-3xl font-extrabold tracking-tight tabular-nums" data-testid={testId}>
           {value}
         </p>
         {children}

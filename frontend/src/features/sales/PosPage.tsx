@@ -240,7 +240,7 @@ export function PosPage() {
               </div>
               <div className="flex items-baseline justify-between">
                 <span className="font-semibold">{t('pos.toPay')}</span>
-                <span className="text-3xl font-bold tabular-nums" data-testid="pos-total">
+                <span className="text-4xl font-extrabold tracking-tight text-primary tabular-nums" data-testid="pos-total">
                   {formatMoney(displayTotal)}
                 </span>
               </div>
@@ -250,7 +250,7 @@ export function PosPage() {
               <ReceiptDiscount cart={cart} locked={locked} onChange={setCart} />
               {staffLimit && <p className="text-xs text-muted-foreground">{t('pos.limit', { limit: staffLimit })}</p>}
               {quoteProblem && errorLine === null && <Alert variant="danger">{problemText(quoteProblem)}</Alert>}
-              <Button size="lg" className="h-16 text-lg" disabled={!canPay} onClick={() => setPaying(true)}>
+              <Button size="lg" className="h-16 rounded-xl text-lg font-bold" disabled={!canPay} onClick={() => setPaying(true)}>
                 {t('pos.pay')} <span className="text-xs font-normal">{t('pos.payHint')}</span>
               </Button>
               {quoteProblem && <p className="text-center text-xs text-muted-foreground">{t('pos.fixLines')}</p>}

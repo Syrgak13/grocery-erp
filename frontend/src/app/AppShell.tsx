@@ -102,8 +102,8 @@ export function AppShell() {
 
   const navLink = ({ isActive }: { isActive: boolean }) =>
     cn(
-      'flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors',
-      isActive ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+      'flex items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-semibold',
+      isActive ? 'bg-accent text-accent-foreground' : 'text-sidebar-foreground hover:bg-sidebar-hover hover:text-white',
     )
 
   return (
@@ -111,9 +111,12 @@ export function AppShell() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2">
         {t('shell.skipToContent')}
       </a>
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-4 border-b bg-card px-4">
+      <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b bg-card px-4 md:px-6">
         <div className="flex min-w-0 items-center gap-3">
-          <Link to="/" className="font-semibold text-primary">
+          <Link to="/" className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-foreground">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground" aria-hidden="true">
+              <ShoppingBasket className="size-5" />
+            </span>
             {t('app.name')}
           </Link>
           <span className="truncate text-sm text-muted-foreground">{user.store.name}</span>
@@ -126,8 +129,8 @@ export function AppShell() {
         </div>
       </header>
       <div className="flex flex-1 flex-col md:flex-row">
-        <nav aria-label={t('nav.label')} className="border-b bg-card md:w-56 md:border-b-0 md:border-r">
-          <ul className="flex gap-1 overflow-x-auto p-2 md:flex-col">
+        <nav aria-label={t('nav.label')} className="bg-sidebar md:w-60">
+          <ul className="flex gap-1 overflow-x-auto p-2 md:flex-col md:p-3">
             {items.map((item) => (
               <li key={item.to}>
                 <NavLink to={item.to} className={navLink}>
@@ -138,7 +141,7 @@ export function AppShell() {
             ))}
           </ul>
         </nav>
-        <main id="main" tabIndex={-1} className="flex-1 p-4 md:p-6">
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-4 md:p-8">
           <Outlet />
         </main>
       </div>
