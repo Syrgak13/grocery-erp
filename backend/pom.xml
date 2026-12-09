@@ -24,7 +24,7 @@
         <archunit.version>1.5.1</archunit.version>
         <bouncycastle.version>1.87</bouncycastle.version>
         <!-- 8.23.0 is younger than 14 days (CLAUDE.md); move after 06.12.2026 -->
-        <bucket4j.version>8.22.0</bucket4j.version>
+        <bucket4j.version>8.23.0</bucket4j.version>
         <!-- -Dopenapi.update=true rewrites docs/api/openapi.json -->
         <openapi.update>false</openapi.update>
     </properties>
