@@ -132,6 +132,30 @@ describe('P03b product form', () => {
     expect(sent).toMatchObject({ retailPrice: '100.00', version: 3, unit: 'PCS', shelfLifeDays: 7 })
   })
 
+  it('FR-022: edit form keeps the category when categories load after the product', async () => {
+    let sent: Record<string, unknown> = {}
+    let releaseCategories = () => {}
+    const categoriesLoaded = new Promise<void>((resolve) => (releaseCategories = resolve))
+    server.use(
+      http.get(`${API}/products/101`, () => HttpResponse.json(product({ category: { id: 6, name: 'Кефир' } }))),
+      http.get(`${API}/categories`, async () => {
+        await categoriesLoaded
+        return HttpResponse.json([category(), category({ id: 6, parentId: 5, name: 'Кефир' })])
+      }),
+      http.put(`${API}/products/101`, async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json(product({ category: { id: 6, name: 'Кефир' } }))
+      }),
+    )
+    renderApp('/catalog/products/101/edit')
+    const select = await screen.findByLabelText(/Категория/)
+    releaseCategories()
+    expect(await screen.findByRole('option', { name: 'Молочные / Кефир' })).toBeInTheDocument()
+    expect(select).toHaveDisplayValue('Молочные / Кефир')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Сохранить' }))
+    await vi.waitFor(() => expect(sent).toMatchObject({ categoryId: 6 }))
+  })
+
   it('staff opening the form gets the forbidden state', async () => {
     server.use(http.post(`${API}/auth/refresh`, () => HttpResponse.json(session(staff))))
     renderApp('/catalog/products/new')

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, X } from 'lucide-react'
 import { useId, type ComponentProps, type ReactNode } from 'react'
-import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { Controller, useFieldArray, useForm, useWatch, type Control } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '@/shared/api/client'
@@ -132,14 +132,7 @@ function ProductForm({ product }: { product: ProductView | null }) {
           <Input autoComplete="off" maxLength={200} {...form.register('name')} />
         </FormField>
         <FormField label={t('form.category')} optional={t('form.optional')} error={errors.categoryId?.message}>
-          <select className={SELECT_CLASS} {...form.register('categoryId')}>
-            <option value="">{t('form.noCategory')}</option>
-            {categoryOptions(categories.data ?? []).map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <CategorySelect control={form.control} noneLabel={t('form.noCategory')} options={categoryOptions(categories.data ?? [])} />
         </FormField>
         <FormField label={t('form.unit')} error={errors.unit?.message} hint={unitLocked ? t('form.unitLocked') : undefined}>
           {unitLocked ? (
@@ -252,5 +245,34 @@ function UnitSelect(props: ComponentProps<'select'>) {
         </option>
       ))}
     </select>
+  )
+}
+
+interface CategorySelectProps extends Omit<ComponentProps<'select'>, 'children' | 'value' | 'onChange' | 'onBlur' | 'name'> {
+  control: Control<ProductFormValues>
+  noneLabel: string
+  options: { id: number; label: string }[]
+}
+
+/**
+ * Управляемый выбор категории. Категории загружаются позже товара: у неуправляемого select
+ * значение сбрасывалось в «Без категории», и при сохранении категория товара терялась.
+ */
+function CategorySelect({ control, noneLabel, options, ...props }: CategorySelectProps) {
+  return (
+    <Controller
+      control={control}
+      name="categoryId"
+      render={({ field }) => (
+        <select className={SELECT_CLASS} {...props} {...field}>
+          <option value="">{noneLabel}</option>
+          {options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      )}
+    />
   )
 }
