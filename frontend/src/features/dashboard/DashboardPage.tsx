@@ -52,7 +52,7 @@ export function DashboardPage() {
   }
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={t('placeholder.dashboardTitle')} description={t('placeholder.dashboardDescription')} />
+      <PageHeader title={t('placeholder.dashboardTitle')} description={t('placeholder.dashboardDescription')} actions={<NewPurchaseButton />} />
       <ReconciliationBanner />
       <SalesWidgets />
       <div className="grid gap-4 md:grid-cols-2">
@@ -81,6 +81,16 @@ export function DashboardPage() {
         </Card>
       </div>
     </div>
+  )
+}
+
+/** Лаймовая кнопка быстрого действия в шапке панели, как «Новый приход» в макете (D-066). */
+function NewPurchaseButton() {
+  const { t } = useTranslation('purchases')
+  return (
+    <Button asChild variant="accent">
+      <Link to="/purchases/new">{t('list.add')}</Link>
+    </Button>
   )
 }
 
@@ -190,10 +200,11 @@ function SalesWidgets() {
   if (query.isError) return <Alert variant="danger">{problemText(problemOf(query.error))}</Alert>
   const data = query.data
   const max = data.monthDays.reduce((top, day) => (new Big(day.salesRevenue).gt(top) ? new Big(day.salesRevenue) : top), new Big(0))
+  const best = max.gt(0) ? data.monthDays.find((day) => new Big(day.salesRevenue).eq(max)) : undefined
   return (
     <section className="flex flex-col gap-3" aria-label={t('dashboard.title')}>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Widget title={t('dashboard.revenueToday')} value={formatMoney(data.today.salesRevenue)} testId="dash-revenue-today">
+        <Widget title={t('dashboard.revenueToday')} value={formatMoney(data.today.salesRevenue)} testId="dash-revenue-today" highlight>
           <Compare current={data.today.salesRevenue} previous={data.sameDayLastWeek.salesRevenue} />
           {new Big(data.today.returns).gt(0) && (
             <p className="text-sm text-muted-foreground" data-testid={DASH_RETURNS_TEST_ID}>
@@ -215,16 +226,32 @@ function SalesWidgets() {
       </div>
       {data.monthDays.length > 0 && (
         <Card>
-          <CardContent className="flex flex-col gap-1 pt-4">
-            <h2 className="text-sm font-semibold">{t('dashboard.byDay')}</h2>
-            <ul className="flex flex-col gap-1 text-sm">
+          <CardContent className="flex flex-col gap-4 pt-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-base font-bold">{t('dashboard.byDay')}</h2>
+              {best && (
+                <p className="text-sm text-muted-foreground">
+                  {t('dashboard.bestDay', { date: formatBusinessDate(best.date), value: formatAmount(best.salesRevenue) })}
+                </p>
+              )}
+            </div>
+            {/* Столбцы по дням; самый выручный день — насыщенным цветом. Сумма и дата — для экранного диктора. */}
+            <ul className="flex h-48 justify-around gap-1 sm:gap-1.5">
               {data.monthDays.map((day) => {
-                const width = max.gt(0) ? new Big(day.salesRevenue).div(max).times(100).toFixed(1) : '0'
+                const revenue = new Big(day.salesRevenue)
+                const height = max.gt(0) ? revenue.div(max).times(100).toFixed(1) : '0'
+                const top = max.gt(0) && revenue.eq(max)
                 return (
-                  <li key={day.date} className="grid grid-cols-[5.5rem_1fr_6.5rem] items-center gap-2">
-                    <span className="tabular-nums">{formatBusinessDate(day.date)}</span>
-                    <span className="h-2 rounded bg-primary/70" style={{ width: `${width}%` }} aria-hidden="true" />
-                    <span className="text-right tabular-nums">{formatAmount(day.salesRevenue)}</span>
+                  <li key={day.date} className="flex min-w-0 max-w-16 flex-1 flex-col items-center gap-1.5">
+                    <span className="flex w-full flex-1 items-end" aria-hidden="true">
+                      <span className={top ? 'w-full rounded-t-lg bg-primary' : 'w-full rounded-t-lg bg-primary/15'} style={{ height: `${height}%` }} />
+                    </span>
+                    <span className="text-[11px] leading-none text-muted-foreground tabular-nums" aria-hidden="true">
+                      {Number(day.date.slice(8, 10))}
+                    </span>
+                    <span className="sr-only">
+                      {formatBusinessDate(day.date)} {formatAmount(day.salesRevenue)}
+                    </span>
                   </li>
                 )
               })}
@@ -237,12 +264,13 @@ function SalesWidgets() {
   )
 }
 
-function Widget({ title, value, testId, children }: { title: string; value: string; testId?: string; children: ReactNode }) {
+function Widget({ title, value, testId, highlight, children }: { title: string; value: string; testId?: string; highlight?: boolean; children: ReactNode }) {
+  // Акцентная карточка: основной цвет, весь текст белый (контраст 5,39:1)
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-1 pt-4">
-        <p className="text-sm text-muted-foreground">{title}</p>
-        <p className="text-2xl font-semibold tabular-nums" data-testid={testId}>
+    <Card className={highlight ? 'border-primary bg-primary text-primary-foreground [&_p]:text-primary-foreground' : undefined}>
+      <CardContent className="flex flex-col gap-1 pt-5">
+        <p className="text-sm font-medium text-muted-foreground">{title}</p>
+        <p className="text-3xl font-extrabold tracking-tight tabular-nums" data-testid={testId}>
           {value}
         </p>
         {children}

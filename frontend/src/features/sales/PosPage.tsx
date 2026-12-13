@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Big from 'big.js'
-import { Minus, Plus, ScanBarcode, X } from 'lucide-react'
+import { Minus, Plus, ScanBarcode, Search, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { problemOf } from '@/shared/api/call'
@@ -227,10 +227,14 @@ export function PosPage() {
           />
         </div>
         <div className="flex flex-col gap-4">
+          {/* Чек как в макете «Свежий рынок» (D-066): пунктир между строками, крупный зелёный итог */}
           <Card>
-            <CardContent className="flex flex-col gap-3 pt-4">
-              <p className="text-sm text-muted-foreground">{t('pos.summaryLines', { count: cart.lines.length })}</p>
-              <div className="flex justify-between text-sm">
+            <CardContent className="flex flex-col gap-3 pt-5">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-lg font-extrabold">{t('pos.receiptTitle')}</h2>
+                <p className="text-sm text-muted-foreground">{t('pos.summaryLines', { count: cart.lines.length })}</p>
+              </div>
+              <div className="flex justify-between border-b border-dashed pb-2 text-sm">
                 <span>{t('pos.gross')}</span>
                 <span className="tabular-nums">{fresh ? formatMoney(fresh.grossAmount) : t('pos.preliminary')}</span>
               </div>
@@ -240,7 +244,7 @@ export function PosPage() {
               </div>
               <div className="flex items-baseline justify-between">
                 <span className="font-semibold">{t('pos.toPay')}</span>
-                <span className="text-3xl font-bold tabular-nums" data-testid="pos-total">
+                <span className="text-4xl font-extrabold tracking-tight text-primary tabular-nums" data-testid="pos-total">
                   {formatMoney(displayTotal)}
                 </span>
               </div>
@@ -248,9 +252,9 @@ export function PosPage() {
                 <p className="text-right text-xs text-muted-foreground">{t('pos.recalculating')}</p>
               )}
               <ReceiptDiscount cart={cart} locked={locked} onChange={setCart} />
-              {staffLimit && <p className="text-xs text-muted-foreground">{t('pos.limit', { limit: staffLimit })}</p>}
+              {staffLimit && <p className="text-xs text-muted-foreground">{t('pos.limit', { limit: formatAmount(staffLimit) })}</p>}
               {quoteProblem && errorLine === null && <Alert variant="danger">{problemText(quoteProblem)}</Alert>}
-              <Button size="lg" className="h-16 text-lg" disabled={!canPay} onClick={() => setPaying(true)}>
+              <Button size="lg" className="h-16 rounded-xl text-lg font-bold" disabled={!canPay} onClick={() => setPaying(true)}>
                 {t('pos.pay')} <span className="text-xs font-normal">{t('pos.payHint')}</span>
               </Button>
               {quoteProblem && <p className="text-center text-xs text-muted-foreground">{t('pos.fixLines')}</p>}
@@ -329,34 +333,37 @@ function Scanner({
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={inputId}>{t('pos.scanner')}</Label>
-      <Input
-        ref={inputRef}
-        id={inputId}
-        type="search"
-        autoFocus
-        autoComplete="off"
-        disabled={disabled}
-        className="h-14 text-lg"
-        placeholder={t('pos.scannerHint')}
-        value={q}
-        onChange={(event) => {
-          setQ(event.target.value)
-          setMessage(null)
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            void submit()
-          } else if (event.key === 'Escape') {
-            setQ('')
-          }
-        }}
-      />
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input
+          ref={inputRef}
+          id={inputId}
+          type="search"
+          autoFocus
+          autoComplete="off"
+          disabled={disabled}
+          className="h-14 rounded-2xl pl-12 text-lg shadow-sm"
+          placeholder={t('pos.scannerHint')}
+          value={q}
+          onChange={(event) => {
+            setQ(event.target.value)
+            setMessage(null)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              void submit()
+            } else if (event.key === 'Escape') {
+              setQ('')
+            }
+          }}
+        />
+      </div>
       <p aria-live="assertive" className="min-h-5 text-sm text-danger-fg">
         {message}
       </p>
       {items.length > 0 && (
-        <ul className="flex flex-col divide-y rounded-md border bg-card">
+        <ul className="flex flex-col divide-y rounded-2xl border bg-card shadow-sm">
           {items.map((product) => (
             <li key={product.id}>
               <button
@@ -410,7 +417,7 @@ function CartTable({
   }
   return (
     <Card>
-      <ul className="flex flex-col divide-y" aria-label={t('pos.title')}>
+      <ul className="flex flex-col divide-y divide-dashed" aria-label={t('pos.title')}>
         {cart.lines.map((line, index) => (
           <CartRow
             key={line.uid}
@@ -634,12 +641,19 @@ function Favorites({ disabled, onPick }: { disabled: boolean; onPick: (product: 
   return (
     <Card>
       <CardContent className="flex flex-col gap-2 pt-4">
-        <h2 className="font-semibold">{t('pos.favorites')}</h2>
+        <h2 className="text-lg font-extrabold">{t('pos.favorites')}</h2>
         {favorites.data && favorites.data.length === 0 && <p className="text-sm text-muted-foreground">{t('pos.noFavorites')}</p>}
         <div className="grid grid-cols-2 gap-2 xl:grid-cols-3">
           {(favorites.data ?? []).map((product) => (
-            <Button key={product.id} variant="outline" className="h-14 whitespace-normal" disabled={disabled} onClick={() => onPick(product)}>
-              {product.name}
+            <Button
+              key={product.id}
+              variant="outline"
+              className="h-auto min-h-24 flex-col items-start justify-between gap-2 whitespace-normal rounded-2xl border-border bg-card p-3 text-left hover:border-primary hover:bg-primary-soft"
+              disabled={disabled}
+              onClick={() => onPick(product)}
+            >
+              <span className="text-sm font-semibold leading-snug">{product.name}</span>
+              {product.retailPrice && <span className="text-lg font-extrabold tabular-nums">{formatMoney(product.retailPrice)}</span>}
             </Button>
           ))}
         </div>

@@ -70,6 +70,9 @@ test('login, POS, receipt and expiry screens have no WCAG 2.1 AA violations; sal
   await page.keyboard.press('Enter')
   await expect(page.getByTestId('pos-total')).toContainText('60,00')
   await expectNoViolations(page, 'Касса')
+  // F9 открывает оплату только после ответа сервера с итогом (canPay); до этого клавиша игнорируется.
+  // Ждём, как кассир, активную кнопку «Оплата», иначе тест изредка нажимал F9 раньше ответа.
+  await expect(page.getByRole('button', { name: /Оплата/ })).toBeEnabled()
   await page.keyboard.press('F9')
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByLabel('Получено, сом')).toBeFocused()

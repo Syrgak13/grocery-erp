@@ -1,32 +1,32 @@
-/* Дизайн-токены: docs/design/DESIGN_SYSTEM.md §2.5, вариант A «Спокойный бирюзовый» (D-047, ожидает утверждения).
+/* Дизайн-токены: вариант «Свежий рынок» (D-066 заменяет D-047): изумрудный основной, лаймовый акцент, Manrope.
    Только светлая тема в MVP. Токены названы по смыслу — смена цвета не затрагивает компоненты. */
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/manrope/wght.css';
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f4f6f1;
+  --foreground: #0e1a14;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #0e1a14;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #0f766e;
+  --popover-foreground: #0e1a14;
+  --primary: #0b7a4b;
   --primary-foreground: #ffffff;
-  --primary-hover: #115e59;
-  --primary-soft: #f0fdfa;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #475569;
-  --subtle-foreground: #64748b;
-  --accent: #f0fdfa;
-  --accent-foreground: #115e59;
+  --primary-hover: #08603b;
+  --primary-soft: #ecf7ef;
+  --secondary: #e9eee5;
+  --secondary-foreground: #0e1a14;
+  --muted: #e9eee5;
+  --muted-foreground: #4b5a51;
+  --subtle-foreground: #5b6b62;
+  --accent: #c8f169;
+  --accent-foreground: #0e1a14;
   --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #64748b;
-  --ring: #0f766e;
+  --border: #dce3d6;
+  --input: #6b7a70;
+  --ring: #0b7a4b;
   --success-fg: #166534;
   --success-bg: #f0fdf4;
   --success-icon: #15803d;
@@ -44,9 +44,9 @@
   --info-fg: #075985;
   --info-bg: #f0f9ff;
   --info-icon: #0369a1;
-  --neutral-fg: #334155;
-  --neutral-bg: #f1f5f9;
-  --radius: 0.5rem;
+  --neutral-fg: #34443a;
+  --neutral-bg: #e9eee5;
+  --radius: 0.875rem;
 }
 
 @theme inline {
@@ -95,7 +95,7 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: 'Inter Variable', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Manrope Variable', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, Consolas, monospace;
 }
 
@@ -108,6 +108,11 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
   }
 }
 
