@@ -1,5 +1,5 @@
 # Многоэтапная сборка backend (DEPLOYMENT_ARCHITECTURE §2).
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 WORKDIR /src
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
@@ -9,7 +9,7 @@ COPY src/ src/
 RUN ./mvnw -B -q package -DskipTests && \
     java -Djarmode=tools -jar target/grocery-erp.jar extract --layers --launcher --destination /extracted
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
 WORKDIR /app
 COPY --from=build /extracted/dependencies/ ./
