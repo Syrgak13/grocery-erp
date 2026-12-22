@@ -1,12 +1,13 @@
 # Многоэтапная сборка backend (DEPLOYMENT_ARCHITECTURE §2).
-FROM eclipse-temurin:21-jdk AS build
+# Maven уже есть в образе той же версии, что в .mvn/wrapper (3.9.11): внутри сборки образа
+# не нужно скачивать сам Maven через wget — именно эта загрузка падала в CI (E2E, 9 и 13 дек).
+FROM maven:3.9.11-eclipse-temurin-21 AS build
 WORKDIR /src
-COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
+COPY pom.xml ./
 # Maven Central иногда отказывает раннерам CI на первом запросе — до 5 попыток с паузой
-RUN for i in 1 2 3 4 5; do ./mvnw -B -q dependency:go-offline && exit 0; echo "попытка $i не удалась"; sleep $((i * 10)); done; exit 1
+RUN for i in 1 2 3 4 5; do mvn -B -q dependency:go-offline && exit 0; echo "попытка $i не удалась"; sleep $((i * 10)); done; exit 1
 COPY src/ src/
-RUN ./mvnw -B -q package -DskipTests && \
+RUN mvn -B -q package -DskipTests && \
     java -Djarmode=tools -jar target/grocery-erp.jar extract --layers --launcher --destination /extracted
 
 FROM eclipse-temurin:21-jre

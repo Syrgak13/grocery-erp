@@ -24,7 +24,7 @@
 | Сервис | Образ | Порты | Ресурсы (лимит) | Тома |
 |---|---|---|---|---|
 | `nginx` | Сборка `frontend/Dockerfile`: этап `node:24` собирает SPA, итог `nginx:1.30-alpine` | 80, 443 (публичные) | 128 МБ | `certs`, `certbot-webroot` |
-| `backend` | Сборка `backend/Dockerfile`: этап `eclipse-temurin:21-jdk` + `./mvnw package`, итог `eclipse-temurin:21-jre`, пользователь `app` | 8080 (только сеть `internal`) | 1,5 ГБ (`-Xmx1g`, `-XX:+UseG1GC`) | нет (stateless), `read_only: true`, `tmpfs: /tmp` |
+| `backend` | Сборка `backend/Dockerfile`: этап `maven:3.9.11-eclipse-temurin-21` + `mvn package` (D-067), итог `eclipse-temurin:21-jre`, пользователь `app` | 8080 (только сеть `internal`) | 1,5 ГБ (`-Xmx1g`, `-XX:+UseG1GC`) | нет (stateless), `read_only: true`, `tmpfs: /tmp` |
 | `db` | `postgres:16.16` (точный тег, обновление патчей вручную) | нет (только `internal`) | 1,5 ГБ | `pgdata` |
 | `backup` | Небольшой образ на `postgres:16.16` с `age` и `rclone` | нет | 256 МБ | `backups` (локальные копии 7 дней) |
 | `certbot` | `certbot/certbot` | нет | — | `certs`, `certbot-webroot` |
